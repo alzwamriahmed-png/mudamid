@@ -45,6 +45,29 @@
       </div>
     </section>
 
+    <section id="resetPassword" class="login-wrap" hidden>
+      <div class="login-card">
+        <div class="logo">✚</div>
+        <h1>تعيين كلمة مرور جديدة</h1>
+        <p class="muted">أدخل كلمة المرور الجديدة لحسابك.</p>
+
+        <form id="resetPasswordForm">
+          <label for="newPassword">كلمة المرور الجديدة</label>
+          <input id="newPassword" type="password"
+            autocomplete="new-password"
+            minlength="8" placeholder="٨ أحرف على الأقل" required>
+
+          <label for="confirmPassword">تأكيد كلمة المرور</label>
+          <input id="confirmPassword" type="password"
+            autocomplete="new-password"
+            minlength="8" placeholder="أعد كتابة كلمة المرور" required>
+
+          <button class="primary" type="submit">حفظ كلمة المرور</button>
+          <p id="resetError" class="hint" role="alert"></p>
+        </form>
+      </div>
+    </section>
+
     <section id="dashboard" hidden>
       <div class="welcome">
         <div>
