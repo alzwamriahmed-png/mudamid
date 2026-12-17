@@ -1,41 +1,159 @@
+
+const SUPABASE_URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co/rest/v1/'; 
+const SUPABASE_KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
 const login = document.getElementById('login');
 const dashboard = document.getElementById('dashboard');
-const tasks = ['تجهيز غرفة الفحص','تحضير الأدوات والمستلزمات','مساعدة الفريق أثناء استقبال المراجعين','متابعة نظافة وترتيب مكان العمل'];
+const loginForm = document.getElementById('loginForm');
+const loginError = document.getElementById('loginError');
 const taskList = document.getElementById('taskList');
 
-function renderTasks(){
+let employee = null;
+
+const tasks = [
+  'تجهيز غرفة الفحص',
+  'تحضير الأدوات والمستلزمات',
+  'مساعدة الفريق أثناء استقبال المراجعين',
+  'متابعة نظافة وترتيب مكان العمل'
+];
+
+function showDashboard() {
+  login.hidden = true;
+  dashboard.hidden = false;
+  document.getElementById('employeeInfo').textContent =
+    employee.full_name;
+  renderTasks();
+}
+
+function renderTasks() {
   taskList.innerHTML = '';
-  tasks.forEach((task, i) => {
+
+  tasks.forEach(task => {
     const label = document.createElement('label');
     label.className = 'task';
+
     const check = document.createElement('input');
     check.type = 'checkbox';
+
     check.addEventListener('change', () => {
       label.classList.toggle('done', check.checked);
       document.getElementById('doneCount').textContent =
         document.querySelectorAll('.task input:checked').length.toLocaleString('ar');
     });
+
     const text = document.createElement('span');
     text.textContent = task;
+
     label.append(check, text);
     taskList.append(label);
   });
 }
-document.getElementById('loginForm').addEventListener('submit', e => {
-  e.preventDefault();
-  login.hidden = true;
-  dashboard.hidden = false;
-  renderTasks();
+
+async function loadEmployee() {
+  const { data: { user }, error } = await db.auth.getUser();
+
+  if (error || !user) return false;
+
+  const result = await db
+    .from('employees')
+    .select('id, full_name, username, role, center_id')
+    .eq('auth_user_id', user.id)
+    .single();
+
+  if (result.error || !result.data) {
+    await db.auth.signOut();
+    loginError.textContent =
+      'لم يتم العثور على سجل الموظف. يرجى مراجعة المسؤول.';
+    return false;
+  }
+
+  employee = result.data;
+  showDashboard();
+  return true;
+}
+
+loginForm.addEventListener('submit', async event => {
+  event.preventDefault();
+
+  loginError.textContent = '';
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  const button = loginForm.querySelector('button');
+  button.disabled = true;
+  button.textContent = 'جارٍ تسجيل الدخول...';
+
+  try {
+    const { error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) {
+      loginError.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+      return;
+    }
+
+    await loadEmployee();
+  } catch (error) {
+    loginError.textContent = 'حدث خطأ في الاتصال. حاول مرة أخرى.';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'تسجيل الدخول';
+  }
 });
-document.getElementById('logout').addEventListener('click', () => {
+
+document.getElementById('logout').addEventListener('click', async () => {
+  await db.auth.signOut();
+  employee = null;
   dashboard.hidden = true;
   login.hidden = false;
+  loginForm.reset();
 });
-document.querySelectorAll('.tile').forEach(tile => tile.addEventListener('click', () => {
-  const names = {tasks:'المهام اليومية',attendance:'الحضور والانصراف',sterilization:'سجل التعقيم',reports:'التقارير'};
-  document.querySelector('#contentPanel h2').textContent = names[tile.dataset.section];
-  if(tile.dataset.section !== 'tasks'){
-    taskList.innerHTML = '<p class="muted">سيتم تجهيز هذا القسم في المرحلة التالية.</p>';
-  } else renderTasks();
-}));
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+document.querySelectorAll('.tile').forEach(tile => {
+  tile.addEventListener('click', () => {
+    const names = {
+      tasks: 'المهام اليومية',
+      attendance: 'الحضور والانصراف',
+      sterilization: 'سجل التعقيم',
+      reports: 'التقارير'
+    };
+
+    document.querySelector('#contentPanel h2').textContent =
+      names[tile.dataset.section];
+
+    if (tile.dataset.section !== 'tasks') {
+      taskList.innerHTML =
+        '<p class="muted">سيتم تجهيز هذا القسم في المرحلة التالية.</p>';
+    } else {
+      renderTasks();
+    }
+  });
+});
+
+async function startApp() {
+  await loadEmployee();
+
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || !session) {
+      employee = null;
+      dashboard.hidden = true;
+      login.hidden = false;
+    }
+  });
+}
+
+startApp();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
