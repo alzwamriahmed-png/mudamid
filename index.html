@@ -9,17 +9,28 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <title>MUDAMID | منصة المضمدين</title>
+
+  <style>
+    [hidden] {
+      display: none !important;
+    }
+  </style>
 </head>
+
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-icon">✚</span>
-      <div><b>MUDAMID</b><small>منصة المضمدين</small></div>
+      <div>
+        <b>MUDAMID</b>
+        <small>منصة المضمدين</small>
+      </div>
     </div>
     <span class="tag">منصة المضمدين</span>
   </header>
 
   <main>
+    <!-- تسجيل الدخول -->
     <section id="login" class="login-wrap">
       <div class="login-card">
         <div class="logo">✚</div>
@@ -28,23 +39,37 @@
 
         <form id="loginForm">
           <label for="email">البريد الإلكتروني</label>
-          <input id="email" type="email"
+          <input
+            id="email"
+            type="email"
             autocomplete="username"
-            placeholder="أدخل بريدك الإلكتروني" required>
+            placeholder="أدخل بريدك الإلكتروني"
+            required
+          >
 
           <label for="password">كلمة المرور</label>
-          <input id="password" type="password"
+          <input
+            id="password"
+            type="password"
             autocomplete="current-password"
-            placeholder="أدخل كلمة المرور" required>
+            placeholder="أدخل كلمة المرور"
+            required
+          >
 
-          <button class="primary" type="submit">تسجيل الدخول</button>
+          <button class="primary" type="submit">
+            تسجيل الدخول
+          </button>
+
           <p id="loginError" class="hint" role="alert"></p>
         </form>
 
-        <p class="hint">الدخول مخصص للموظفين المسجلين في المنصة.</p>
+        <p class="hint">
+          الدخول مخصص للموظفين المسجلين في المنصة.
+        </p>
       </div>
     </section>
 
+    <!-- إعادة تعيين كلمة المرور -->
     <section id="resetPassword" class="login-wrap" hidden>
       <div class="login-card">
         <div class="logo">✚</div>
@@ -53,46 +78,98 @@
 
         <form id="resetPasswordForm">
           <label for="newPassword">كلمة المرور الجديدة</label>
-          <input id="newPassword" type="password"
+          <input
+            id="newPassword"
+            type="password"
             autocomplete="new-password"
-            minlength="8" placeholder="٨ أحرف على الأقل" required>
+            minlength="8"
+            placeholder="٨ أحرف على الأقل"
+            required
+          >
 
           <label for="confirmPassword">تأكيد كلمة المرور</label>
-          <input id="confirmPassword" type="password"
+          <input
+            id="confirmPassword"
+            type="password"
             autocomplete="new-password"
-            minlength="8" placeholder="أعد كتابة كلمة المرور" required>
+            minlength="8"
+            placeholder="أعد كتابة كلمة المرور"
+            required
+          >
 
-          <button class="primary" type="submit">حفظ كلمة المرور</button>
+          <button class="primary" type="submit">
+            حفظ كلمة المرور
+          </button>
+
           <p id="resetError" class="hint" role="alert"></p>
         </form>
       </div>
     </section>
 
+    <!-- لوحة التحكم -->
     <section id="dashboard" hidden>
       <div class="welcome">
         <div>
           <p class="muted">لوحة التحكم</p>
           <h1>أهلاً بك في منصة المضمدين</h1>
-          <p id="employeeInfo" class="muted">تابع أعمالك اليومية من مكان واحد.</p>
+          <p id="employeeInfo" class="muted">
+            تابع أعمالك اليومية من مكان واحد.
+          </p>
         </div>
-        <button id="logout" class="outline">تسجيل الخروج</button>
+
+        <button id="logout" class="outline">
+          تسجيل الخروج
+        </button>
       </div>
 
       <div class="stats">
-        <article class="stat"><span>المهام اليوم</span><strong id="taskCount">٤</strong></article>
-        <article class="stat"><span>المهام المنجزة</span><strong id="doneCount">٠</strong></article>
-        <article class="stat"><span>حالة الدوام</span><strong class="green">غير مسجل</strong></article>
+        <article class="stat">
+          <span>المهام اليوم</span>
+          <strong id="taskCount">٤</strong>
+        </article>
+
+        <article class="stat">
+          <span>المهام المنجزة</span>
+          <strong id="doneCount">٠</strong>
+        </article>
+
+        <article class="stat">
+          <span>حالة الدوام</span>
+          <strong class="green">غير مسجل</strong>
+        </article>
       </div>
 
       <div class="section-head">
-        <div><h2>الخدمات الرئيسية</h2><p class="muted">اختر القسم المطلوب</p></div>
+        <div>
+          <h2>الخدمات الرئيسية</h2>
+          <p class="muted">اختر القسم المطلوب</p>
+        </div>
       </div>
 
       <div class="tiles">
-        <button class="tile" data-section="tasks"><span>✓</span><b>المهام اليومية</b><small>تسجيل ومتابعة الأعمال</small></button>
-        <button class="tile" data-section="attendance"><span>◷</span><b>الحضور والانصراف</b><small>متابعة سجل الدوام</small></button>
-        <button class="tile" data-section="sterilization"><span>✚</span><b>سجل التعقيم</b><small>توثيق أعمال التعقيم</small></button>
-        <button class="tile" data-section="reports"><span>▤</span><b>التقارير</b><small>ملخص الإنجاز</small></button>
+        <button class="tile" data-section="tasks">
+          <span>✓</span>
+          <b>المهام اليومية</b>
+          <small>تسجيل ومتابعة الأعمال</small>
+        </button>
+
+        <button class="tile" data-section="attendance">
+          <span>◷</span>
+          <b>الحضور والانصراف</b>
+          <small>متابعة سجل الدوام</small>
+        </button>
+
+        <button class="tile" data-section="sterilization">
+          <span>✚</span>
+          <b>سجل التعقيم</b>
+          <small>توثيق أعمال التعقيم</small>
+        </button>
+
+        <button class="tile" data-section="reports">
+          <span>▤</span>
+          <b>التقارير</b>
+          <small>ملخص الإنجاز</small>
+        </button>
       </div>
 
       <section class="panel" id="contentPanel">
