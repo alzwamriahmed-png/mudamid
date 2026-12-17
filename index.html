@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -11,8 +12,11 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-icon">✚</span><div><b>MUDAMID</b><small>منصة المضمدين</small></div></div>
-    <span class="tag">نسخة تجريبية</span>
+    <div class="brand">
+      <span class="brand-icon">✚</span>
+      <div><b>MUDAMID</b><small>منصة المضمدين</small></div>
+    </div>
+    <span class="tag">منصة المضمدين</span>
   </header>
 
   <main>
@@ -21,42 +25,64 @@
         <div class="logo">✚</div>
         <h1>مرحباً بك في MUDAMID</h1>
         <p class="muted">منصة تنظيم وتوثيق أعمال المضمدين</p>
+
         <form id="loginForm">
-          <label for="username">اسم المستخدم</label>
-          <input id="username" autocomplete="username" placeholder="أدخل اسم المستخدم" required>
+          <label for="email">البريد الإلكتروني</label>
+          <input id="email" type="email"
+            autocomplete="username"
+            placeholder="أدخل بريدك الإلكتروني" required>
+
           <label for="password">كلمة المرور</label>
-          <input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required>
-          <button class="primary" type="submit">دخول للعرض التجريبي</button>
+          <input id="password" type="password"
+            autocomplete="current-password"
+            placeholder="أدخل كلمة المرور" required>
+
+          <button class="primary" type="submit">تسجيل الدخول</button>
+          <p id="loginError" class="hint" role="alert"></p>
         </form>
-        <p class="hint">هذه واجهة تجريبية فقط؛ تسجيل الدخول الحقيقي سيُفعّل بعد ربط Supabase.</p>
+
+        <p class="hint">الدخول مخصص للموظفين المسجلين في المنصة.</p>
       </div>
     </section>
 
     <section id="dashboard" hidden>
       <div class="welcome">
-        <div><p class="muted">لوحة التحكم</p><h1>أهلاً بك في منصة المضمدين</h1><p class="muted">تابع أعمالك اليومية من مكان واحد.</p></div>
+        <div>
+          <p class="muted">لوحة التحكم</p>
+          <h1>أهلاً بك في منصة المضمدين</h1>
+          <p id="employeeInfo" class="muted">تابع أعمالك اليومية من مكان واحد.</p>
+        </div>
         <button id="logout" class="outline">تسجيل الخروج</button>
       </div>
+
       <div class="stats">
         <article class="stat"><span>المهام اليوم</span><strong id="taskCount">٤</strong></article>
         <article class="stat"><span>المهام المنجزة</span><strong id="doneCount">٠</strong></article>
         <article class="stat"><span>حالة الدوام</span><strong class="green">غير مسجل</strong></article>
       </div>
-      <div class="section-head"><div><h2>الخدمات الرئيسية</h2><p class="muted">اختر القسم المطلوب</p></div></div>
+
+      <div class="section-head">
+        <div><h2>الخدمات الرئيسية</h2><p class="muted">اختر القسم المطلوب</p></div>
+      </div>
+
       <div class="tiles">
         <button class="tile" data-section="tasks"><span>✓</span><b>المهام اليومية</b><small>تسجيل ومتابعة الأعمال</small></button>
         <button class="tile" data-section="attendance"><span>◷</span><b>الحضور والانصراف</b><small>متابعة سجل الدوام</small></button>
         <button class="tile" data-section="sterilization"><span>✚</span><b>سجل التعقيم</b><small>توثيق أعمال التعقيم</small></button>
         <button class="tile" data-section="reports"><span>▤</span><b>التقارير</b><small>ملخص الإنجاز</small></button>
       </div>
+
       <section class="panel" id="contentPanel">
         <h2>المهام اليومية</h2>
-        <p class="muted">ضع علامة أمام المهمة عند إنجازها. البيانات هنا تجريبية ومحفوظة في هذه الصفحة فقط.</p>
+        <p class="muted">تابع مهامك اليومية.</p>
         <div id="taskList" class="task-list"></div>
       </section>
     </section>
   </main>
+
   <footer>© MUDAMID — منصة المضمدين</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
