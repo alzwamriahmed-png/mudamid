@@ -140,17 +140,66 @@ document.querySelectorAll('.tile').forEach(tile => {
   });
 });
 
-async function startApp() {
-  await loadEmployee();
 
-  db.auth.onAuthStateChange((event, session) => {
+async function startApp() {
+  db.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      login.hidden = true;
+      dashboard.hidden = true;
+      document.getElementById('resetPassword').hidden = false;
+      return;
+    }
+
     if (event === 'SIGNED_OUT' || !session) {
       employee = null;
       dashboard.hidden = true;
+      document.getElementById('resetPassword').hidden = true;
       login.hidden = false;
     }
   });
+
+  await loadEmployee();
 }
+
+document.getElementById('resetPasswordForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const password = document.getElementById('newPassword').value;
+  const confirmPassword = document.getElementById('confirmPassword').value;
+  const message = document.getElementById('resetError');
+  const button = event.currentTarget.querySelector('button');
+
+  message.textContent = '';
+
+  if (password.length < 8) {
+    message.textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+    return;
+  }
+
+  if (password !== confirmPassword) {
+    message.textContent = 'كلمتا المرور غير متطابقتين.';
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'جارٍ الحفظ...';
+
+  const { error } = await db.auth.updateUser({ password });
+
+  if (error) {
+    message.textContent = 'تعذر تغيير كلمة المرور: ' + error.message;
+  } else {
+    message.textContent = 'تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
+    await db.auth.signOut();
+    document.getElementById('resetPassword').hidden = true;
+    login.hidden = false;
+    document.getElementById('resetPasswordForm').reset();
+  }
+
+  button.disabled = false;
+  button.textContent = 'حفظ كلمة المرور';
+});
+
 
 startApp();
 
