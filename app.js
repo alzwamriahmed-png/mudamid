@@ -90,15 +90,17 @@ loginForm.addEventListener('submit', async event => {
   button.textContent = 'جارٍ تسجيل الدخول...';
 
   try {
-    const { error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
+    const { data, error } = await db.auth.signInWithPassword({
+  email,
+  password
+});
 
-    if (error) {
-  loginError.textContent = error.message;
+if (error) {
+  loginError.textContent = 'خطأ Supabase: ' + error.message;
   return;
 }
+
+loginError.textContent = 'تم تسجيل الدخول بنجاح، جارٍ تحميل بيانات الموظف...';
 
     await loadEmployee();
   } catch (error) {
