@@ -1,0 +1,10 @@
+{
+  "name": "MUDAMID - منصة المضمدين",
+  "short_name": "MUDAMID",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f8fa",
+  "theme_color": "#125b86",
+  "lang": "ar",
+  "dir": "rtl"
+}
