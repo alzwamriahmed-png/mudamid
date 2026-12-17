@@ -9,11 +9,14 @@ const db = window.supabase.createClient(
 
 const login = document.getElementById('login');
 const dashboard = document.getElementById('dashboard');
+const resetPassword = document.getElementById('resetPassword');
 const loginForm = document.getElementById('loginForm');
 const loginError = document.getElementById('loginError');
 const taskList = document.getElementById('taskList');
+const resetForm = document.getElementById('resetPasswordForm');
 
 let employee = null;
+let recoveryMode = window.location.hash.includes('type=recovery');
 
 const tasks = [
   'تجهيز غرفة الفحص',
@@ -22,11 +25,27 @@ const tasks = [
   'متابعة نظافة وترتيب مكان العمل'
 ];
 
+function showLogin() {
+  login.hidden = false;
+  dashboard.hidden = true;
+  resetPassword.hidden = true;
+}
+
+function showResetPassword() {
+  recoveryMode = true;
+  login.hidden = true;
+  dashboard.hidden = true;
+  resetPassword.hidden = false;
+}
+
 function showDashboard() {
   login.hidden = true;
+  resetPassword.hidden = true;
   dashboard.hidden = false;
+
   document.getElementById('employeeInfo').textContent =
     employee.full_name;
+
   renderTasks();
 }
 
@@ -42,8 +61,10 @@ function renderTasks() {
 
     check.addEventListener('change', () => {
       label.classList.toggle('done', check.checked);
+
       document.getElementById('doneCount').textContent =
-        document.querySelectorAll('.task input:checked').length.toLocaleString('ar');
+        document.querySelectorAll('.task input:checked')
+          .length.toLocaleString('ar');
     });
 
     const text = document.createElement('span');
@@ -55,9 +76,15 @@ function renderTasks() {
 }
 
 async function loadEmployee() {
-  const { data: { user }, error } = await db.auth.getUser();
+  const {
+    data: { user },
+    error
+  } = await db.auth.getUser();
 
-  if (error || !user) return false;
+  if (error || !user) {
+    showLogin();
+    return false;
+  }
 
   const result = await db
     .from('employees')
@@ -69,6 +96,7 @@ async function loadEmployee() {
     await db.auth.signOut();
     loginError.textContent =
       'لم يتم العثور على سجل الموظف. يرجى مراجعة المسؤول.';
+    showLogin();
     return false;
   }
 
@@ -84,27 +112,27 @@ loginForm.addEventListener('submit', async event => {
 
   const email = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
-
   const button = loginForm.querySelector('button');
+
   button.disabled = true;
   button.textContent = 'جارٍ تسجيل الدخول...';
 
   try {
-    const { data, error } = await db.auth.signInWithPassword({
-  email,
-  password
-});
+    const { error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-if (error) {
-  loginError.textContent = 'خطأ Supabase: ' + error.message;
-  return;
-}
-
-loginError.textContent = 'تم تسجيل الدخول بنجاح، جارٍ تحميل بيانات الموظف...';
+    if (error) {
+      loginError.textContent = 'خطأ Supabase: ' + error.message;
+      return;
+    }
 
     await loadEmployee();
+
   } catch (error) {
-    loginError.textContent = 'حدث خطأ في الاتصال. حاول مرة أخرى.';
+    loginError.textContent =
+      'حدث خطأ في الاتصال. حاول مرة أخرى.';
   } finally {
     button.disabled = false;
     button.textContent = 'تسجيل الدخول';
@@ -113,10 +141,10 @@ loginError.textContent = 'تم تسجيل الدخول بنجاح، جارٍ ت�
 
 document.getElementById('logout').addEventListener('click', async () => {
   await db.auth.signOut();
+
   employee = null;
-  dashboard.hidden = true;
-  login.hidden = false;
   loginForm.reset();
+  showLogin();
 });
 
 document.querySelectorAll('.tile').forEach(tile => {
@@ -140,39 +168,21 @@ document.querySelectorAll('.tile').forEach(tile => {
   });
 });
 
-
-async function startApp() {
-  db.auth.onAuthStateChange(async (event, session) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      login.hidden = true;
-      dashboard.hidden = true;
-      document.getElementById('resetPassword').hidden = false;
-      return;
-    }
-
-    if (event === 'SIGNED_OUT' || !session) {
-      employee = null;
-      dashboard.hidden = true;
-      document.getElementById('resetPassword').hidden = true;
-      login.hidden = false;
-    }
-  });
-
-  await loadEmployee();
-}
-
-document.getElementById('resetPasswordForm').addEventListener('submit', async event => {
+resetForm.addEventListener('submit', async event => {
   event.preventDefault();
 
   const password = document.getElementById('newPassword').value;
-  const confirmPassword = document.getElementById('confirmPassword').value;
+  const confirmPassword =
+    document.getElementById('confirmPassword').value;
+
   const message = document.getElementById('resetError');
-  const button = event.currentTarget.querySelector('button');
+  const button = resetForm.querySelector('button');
 
   message.textContent = '';
 
   if (password.length < 8) {
-    message.textContent = 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
+    message.textContent =
+      'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
     return;
   }
 
@@ -184,22 +194,73 @@ document.getElementById('resetPasswordForm').addEventListener('submit', async ev
   button.disabled = true;
   button.textContent = 'جارٍ الحفظ...';
 
-  const { error } = await db.auth.updateUser({ password });
+  try {
+    const { error } = await db.auth.updateUser({ password });
 
-  if (error) {
-    message.textContent = 'تعذر تغيير كلمة المرور: ' + error.message;
-  } else {
-    message.textContent = 'تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
+    if (error) {
+      message.textContent =
+        'تعذر تغيير كلمة المرور: ' + error.message;
+      return;
+    }
+
+    message.textContent =
+      'تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
+
     await db.auth.signOut();
-    document.getElementById('resetPassword').hidden = true;
-    login.hidden = false;
-    document.getElementById('resetPasswordForm').reset();
-  }
 
-  button.disabled = false;
-  button.textContent = 'حفظ كلمة المرور';
+    employee = null;
+    recoveryMode = false;
+    resetForm.reset();
+
+    showLogin();
+
+  } catch (error) {
+    message.textContent =
+      'حدث خطأ أثناء الحفظ. حاول مرة أخرى.';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'حفظ كلمة المرور';
+  }
 });
 
+async function startApp() {
+  showLogin();
+
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      showResetPassword();
+    }
+
+    if (event === 'SIGNED_OUT') {
+      employee = null;
+      recoveryMode = false;
+      showLogin();
+    }
+  });
+
+  if (recoveryMode) {
+    showResetPassword();
+    return;
+  }
+
+  const { data, error } = await db.auth.getSession();
+
+  if (error) {
+    showLogin();
+    return;
+  }
+
+  if (recoveryMode) {
+    showResetPassword();
+    return;
+  }
+
+  if (data.session) {
+    await loadEmployee();
+  } else {
+    showLogin();
+  }
+}
 
 startApp();
 
