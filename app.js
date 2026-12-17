@@ -96,9 +96,9 @@ loginForm.addEventListener('submit', async event => {
     });
 
     if (error) {
-      loginError.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
-      return;
-    }
+  loginError.textContent = error.message;
+  return;
+}
 
     await loadEmployee();
   } catch (error) {
