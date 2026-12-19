@@ -39,12 +39,17 @@ function showResetPassword() {
 }
 
 function showDashboard() {
+  if (!employee) {
+    showLogin();
+    return;
+  }
+
   login.hidden = true;
   resetPassword.hidden = true;
   dashboard.hidden = false;
 
   document.getElementById('employeeInfo').textContent =
-    employee.full_name;
+    employee.full_name || employee.username || '';
 
   renderTasks();
 }
@@ -75,39 +80,68 @@ function renderTasks() {
   });
 }
 
+async function clearLocalSession() {
+  const { error } = await db.auth.signOut({
+    scope: 'local'
+  });
+
+  if (error) {
+    throw error;
+  }
+
+  employee = null;
+}
+
 async function loadEmployee() {
-  const {
-    data: { user },
-    error
-  } = await db.auth.getUser();
+  try {
+    const {
+      data: { user },
+      error: userError
+    } = await db.auth.getUser();
 
-  if (error || !user) {
+    if (userError || !user) {
+      await clearLocalSession();
+      showLogin();
+      return false;
+    }
+
+    const result = await db
+      .from('employees')
+      .select('id, full_name, username, role, center_id')
+      .eq('auth_user_id', user.id)
+      .single();
+
+    if (result.error || !result.data) {
+      await clearLocalSession();
+
+      loginError.textContent =
+        'لم يتم العثور على سجل الموظف. يرجى مراجعة المسؤول.';
+
+      showLogin();
+      return false;
+    }
+
+    employee = result.data;
+    showDashboard();
+
+    return true;
+
+  } catch (error) {
+    employee = null;
     showLogin();
-    return false;
-  }
 
-  const result = await db
-    .from('employees')
-    .select('id, full_name, username, role, center_id')
-    .eq('auth_user_id', user.id)
-    .single();
-
-  if (result.error || !result.data) {
-    await db.auth.signOut();
     loginError.textContent =
-      'لم يتم العثور على سجل الموظف. يرجى مراجعة المسؤول.';
-    showLogin();
+      'تعذر التحقق من الحساب. تحقق من الاتصال بالإنترنت وحاول مرة أخرى.';
+
     return false;
   }
-
-  employee = result.data;
-  showDashboard();
-  return true;
 }
 
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
 
+  employee = null;
+  showLogin();
   loginError.textContent = '';
 
   const email = document.getElementById('email').value.trim();
@@ -115,24 +149,42 @@ loginForm.addEventListener('submit', async event => {
   const button = loginForm.querySelector('button');
 
   button.disabled = true;
-  button.textContent = 'جارٍ تسجيل الدخول...';
+  button.textContent = 'جارٍ التحقق من الحساب...';
 
   try {
-    const { error } = await db.auth.signInWithPassword({
+    // إزالة أي جلسة قديمة من هذا المتصفح قبل محاولة الدخول
+    await clearLocalSession();
+
+    const { data, error } = await db.auth.signInWithPassword({
       email,
       password
     });
 
-    if (error) {
-      loginError.textContent = 'خطأ Supabase: ' + error.message;
+    if (error || !data.user) {
+      employee = null;
+      showLogin();
+
+      loginError.textContent =
+        'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+
       return;
     }
 
-    await loadEmployee();
+    // لا تظهر لوحة التحكم إلا بعد التحقق من حساب الموظف
+    const loaded = await loadEmployee();
+
+    if (!loaded) {
+      employee = null;
+      showLogin();
+    }
 
   } catch (error) {
+    employee = null;
+    showLogin();
+
     loginError.textContent =
-      'حدث خطأ في الاتصال. حاول مرة أخرى.';
+      'تعذر تسجيل الدخول. تحقق من الإنترنت وحاول مرة أخرى.';
+
   } finally {
     button.disabled = false;
     button.textContent = 'تسجيل الدخول';
@@ -140,15 +192,30 @@ loginForm.addEventListener('submit', async event => {
 });
 
 document.getElementById('logout').addEventListener('click', async () => {
-  await db.auth.signOut();
+  const button = document.getElementById('logout');
 
-  employee = null;
-  loginForm.reset();
-  showLogin();
+  button.disabled = true;
+
+  try {
+    await clearLocalSession();
+
+    loginForm.reset();
+    showLogin();
+
+  } catch (error) {
+    loginError.textContent = 'تعذر تسجيل الخروج. حاول مرة أخرى.';
+  } finally {
+    button.disabled = false;
+  }
 });
 
 document.querySelectorAll('.tile').forEach(tile => {
   tile.addEventListener('click', () => {
+    if (!employee) {
+      showLogin();
+      return;
+    }
+
     const names = {
       tasks: 'المهام اليومية',
       attendance: 'الحضور والانصراف',
@@ -203,10 +270,7 @@ resetForm.addEventListener('submit', async event => {
       return;
     }
 
-    message.textContent =
-      'تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
-
-    await db.auth.signOut();
+    await clearLocalSession();
 
     employee = null;
     recoveryMode = false;
@@ -214,58 +278,70 @@ resetForm.addEventListener('submit', async event => {
 
     showLogin();
 
+    loginError.textContent =
+      'تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
+
   } catch (error) {
     message.textContent =
       'حدث خطأ أثناء الحفظ. حاول مرة أخرى.';
+
   } finally {
     button.disabled = false;
     button.textContent = 'حفظ كلمة المرور';
   }
 });
 
+// التعامل مع أحداث المصادقة
+db.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    showResetPassword();
+  }
+
+  if (event === 'SIGNED_OUT') {
+    employee = null;
+    showLogin();
+  }
+});
+
+// التحقق من الجلسة عند فتح التطبيق
 async function startApp() {
   showLogin();
 
-  db.auth.onAuthStateChange((event, session) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      showResetPassword();
-    }
+  if (recoveryMode) {
+    showResetPassword();
+    return;
+  }
 
-    if (event === 'SIGNED_OUT') {
+  try {
+    const { data, error } = await db.auth.getSession();
+
+    if (error || !data.session) {
       employee = null;
-      recoveryMode = false;
       showLogin();
+      return;
     }
-  });
 
-  if (recoveryMode) {
-    showResetPassword();
-    return;
-  }
-
-  const { data, error } = await db.auth.getSession();
-
-  if (error) {
-    showLogin();
-    return;
-  }
-
-  if (recoveryMode) {
-    showResetPassword();
-    return;
-  }
-
-  if (data.session) {
+    // التحقق من صلاحية الجلسة ومن سجل الموظف على الخادم
     await loadEmployee();
-  } else {
+
+  } catch (error) {
+    employee = null;
     showLogin();
   }
 }
 
 startApp();
 
+// تحديث ملفات التطبيق عند توفر إصدار جديد
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register(
+      './sw.js?v=20261219-2',
+      { updateViaCache: 'none' }
+    ).then(registration => {
+      registration.update();
+    }).catch(error => {
+      console.error('Service Worker:', error);
+    });
   });
 }
