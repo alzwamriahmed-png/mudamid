@@ -673,3 +673,17 @@ th{background:var(--primary-light);color:var(--primary-dark)}
 .summary-periods{display:flex;gap:7px;margin:16px 0 13px;padding:4px;background:#e5eff2;border-radius:12px}.summary-period{flex:1;min-height:39px;border:0;border-radius:9px;background:transparent;color:var(--primary-dark);font-size:13px;font-weight:700}.summary-period.active{background:white;box-shadow:0 2px 8px rgba(20,55,75,.09);color:var(--primary)}
 .summary-values{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.summary-stat{min-width:0;padding:12px 8px;text-align:center;background:rgba(255,255,255,.86);border:1px solid #e1ecef;border-radius:12px}.summary-stat b{display:block;color:var(--primary);font-size:clamp(19px,3vw,25px);line-height:1.35;overflow-wrap:anywhere}.summary-stat small{display:block;color:var(--muted);font-size:11px;line-height:1.5}.summary-note{margin:12px 2px 0;color:var(--muted);font-size:12px;line-height:1.7}.summary-loading,.summary-error{grid-column:1/-1;padding:14px;text-align:center;color:var(--muted);font-size:13px}
 @media(max-width:600px){.work-summary{margin:14px 0 22px;padding:15px;border-radius:16px}.summary-values{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.summary-stat{padding:11px 7px}.summary-period{font-size:12px;min-height:37px}#dashboard .tile{min-height:112px;padding:9px 8px;gap:7px}#dashboard .tile-icon{flex-basis:39px;width:39px;height:39px;font-size:19px}}
+
+/* Comprehensive employee work summary */
+.summary-clock{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px 0 13px;padding:9px 11px;border-radius:11px;background:#e4f0f3;color:var(--primary-dark);font-size:12px;font-weight:700}
+.summary-clock-date{line-height:1.5}
+.summary-clock-time{flex-shrink:0;direction:ltr;font-variant-numeric:tabular-nums;font-size:14px}
+.summary-total{background:#eaf5f7;border-color:#cfe4e9}
+.summary-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:13px}
+.summary-category{min-width:0;padding:11px 12px;background:rgba(255,255,255,.88);border:1px solid #e1ecef;border-radius:12px}
+.summary-category-line{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--primary-dark);font-size:12px}
+.summary-category-line b{font-weight:700}
+.summary-category-line span{white-space:nowrap;color:var(--primary);font-weight:800;font-variant-numeric:tabular-nums}
+.summary-track{height:7px;margin-top:9px;overflow:hidden;border-radius:99px;background:#e8eff1}
+.summary-track span{display:block;height:100%;border-radius:99px;background:var(--primary);transition:width .25s ease}
+@media(max-width:600px){.summary-categories{grid-template-columns:1fr}.summary-clock{align-items:flex-start}.summary-clock-date{max-width:75%}}
