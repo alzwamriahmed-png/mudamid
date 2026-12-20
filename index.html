@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261221-v10">
+<link rel="stylesheet" href="styles.css?v=20261221-v11">
 <title>MUDAMID | بصمة مضمد</title>
 </head>
 <body>
@@ -61,6 +61,16 @@
 <section id="dashboard" hidden>
  <div class="welcome"><div><p class="muted">لوحة التحكم</p><h1 id="welcomeTitle">مرحباً بك</h1><p id="employeeInfo" class="muted"></p></div></div>
  <section class="motivation"><small>رسالة تحفيزية</small><p id="motivationText"></p></section>
+ <section id="workSummary" class="work-summary" aria-label="ملخص أعمالي">
+  <div class="summary-heading"><div><h2>ملخص أعمالي</h2><p data-summary-range></p></div><span class="summary-mark" aria-hidden="true">✦</span></div>
+  <div class="summary-periods" role="group" aria-label="فترة الملخص">
+   <button type="button" class="summary-period active" data-summary-period="daily" aria-pressed="true">اليومية</button>
+   <button type="button" class="summary-period" data-summary-period="monthly" aria-pressed="false">الشهرية</button>
+   <button type="button" class="summary-period" data-summary-period="yearly" aria-pressed="false">السنوية</button>
+  </div>
+  <div class="summary-values" data-summary-values><div class="summary-loading">جارٍ تحميل الملخص...</div></div>
+  <p class="summary-note" data-summary-note></p>
+ </section>
  <div class="section-head"><div><h2>خدمات المنصة</h2><p>اختر الخدمة المطلوبة</p></div></div>
  <nav class="tiles" aria-label="أقسام المنصة">
   <button class="tile" data-section="daily-work"><span class="tile-icon">✓</span><span><b>سجل الأعمال اليومية</b><small>الأعمال والكميات المنجزة</small></span></button>
@@ -80,5 +90,5 @@
 </main>
 <footer>© MUDAMID — بصمة مضمد</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20261221-v9"></script>
+<script src="app.js?v=20261221-v10"></script>
 </body></html>
