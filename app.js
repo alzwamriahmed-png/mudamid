@@ -95,10 +95,21 @@
         '<div class="summary-stat"><b>'+totals.manual+'</b><small>قطع بالتعقيم اليدوي</small></div>'+
         '<div class="summary-stat"><b>'+totals.machine+'</b><small>قطع بالتعقيم بالجهاز</small></div>'+
         '<div class="summary-stat"><b>'+totals.patients+'</b><small>مرضى تمت تغطيتهم</small></div>';
-      target.querySelector('[data-summary-categories]').innerHTML=categories.map(c=>{
-        const pct=totalRecords?Math.round(c.count/totalRecords*100):0;
-        return '<div class="summary-category"><div class="summary-category-line"><b>'+c.name+'</b><span>'+c.count+' · '+pct+'٪</span></div><div class="summary-track"><span style="width:'+pct+'%"></span></div></div>';
-      }).join('');
+      const chartColors=['#167a91','#36a6a0','#6c91c5','#8d79bd','#d19b50','#c87979'];
+      let angle=0;
+      const segments=categories.map((c,i)=>{
+        const share=totalRecords?c.count/totalRecords*360:0;
+        const start=angle;angle+=share;
+        return { ...c,color:chartColors[i],pct:totalRecords?Math.round(c.count/totalRecords*100):0,start,end:angle };
+      });
+      const gradient=totalRecords
+        ?'conic-gradient('+segments.filter(s=>s.count>0).map(s=>s.color+' '+s.start.toFixed(2)+'deg '+s.end.toFixed(2)+'deg').join(',')+')'
+        :'conic-gradient(#dce7ea 0deg 360deg)';
+      target.querySelector('[data-summary-categories]').innerHTML=
+        '<div class="summary-chart" role="img" aria-label="مخطط دائري يوضح نسب سجلات الأعمال في الأقسام الستة">'+
+          '<div class="summary-donut" style="background:'+gradient+'"><div class="summary-donut-hole"><b>'+totalRecords+'</b><small>سجل</small></div></div>'+
+          '<div class="summary-legend">'+segments.map(s=>'<div class="summary-legend-item"><span class="summary-dot" style="background:'+s.color+'"></span><b>'+s.name+'</b><span class="summary-legend-value">'+s.count+' · '+s.pct+'٪</span></div>').join('')+'</div>'+
+        '</div>';
       target.querySelector('[data-summary-note]').textContent=totalRecords?'النسب توضح حصة كل قسم من إجمالي سجلات الأعمال الموثقة خلال الفترة. الكميات والمرضى والغرف معروضة كأعداد مستقلة.':'لا توجد أعمال موثقة خلال هذه الفترة حتى الآن. عدم وجود سجلات لا يعني عدم الحضور إلى الدوام.';
     }catch(err){
       target.querySelector('[data-summary-values]').innerHTML='<div class="summary-error">تعذر تحميل ملخص جميع الأقسام حالياً. حاول تحديث الصفحة لاحقاً.</div>';
