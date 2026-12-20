@@ -105,7 +105,7 @@
   async function uploadOptional(file,folder){
     if(!file)return null;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('الصورة يجب أن تكون JPG أو PNG أو WEBP.');
     if(file.size>5*1024*1024)throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
-    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=folder+'/'+employee.id+'/'+crypto.randomUUID()+'.'+ext;
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=employee.center_id+'/'+employee.id+'/'+folder+'/'+crypto.randomUUID()+'.'+ext;
     const {error}=await db.storage.from('mudamid-files').upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return path;
   }
   async function reports(){
