@@ -24,7 +24,8 @@
     $('welcomeTitle').textContent='مرحباً، '+data.full_name;
     $('employeeInfo').textContent=roleLabel(data.role)+(center?' · '+center:'');
     $('roleTag').textContent=roleLabel(data.role);$('motivationText').textContent=chooseMotivation();
-    $('[data-admin-only="true"]').hidden=!['super_admin','center_admin'].includes(data.role);
+    const adminTile=document.querySelector('[data-admin-only="true"]');
+    if(adminTile)adminTile.hidden=!['super_admin','center_admin'].includes(data.role);
     view('dashboard');homePanel();
   }
   function homePanel(){ $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>'; }
