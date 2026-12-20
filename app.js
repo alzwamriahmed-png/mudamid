@@ -316,6 +316,7 @@
   $('loginForm').addEventListener('submit',signIn);$('registerForm').addEventListener('submit',signUp);$('resetPasswordForm').addEventListener('submit',resetPassword);$('logout').addEventListener('click',logout);
   $('showRegister').onclick=()=>{view('register');message('registerMessage','');};$('showLogin').onclick=()=>view('login');$('forgotPassword').onclick=forgotPassword;
   document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>openSection(b.dataset.section).catch(e=>alert(e.message||'حدث خطأ.'))));
+  document.querySelectorAll('[data-summary-period]').forEach(b=>b.addEventListener('click',()=>renderWorkSummary(b.dataset.summaryPeriod)));
   db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;view('login');}});
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
