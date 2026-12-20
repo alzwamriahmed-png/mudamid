@@ -1,347 +1,424 @@
 
-const SUPABASE_URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
+'use strict';
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+(() => {
+  const SUPABASE_URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
 
-const login = document.getElementById('login');
-const dashboard = document.getElementById('dashboard');
-const resetPassword = document.getElementById('resetPassword');
-const loginForm = document.getElementById('loginForm');
-const loginError = document.getElementById('loginError');
-const taskList = document.getElementById('taskList');
-const resetForm = document.getElementById('resetPasswordForm');
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let employee = null;
-let recoveryMode = window.location.hash.includes('type=recovery');
+  const $ = (id) => document.getElementById(id);
 
-const tasks = [
-  'تجهيز غرفة الفحص',
-  'تحضير الأدوات والمستلزمات',
-  'مساعدة الفريق أثناء استقبال المراجعين',
-  'متابعة نظافة وترتيب مكان العمل'
-];
+  const loginSection = $('login');
+  const resetSection = $('resetPassword');
+  const dashboard = $('dashboard');
+  const loginForm = $('loginForm');
+  const resetForm = $('resetPasswordForm');
+  const loginMessage = $('loginMessage');
+  const resetMessage = $('resetMessage');
+  const logoutButton = $('logout');
+  const welcomeTitle = $('welcomeTitle');
+  const employeeInfo = $('employeeInfo');
+  const motivationText = $('motivationText');
+  const contentPanel = $('contentPanel');
 
-function showLogin() {
-  login.hidden = false;
-  dashboard.hidden = true;
-  resetPassword.hidden = true;
-}
+  let currentEmployee = null;
+  let recoveryMode = window.location.hash.includes('type=recovery');
 
-function showResetPassword() {
-  recoveryMode = true;
-  login.hidden = true;
-  dashboard.hidden = true;
-  resetPassword.hidden = false;
-}
+  const messages = [
+    'عملك الإنساني رسالة، وأثرك الطيب يبقى.',
+    'كل مريض يجد منك اهتماماً يستحق رعايتك.',
+    'إخلاصك في التفاصيل يصنع فرقاً كبيراً.',
+    'أنت جزء مهم من نجاح المنظومة الصحية.',
+    'ابتسامتك واهتمامك قد يخففان عن مريض الكثير.',
+    'العطاء في العمل الصحي مسؤولية وشرف.',
+    'كل يوم فرصة جديدة لتقديم الأفضل.',
+    'جهدك اليوم يصنع فرقاً في حياة الآخرين.',
+    'كن فخوراً برسالتك وبما تقدمه لمجتمعك.',
+    'العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.',
+    'وراء كل خدمة صحية ناجحة فريق مخلص مثلك.',
+    'رحمتك بالمريض قيمة لا تقاس بالأرقام.',
+    'الالتزام والإتقان طريقك للتميز.',
+    'أعمالك الصغيرة قد تصنع أثراً كبيراً.',
+    'استمر في التعلم، فخبرتك تنمو كل يوم.',
+    'المضمد المتميز يجمع بين المهارة والإنسانية.',
+    'أمانة العمل الصحي تبدأ منك.',
+    'تعاونك مع زملائك يقوي الفريق بأكمله.',
+    'كل جهد صادق يستحق التقدير.',
+    'شكراً لكونك جزءاً من خدمة صحة المجتمع.'
+  ];
 
-function showDashboard() {
-  if (!employee) {
-    showLogin();
-    return;
+  const sections = {
+    'daily-work': {
+      title: 'سجل الأعمال اليومية',
+      description: 'توثيق الأعمال اليومية والكميات المنجزة، مثل تجهيز القطن والشاش.'
+    },
+    'coverage': {
+      title: 'تغطية غرفة المعاينة',
+      description: 'تسجيل فترة تغطية غرفة المعاينة من وقت البداية إلى وقت النهاية.'
+    },
+    'sterilization': {
+      title: 'سجل التعقيم',
+      description: 'توثيق الأدوات المعقمة وكمياتها وتاريخ التعقيم والملاحظات.'
+    },
+    'reports': {
+      title: 'رفع بلاغ',
+      description: 'إرسال بلاغ عن الأعطال أو المشكلات أو نقص المستلزمات لمراجعته ومتابعته.'
+    },
+    'external-tasks': {
+      title: 'المهام الخارجية',
+      description: 'توثيق التكليفات والمهام المنفذة خارج المركز.'
+    },
+    'initiatives': {
+      title: 'مبادرات وإنجازات المركز',
+      description: 'توثيق المبادرات والإنجازات ومتابعة اعتمادها.'
+    },
+    'achievements': {
+      title: 'منجز والتقارير',
+      description: 'استعراض تقارير الأعمال والإنجازات حسب الفترة.'
+    },
+    'cv': {
+      title: 'السيرة الذاتية',
+      description: 'استعراض السيرة الوظيفية وسجل الانتقال بين المراكز.'
+    },
+    'profile': {
+      title: 'الملف الوظيفي',
+      description: 'عرض البيانات الوظيفية والبيانات الشخصية وسجل المراكز.'
+    },
+    'account': {
+      title: 'إعدادات الحساب',
+      description: 'إعدادات الحساب وكلمة المرور.'
+    },
+    'management': {
+      title: 'إدارة المركز والمنصة',
+      description: 'إدارة الموظفين وطلبات التسجيل والمركز وفق صلاحيات الحساب.'
+    }
+  };
+
+  function setMessage(element, message, isError = false) {
+    if (!element) return;
+    element.textContent = message || '';
+    element.classList.toggle('error', Boolean(isError));
   }
 
-  login.hidden = true;
-  resetPassword.hidden = true;
-  dashboard.hidden = false;
+  function setFormBusy(form, busy, busyText) {
+    if (!form) return;
 
-  document.getElementById('employeeInfo').textContent =
-    employee.full_name || employee.username || '';
+    const button = form.querySelector('button[type="submit"]');
+    if (!button) return;
 
-  renderTasks();
-}
-
-function renderTasks() {
-  taskList.innerHTML = '';
-
-  tasks.forEach(task => {
-    const label = document.createElement('label');
-    label.className = 'task';
-
-    const check = document.createElement('input');
-    check.type = 'checkbox';
-
-    check.addEventListener('change', () => {
-      label.classList.toggle('done', check.checked);
-
-      document.getElementById('doneCount').textContent =
-        document.querySelectorAll('.task input:checked')
-          .length.toLocaleString('ar');
-    });
-
-    const text = document.createElement('span');
-    text.textContent = task;
-
-    label.append(check, text);
-    taskList.append(label);
-  });
-}
-
-async function clearLocalSession() {
-  const { error } = await db.auth.signOut({
-    scope: 'local'
-  });
-
-  if (error) {
-    throw error;
+    if (busy) {
+      button.dataset.originalText = button.textContent;
+      button.disabled = true;
+      button.textContent = busyText;
+    } else {
+      button.disabled = false;
+      if (button.dataset.originalText) {
+        button.textContent = button.dataset.originalText;
+        delete button.dataset.originalText;
+      }
+    }
   }
 
-  employee = null;
-}
-
-async function loadEmployee() {
-  try {
-    const {
-      data: { user },
-      error: userError
-    } = await db.auth.getUser();
-
-    if (userError || !user) {
-      await clearLocalSession();
-      showLogin();
-      return false;
-    }
-
-    const result = await db
-      .from('employees')
-      .select('id, full_name, username, role, center_id')
-      .eq('auth_user_id', user.id)
-      .single();
-
-    if (result.error || !result.data) {
-      await clearLocalSession();
-
-      loginError.textContent =
-        'لم يتم العثور على سجل الموظف. يرجى مراجعة المسؤول.';
-
-      showLogin();
-      return false;
-    }
-
-    employee = result.data;
-    showDashboard();
-
-    return true;
-
-  } catch (error) {
-    employee = null;
-    showLogin();
-
-    loginError.textContent =
-      'تعذر التحقق من الحساب. تحقق من الاتصال بالإنترنت وحاول مرة أخرى.';
-
-    return false;
+  function showLogin(message = '') {
+    loginSection.hidden = false;
+    resetSection.hidden = true;
+    dashboard.hidden = true;
+    logoutButton.hidden = true;
+    setMessage(loginMessage, message, Boolean(message));
   }
-}
 
-loginForm.addEventListener('submit', async event => {
-  event.preventDefault();
-
-  employee = null;
-  showLogin();
-  loginError.textContent = '';
-
-  const email = document.getElementById('email').value.trim();
-  const password = document.getElementById('password').value;
-  const button = loginForm.querySelector('button');
-
-  button.disabled = true;
-  button.textContent = 'جارٍ التحقق من الحساب...';
-
-  try {
-    // إزالة أي جلسة قديمة من هذا المتصفح قبل محاولة الدخول
-    await clearLocalSession();
-
-    const { data, error } = await db.auth.signInWithPassword({
-      email,
-      password
-    });
-
-    if (error || !data.user) {
-      employee = null;
-      showLogin();
-
-      loginError.textContent =
-        'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
-
-      return;
-    }
-
-    // لا تظهر لوحة التحكم إلا بعد التحقق من حساب الموظف
-    const loaded = await loadEmployee();
-
-    if (!loaded) {
-      employee = null;
-      showLogin();
-    }
-
-  } catch (error) {
-    employee = null;
-    showLogin();
-
-    loginError.textContent =
-      'تعذر تسجيل الدخول. تحقق من الإنترنت وحاول مرة أخرى.';
-
-  } finally {
-    button.disabled = false;
-    button.textContent = 'تسجيل الدخول';
+  function showReset(message = '', isError = false) {
+    loginSection.hidden = true;
+    resetSection.hidden = false;
+    dashboard.hidden = true;
+    logoutButton.hidden = true;
+    setMessage(resetMessage, message, isError);
   }
-});
 
-document.getElementById('logout').addEventListener('click', async () => {
-  const button = document.getElementById('logout');
+  function chooseMotivation() {
+    let previous = -1;
 
-  button.disabled = true;
+    try {
+      previous = Number(localStorage.getItem('mudamid_last_motivation'));
+    } catch (_) {}
 
-  try {
-    await clearLocalSession();
+    let next = Math.floor(Math.random() * messages.length);
 
-    loginForm.reset();
-    showLogin();
-
-  } catch (error) {
-    loginError.textContent = 'تعذر تسجيل الخروج. حاول مرة أخرى.';
-  } finally {
-    button.disabled = false;
-  }
-});
-
-document.querySelectorAll('.tile').forEach(tile => {
-  tile.addEventListener('click', () => {
-    if (!employee) {
-      showLogin();
-      return;
+    if (messages.length > 1 && next === previous) {
+      next = (next + 1) % messages.length;
     }
 
+    try {
+      localStorage.setItem('mudamid_last_motivation', String(next));
+    } catch (_) {}
+
+    return messages[next];
+  }
+
+  function roleName(role) {
     const names = {
-      tasks: 'المهام اليومية',
-      attendance: 'الحضور والانصراف',
-      sterilization: 'سجل التعقيم',
-      reports: 'التقارير'
+      super_admin: 'المسؤول العام للمنصة',
+      center_admin: 'مسؤول المركز الصحي',
+      employee: 'موظف'
     };
 
-    document.querySelector('#contentPanel h2').textContent =
-      names[tile.dataset.section];
+    return names[role] || 'موظف';
+  }
 
-    if (tile.dataset.section !== 'tasks') {
-      taskList.innerHTML =
-        '<p class="muted">سيتم تجهيز هذا القسم في المرحلة التالية.</p>';
-    } else {
-      renderTasks();
+  function showDashboard() {
+    loginSection.hidden = true;
+    resetSection.hidden = true;
+    dashboard.hidden = false;
+    logoutButton.hidden = false;
+
+    welcomeTitle.textContent = `مرحباً، ${currentEmployee.full_name}`;
+    employeeInfo.textContent = roleName(currentEmployee.role);
+    motivationText.textContent = chooseMotivation();
+
+    const managementTile = document.querySelector('[data-admin-only="true"]');
+
+    if (managementTile) {
+      managementTile.hidden = ![
+        'super_admin',
+        'center_admin'
+      ].includes(currentEmployee.role);
     }
-  });
-});
 
-resetForm.addEventListener('submit', async event => {
-  event.preventDefault();
-
-  const password = document.getElementById('newPassword').value;
-  const confirmPassword =
-    document.getElementById('confirmPassword').value;
-
-  const message = document.getElementById('resetError');
-  const button = resetForm.querySelector('button');
-
-  message.textContent = '';
-
-  if (password.length < 8) {
-    message.textContent =
-      'كلمة المرور يجب أن تكون 8 أحرف على الأقل.';
-    return;
+    contentPanel.innerHTML = `
+      <h2>مرحباً بك في MUDAMID</h2>
+      <p>اختر أحد الأقسام للمتابعة.</p>
+      <div class="notice">
+        يرجى اختيار القسم المطلوب. ستظهر وظائف كل قسم عند اكتمال ربطه بقاعدة البيانات والصلاحيات.
+        لا تُعرض بيانات تجريبية على أنها سجلات حقيقية.
+      </div>
+    `;
   }
 
-  if (password !== confirmPassword) {
-    message.textContent = 'كلمتا المرور غير متطابقتين.';
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = 'جارٍ الحفظ...';
-
-  try {
-    const { error } = await db.auth.updateUser({ password });
+  async function loadEmployee(user) {
+    const { data, error } = await db
+      .from('employees')
+      .select('id, full_name, username, role, center_id, is_active')
+      .eq('auth_user_id', user.id)
+      .eq('is_active', true)
+      .maybeSingle();
 
     if (error) {
-      message.textContent =
-        'تعذر تغيير كلمة المرور: ' + error.message;
+      throw new Error('تعذر التحقق من الملف الوظيفي. يرجى المحاولة مرة أخرى.');
+    }
+
+    if (!data) {
+      throw new Error('لا يوجد ملف وظيفي نشط مرتبط بهذا الحساب. يرجى مراجعة مسؤول المنصة.');
+    }
+
+    currentEmployee = data;
+    showDashboard();
+  }
+
+  async function handleLogin(event) {
+    event.preventDefault();
+
+    setMessage(loginMessage, '');
+
+    const email = $('email').value.trim();
+    const password = $('password').value;
+
+    if (!email || !password) {
+      setMessage(loginMessage, 'يرجى إدخال البريد الإلكتروني وكلمة المرور.', true);
       return;
     }
 
-    await clearLocalSession();
+    setFormBusy(loginForm, true, 'جارٍ تسجيل الدخول...');
 
-    employee = null;
-    recoveryMode = false;
-    resetForm.reset();
+    try {
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
 
-    showLogin();
+      if (error) {
+        throw new Error('تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.');
+      }
 
-    loginError.textContent =
-      'تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.';
+      if (!data.user) {
+        throw new Error('لم يتم العثور على بيانات الحساب.');
+      }
 
-  } catch (error) {
-    message.textContent =
-      'حدث خطأ أثناء الحفظ. حاول مرة أخرى.';
+      await loadEmployee(data.user);
 
-  } finally {
-    button.disabled = false;
-    button.textContent = 'حفظ كلمة المرور';
-  }
-});
+    } catch (error) {
+      currentEmployee = null;
 
-// التعامل مع أحداث المصادقة
-db.auth.onAuthStateChange((event, session) => {
-  if (event === 'PASSWORD_RECOVERY') {
-    showResetPassword();
-  }
+      try {
+        await db.auth.signOut({ scope: 'local' });
+      } catch (_) {}
 
-  if (event === 'SIGNED_OUT') {
-    employee = null;
-    showLogin();
-  }
-});
-
-// التحقق من الجلسة عند فتح التطبيق
-async function startApp() {
-  showLogin();
-
-  if (recoveryMode) {
-    showResetPassword();
-    return;
+      showLogin(error.message || 'حدث خطأ أثناء تسجيل الدخول.');
+    } finally {
+      setFormBusy(loginForm, false);
+    }
   }
 
-  try {
-    const { data, error } = await db.auth.getSession();
+  async function handlePasswordReset(event) {
+    event.preventDefault();
 
-    if (error || !data.session) {
-      employee = null;
-      showLogin();
+    setMessage(resetMessage, '');
+
+    const password = $('newPassword').value;
+    const confirmation = $('confirmPassword').value;
+
+    if (password.length < 8) {
+      setMessage(resetMessage, 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.', true);
       return;
     }
 
-    // التحقق من صلاحية الجلسة ومن سجل الموظف على الخادم
-    await loadEmployee();
+    if (password !== confirmation) {
+      setMessage(resetMessage, 'كلمتا المرور غير متطابقتين.', true);
+      return;
+    }
 
-  } catch (error) {
-    employee = null;
-    showLogin();
+    setFormBusy(resetForm, true, 'جارٍ حفظ كلمة المرور...');
+
+    try {
+      const { error } = await db.auth.updateUser({
+        password
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      recoveryMode = false;
+
+      try {
+        window.history.replaceState(null, '', window.location.pathname);
+      } catch (_) {}
+
+      await db.auth.signOut({ scope: 'local' });
+
+      showLogin('تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.');
+
+    } catch (error) {
+      showReset(error.message || 'تعذر تغيير كلمة المرور. حاول مرة أخرى.', true);
+    } finally {
+      setFormBusy(resetForm, false);
+    }
   }
-}
 
-startApp();
+  async function handleLogout() {
+    logoutButton.disabled = true;
 
-// تحديث ملفات التطبيق عند توفر إصدار جديد
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register(
-      './sw.js?v=20261219-2',
-      { updateViaCache: 'none' }
-    ).then(registration => {
-      registration.update();
-    }).catch(error => {
-      console.error('Service Worker:', error);
+    try {
+      const { error } = await db.auth.signOut();
+
+      if (error) {
+        throw error;
+      }
+
+      currentEmployee = null;
+      showLogin('تم تسجيل الخروج بنجاح.');
+
+    } catch (_) {
+      logoutButton.disabled = false;
+      alert('تعذر تسجيل الخروج. يرجى المحاولة مرة أخرى.');
+    }
+  }
+
+  function openSection(sectionId) {
+    const section = sections[sectionId];
+
+    if (!section || !currentEmployee) return;
+
+    if (
+      sectionId === 'management' &&
+      !['super_admin', 'center_admin'].includes(currentEmployee.role)
+    ) {
+      return;
+    }
+
+    contentPanel.innerHTML = '';
+
+    const heading = document.createElement('h2');
+    heading.textContent = section.title;
+
+    const description = document.createElement('p');
+    description.textContent = section.description;
+
+    const notice = document.createElement('div');
+    notice.className = 'notice';
+    notice.textContent =
+      'هذا القسم لم يتم تفعيل وظائفه وربطه بقاعدة البيانات بعد. لن يتم حفظ أي سجل من هذه الصفحة حالياً.';
+
+    const backButton = document.createElement('button');
+    backButton.type = 'button';
+    backButton.className = 'outline';
+    backButton.textContent = 'العودة إلى الأقسام';
+    backButton.addEventListener('click', () => {
+      contentPanel.innerHTML = `
+        <h2>لوحة الأقسام</h2>
+        <p>اختر القسم الذي تريد العمل عليه.</p>
+      `;
+    });
+
+    contentPanel.append(heading, description, notice, backButton);
+
+    contentPanel.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  }
+
+  loginForm.addEventListener('submit', handleLogin);
+  resetForm.addEventListener('submit', handlePasswordReset);
+  logoutButton.addEventListener('click', handleLogout);
+
+  document.querySelectorAll('[data-section]').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      openSection(tile.dataset.section);
     });
   });
-}
+
+  db.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      recoveryMode = true;
+      showReset();
+    }
+
+    if (event === 'SIGNED_OUT' && !recoveryMode) {
+      currentEmployee = null;
+      showLogin();
+    }
+  });
+
+  async function startApp() {
+    if (recoveryMode) {
+      showReset();
+      return;
+    }
+
+    showLogin();
+
+    try {
+      const { data, error } = await db.auth.getSession();
+
+      if (error) throw error;
+
+      const user = data.session?.user;
+
+      if (user) {
+        await loadEmployee(user);
+      }
+    } catch (error) {
+      currentEmployee = null;
+      showLogin(error.message || 'تعذر استعادة جلسة الدخول.');
+    }
+  }
+
+  startApp();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+})();
