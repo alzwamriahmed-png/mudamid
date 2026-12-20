@@ -5,58 +5,124 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#12628a">
-  <meta name="description" content="MUDAMID — منصة توثيق أعمال المضمدين في المراكز الصحية بسلطنة عُمان">
+  <meta name="description" content="MUDAMID — منصة توثيق وتنظيم أعمال المضمدين في المراكز الصحية بسلطنة عُمان">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-v3">
+  <link rel="stylesheet" href="styles.css?v=20261220-v4">
+
   <title>MUDAMID | منصة المضمدين</title>
 </head>
+
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="brand-icon" aria-hidden="true">✚</span>
-      <div><b>MUDAMID</b><small>منصة المضمدين</small></div>
+      <div>
+        <b>MUDAMID</b>
+        <small>منصة المضمدين</small>
+      </div>
     </div>
+
     <div class="top-actions">
       <span class="tag">سلطنة عُمان</span>
-      <button id="logout" class="outline" hidden>تسجيل الخروج</button>
+      <button id="logout" class="outline" type="button" hidden>
+        تسجيل الخروج
+      </button>
     </div>
   </header>
 
   <main>
+    <!-- تسجيل الدخول -->
     <section id="login" class="login-wrap">
       <div class="login-card">
         <div class="logo" aria-hidden="true">✚</div>
+
         <h1>مرحباً بك في MUDAMID</h1>
         <p class="muted">منصة توثيق وتنظيم أعمال المضمدين</p>
+
         <form id="loginForm">
           <label for="email">البريد الإلكتروني</label>
-          <input id="email" type="email" autocomplete="username" placeholder="أدخل بريدك الإلكتروني" required>
+          <input
+            id="email"
+            type="email"
+            autocomplete="username"
+            placeholder="أدخل بريدك الإلكتروني"
+            required
+          >
+
           <label for="password">كلمة المرور</label>
-          <input id="password" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" required>
-          <button class="primary" type="submit">تسجيل الدخول</button>
-          <p id="loginMessage" class="hint" role="alert" aria-live="polite"></p>
+          <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="أدخل كلمة المرور"
+            required
+          >
+
+          <button class="primary" type="submit">
+            تسجيل الدخول
+          </button>
+
+          <p
+            id="loginMessage"
+            class="hint"
+            role="alert"
+            aria-live="polite"
+          ></p>
         </form>
-        <p class="hint">الدخول مخصص لحسابات الموظفين المعتمدة.</p>
+
+        <p class="hint">
+          الدخول مخصص لحسابات الموظفين المعتمدة.
+        </p>
       </div>
     </section>
 
+    <!-- إعادة تعيين كلمة المرور -->
     <section id="resetPassword" class="login-wrap" hidden>
       <div class="login-card">
         <div class="logo" aria-hidden="true">✚</div>
+
         <h1>تعيين كلمة مرور جديدة</h1>
         <p class="muted">أدخل كلمة المرور الجديدة لحسابك.</p>
+
         <form id="resetPasswordForm">
           <label for="newPassword">كلمة المرور الجديدة</label>
-          <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+          <input
+            id="newPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          >
+
           <label for="confirmPassword">تأكيد كلمة المرور</label>
-          <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
-          <button class="primary" type="submit">حفظ كلمة المرور</button>
-          <p id="resetMessage" class="hint" role="alert"></p>
+          <input
+            id="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          >
+
+          <button class="primary" type="submit">
+            حفظ كلمة المرور
+          </button>
+
+          <p
+            id="resetMessage"
+            class="hint"
+            role="alert"
+            aria-live="polite"
+          ></p>
         </form>
       </div>
     </section>
 
+    <!-- لوحة التحكم -->
     <section id="dashboard" hidden>
+
       <div class="welcome">
         <div>
           <p class="muted">لوحة التحكم</p>
@@ -65,11 +131,15 @@
         </div>
       </div>
 
+      <!-- الرسائل التحفيزية -->
       <section class="motivation">
-        <small>رسالة اليوم</small>
-        <p id="motivationText">جهدك اليوم يصنع فرقاً في جودة الرعاية الصحية.</p>
+        <small>رسالة تحفيزية</small>
+        <p id="motivationText">
+          جهدك اليوم يصنع فرقاً في جودة الرعاية الصحية.
+        </p>
       </section>
 
+      <!-- أقسام المنصة -->
       <div class="section-head">
         <div>
           <h2>خدمات المنصة</h2>
@@ -78,65 +148,132 @@
       </div>
 
       <nav class="tiles" aria-label="أقسام منصة MUDAMID">
-        <button class="tile" data-section="daily-work">
+
+        <button class="tile" type="button" data-section="daily-work">
           <span class="tile-icon">✓</span>
-          <span><b>سجل الأعمال اليومية</b><small>توثيق الأعمال والكميات المنجزة</small></span>
+          <span>
+            <b>سجل الأعمال اليومية</b>
+            <small>توثيق الأعمال والكميات المنجزة</small>
+          </span>
         </button>
-        <button class="tile" data-section="coverage">
+
+        <button class="tile" type="button" data-section="coverage">
           <span class="tile-icon">◷</span>
-          <span><b>تغطية غرفة المعاينة</b><small>الفترات والمدة وعدد المرضى</small></span>
+          <span>
+            <b>تغطية غرفة المعاينة</b>
+            <small>الفترات والمدة وعدد المرضى</small>
+          </span>
         </button>
-        <button class="tile" data-section="sterilization">
+
+        <button class="tile" type="button" data-section="sterilization">
           <span class="tile-icon">✚</span>
-          <span><b>سجل التعقيم</b><small>عمليات التعقيم والأدوات والكميات</small></span>
+          <span>
+            <b>سجل التعقيم</b>
+            <small>الأدوات المعقمة والكميات</small>
+          </span>
         </button>
-        <button class="tile" data-section="reports">
+
+        <button class="tile" type="button" data-section="reports">
           <span class="tile-icon">▤</span>
-          <span><b>رفع بلاغ</b><small>المشكلات والأعطال ونقص المستلزمات</small></span>
+          <span>
+            <b>رفع بلاغ</b>
+            <small>المشكلات والأعطال ونقص المستلزمات</small>
+          </span>
         </button>
-        <button class="tile" data-section="external-tasks">
+
+        <button class="tile" type="button" data-section="external-tasks">
           <span class="tile-icon">➜</span>
-          <span><b>المهام الخارجية</b><small>التكليفات وتقارير التنفيذ</small></span>
+          <span>
+            <b>المهام الخارجية</b>
+            <small>التكليفات وتقارير التنفيذ</small>
+          </span>
         </button>
-        <button class="tile" data-section="initiatives">
+
+        <button class="tile" type="button" data-section="initiatives">
           <span class="tile-icon">★</span>
-          <span><b>مبادرات وإنجازات المركز</b><small>توثيق المبادرات ومتابعة اعتمادها</small></span>
+          <span>
+            <b>مبادرات وإنجازات المركز</b>
+            <small>توثيق المبادرات ومتابعة اعتمادها</small>
+          </span>
         </button>
-        <button class="tile" data-section="achievements">
+
+        <button class="tile" type="button" data-section="achievements">
           <span class="tile-icon">▧</span>
-          <span><b>منجز والتقارير</b><small>تقارير الإنجاز حسب الفترة</small></span>
+          <span>
+            <b>منجز والتقارير</b>
+            <small>تقارير الإنجاز حسب الفترة</small>
+          </span>
         </button>
-        <button class="tile" data-section="cv">
+
+        <button class="tile" type="button" data-section="cv">
           <span class="tile-icon">▤</span>
-          <span><b>السيرة الذاتية</b><small>إنشاء سيرة وظيفية PDF</small></span>
+          <span>
+            <b>السيرة الذاتية</b>
+            <small>إنشاء سيرة وظيفية PDF</small>
+          </span>
         </button>
-        <button class="tile" data-section="profile">
+
+        <button class="tile" type="button" data-section="profile">
           <span class="tile-icon">●</span>
-          <span><b>الملف الوظيفي</b><small>البيانات الوظيفية وسجل المراكز</small></span>
+          <span>
+            <b>الملف الوظيفي</b>
+            <small>البيانات الوظيفية وسجل المراكز</small>
+          </span>
         </button>
-        <button class="tile" data-section="account">
+
+        <button class="tile" type="button" data-section="account">
           <span class="tile-icon">⚙</span>
-          <span><b>إعدادات الحساب</b><small>كلمة المرور والبريد والجلسات</small></span>
+          <span>
+            <b>إعدادات الحساب</b>
+            <small>كلمة المرور وإعدادات الحساب</small>
+          </span>
         </button>
-        <button class="tile" data-section="management" data-admin-only="true" hidden>
+
+        <button
+          class="tile"
+          type="button"
+          data-section="management"
+          data-admin-only="true"
+          hidden
+        >
           <span class="tile-icon">⌂</span>
-          <span><b>إدارة المركز والمنصة</b><small>الموظفون والطلبات والإعدادات</small></span>
+          <span>
+            <b>إدارة المركز والمنصة</b>
+            <small>الموظفون والطلبات والإعدادات</small>
+          </span>
         </button>
+
       </nav>
 
-      <section id="contentPanel" class="panel" aria-live="polite">
+      <!-- محتوى الأقسام -->
+      <section
+        id="contentPanel"
+        class="panel"
+        aria-live="polite"
+      >
         <h2>مرحباً بك في MUDAMID</h2>
+
         <p>اختر أحد الأقسام للمتابعة.</p>
+
         <div class="notice">
-          تُفعّل وظائف الأقسام بعد تطبيق ترحيل قاعدة البيانات وسياسات الصلاحيات الخاصة بها. لن تظهر بيانات تجريبية على أنها سجلات حقيقية.
+          ستظهر وظائف الأقسام بعد استكمال ربطها بقاعدة البيانات
+          وسياسات الصلاحيات. لن تُعرض بيانات تجريبية على أنها
+          سجلات حقيقية.
         </div>
       </section>
+
     </section>
   </main>
 
-  <footer>© MUDAMID — منصة المضمدين</footer>
+  <footer>
+    © MUDAMID — منصة المضمدين
+  </footer>
 
+  <!-- مكتبة Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js?v=20261220-v3"></script>
+
+  <!-- ملف تشغيل التطبيق -->
+  <script src="app.js?v=20261220-v4"></script>
+
 </body>
 </html>
