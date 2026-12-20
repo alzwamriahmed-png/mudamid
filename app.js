@@ -143,12 +143,55 @@
     $('coverageRows').innerHTML=await renderRows('coverage_records','coverage_date,start_time,end_time,patients_count,notes,created_at',[['employee_id',employee.id]],[['coverage_date','التاريخ',r=>r.coverage_date],['start_time','من',r=>r.start_time],['end_time','إلى',r=>r.end_time],['patients_count','المرضى',r=>r.patients_count??'—']]);
   }
   async function sterilization(){
-    panel(titles.sterilization,'<p>اختر الأدوات التي تم تعقيمها، ثم أدخل الكمية لكل أداة. لا توجد صور فعلية مرفوعة للكتالوج حالياً؛ لن نعرض صوراً وهمية.</p><form id="sterForm" class="data-form"><div id="sterItems">'+notice('جارٍ تحميل قائمة الأدوات...')+'</div>'+dateField('تاريخ التعقيم','sDate')+formField('طريقة التعقيم (اختياري)','sMethod')+'<label for="sResult">النتيجة</label><select id="sResult"><option value="">غير محدد</option><option value="نجاح">ناجح</option><option value="إعادة التعقيم">إعادة التعقيم</option><option value="مرفوض">غير صالح</option></select>'+textArea('ملاحظات (اختياري)','sNotes')+'<button class="primary" type="submit">حفظ سجلات التعقيم المحددة</button><p id="sterMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="sterRows"></div>');
-    try{const {data,error}=await db.from('sterilization_items').select('id,item_name,item_code,image_path').eq('is_active',true).order('sort_order');if(error)throw error;
-      $('sterItems').innerHTML='<div class="ster-grid">'+(data||[]).map(i=>'<label class="ster-item"><input type="checkbox" class="ster-check" value="'+esc(i.id)+'"><span class="ster-thumb">✚</span><b>'+esc(i.item_name)+'</b>'+(i.item_name==='أداة أخرى'?'<input class="ster-custom" data-custom="'+esc(i.id)+'" type="text" maxlength="120" placeholder="اكتب اسم الأداة">':'')+'<input class="ster-qty" data-item="'+esc(i.id)+'" type="number" min="1" step="1" value="1" aria-label="الكمية"></label>').join('')+'</div>';
-    }catch(e){$('sterItems').innerHTML=notice('تعذر تحميل قائمة الأدوات: '+e.message);}
-    $('sterForm').onsubmit=async e=>{e.preventDefault();const chosen=[...document.querySelectorAll('.ster-check:checked')];if(!chosen.length){message('sterMsg','اختر أداة واحدة على الأقل.',true);return;}const other=chosen.find(c=>{const x=document.querySelector('.ster-custom[data-custom="'+c.value+'"]');return x&&!x.value.trim();});if(other){message('sterMsg','اكتب اسم الأداة الأخرى قبل الحفظ.',true);return;}busy(e.currentTarget,true,'جارٍ الحفظ...');try{for(const c of chosen){const q=document.querySelector('.ster-qty[data-item="'+c.value+'"]');const item=await db.from('sterilization_items').select('item_name,image_path').eq('id',c.value).single();if(item.error)throw item.error;await insert('sterilization_log',{employee_id:employee.id,item_id:c.value,item_name:item.data.item_name==='أداة أخرى'?(document.querySelector('.ster-custom[data-custom="'+c.value+'"]')?.value.trim()||'أداة أخرى'):item.data.item_name,quantity:Math.max(1,Number(q.value)||1),item_image_path:item.data.image_path,sterilization_date:new Date($('sDate').value+'T12:00:00+04:00').toISOString(),sterilization_method:$('sMethod').value.trim()||null,result:$('sResult').value||null,notes:$('sNotes').value.trim()||null,is_custom_item:item.data.item_name==='أداة أخرى'});}message('sterMsg','تم حفظ سجلات التعقيم المحددة.');sterilization();}catch(err){message('sterMsg',err.message||'تعذر حفظ السجلات.',true);}finally{busy(e.currentTarget,false);}};
-    $('sterRows').innerHTML=await renderRows('sterilization_log','item_name,quantity,sterilization_date,sterilization_method,result',[['employee_id',employee.id]],[['sterilization_date','التاريخ',r=>new Date(r.sterilization_date).toLocaleString('ar-OM')],['item_name','الأداة',r=>r.item_name],['quantity','الكمية',r=>r.quantity],['result','النتيجة',r=>r.result||'—']]);
+    panel(titles.sterilization,'<p>اختر الأدوات التي تم تعقيمها، وحدد طريقة التعقيم وعدد القطع لكل أداة بشكل مستقل.</p><form id="sterForm" class="data-form"><div id="sterItems">'+notice('جارٍ تحميل قائمة الأدوات...')+'</div>'+dateField('تاريخ التعقيم','sDate')+'<label for="sResult">النتيجة</label><select id="sResult"><option value="">غير محدد</option><option value="نجاح">ناجح</option><option value="إعادة التعقيم">إعادة التعقيم</option><option value="مرفوض">غير صالح</option></select>'+textArea('ملاحظات (اختياري)','sNotes')+'<button class="primary" type="submit">حفظ سجلات التعقيم المحددة</button><p id="sterMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="sterRows"></div>');
+    let catalog=[];
+    try{
+      const {data,error}=await db.from('sterilization_items').select('id,item_name,item_code,image_path').eq('is_active',true).order('sort_order');
+      if(error)throw error;
+      catalog=data||[];
+      $('sterItems').innerHTML='<div class="ster-grid">'+catalog.map((i,index)=>{
+        const x=(index%4)*100/3,y=Math.floor(index/4)*100/3;
+        return '<article class="ster-item"><label class="ster-item-head"><input type="checkbox" class="ster-check" value="'+esc(i.id)+'"><span class="ster-thumb" role="img" aria-label="'+esc(i.item_name)+'" style="background-position:'+x+'% '+y+'%"></span><b>'+esc(i.item_name)+'</b></label>'+(i.item_name==='أداة أخرى'?'<input class="ster-custom" data-custom="'+esc(i.id)+'" type="text" maxlength="120" placeholder="اكتب اسم الأداة">':'')+'<label class="ster-field-label" for="method-'+esc(i.id)+'">طريقة التعقيم</label><select class="ster-method" id="method-'+esc(i.id)+'" data-item="'+esc(i.id)+'"><option value="">اختر الطريقة</option><option value="يدوي">تعقيم يدوي</option><option value="بالجهاز">تعقيم بواسطة الجهاز</option></select><label class="ster-field-label" for="qty-'+esc(i.id)+'">عدد القطع</label><input class="ster-qty" id="qty-'+esc(i.id)+'" data-item="'+esc(i.id)+'" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="عدد القطع من '+esc(i.item_name)+'"></article>';
+      }).join('')+'</div>';
+    }catch(err){$('sterItems').innerHTML=notice('تعذر تحميل قائمة الأدوات: '+(err.message||'حاول مرة أخرى.'));}
+    $('sterForm').onsubmit=async e=>{
+      e.preventDefault();
+      const chosen=[...document.querySelectorAll('.ster-check:checked')];
+      if(!chosen.length){message('sterMsg','اختر أداة واحدة على الأقل.',true);return;}
+      for(const c of chosen){
+        const method=document.querySelector('.ster-method[data-item="'+c.value+'"]')?.value;
+        const qty=document.querySelector('.ster-qty[data-item="'+c.value+'"]')?.value;
+        const custom=document.querySelector('.ster-custom[data-custom="'+c.value+'"]');
+        if(!method){message('sterMsg','اختر طريقة التعقيم لكل أداة محددة.',true);return;}
+        if(!Number.isInteger(Number(qty))||Number(qty)<1){message('sterMsg','أدخل عدد قطع صحيحاً لا يقل عن قطعة واحدة لكل أداة.',true);return;}
+        if(custom&&!custom.value.trim()){message('sterMsg','اكتب اسم الأداة الأخرى قبل الحفظ.',true);return;}
+      }
+      busy(e.currentTarget,true,'جارٍ الحفظ...');
+      try{
+        for(const c of chosen){
+          const item=catalog.find(x=>x.id===c.value);
+          const custom=document.querySelector('.ster-custom[data-custom="'+c.value+'"]');
+          const qty=Number(document.querySelector('.ster-qty[data-item="'+c.value+'"]').value);
+          const method=document.querySelector('.ster-method[data-item="'+c.value+'"]').value;
+          await insert('sterilization_log',{
+            employee_id:employee.id,
+            item_id:c.value,
+            item_name:item.item_name==='أداة أخرى'?(custom?.value.trim()||'أداة أخرى'):item.item_name,
+            quantity:qty,
+            item_image_path:item.image_path,
+            sterilization_date:new Date($('sDate').value+'T12:00:00+04:00').toISOString(),
+            sterilization_method:method,
+            result:$('sResult').value||null,
+            notes:$('sNotes').value.trim()||null,
+            is_custom_item:item.item_name==='أداة أخرى'
+          });
+        }
+        message('sterMsg','تم حفظ سجلات التعقيم المحددة.');
+        sterilization();
+      }catch(err){message('sterMsg',err.message||'تعذر حفظ السجلات.',true);}
+      finally{busy(e.currentTarget,false);}
+    };
+    $('sterRows').innerHTML=await renderRows('sterilization_log','item_name,quantity,sterilization_date,sterilization_method,result',[['employee_id',employee.id]],[['sterilization_date','التاريخ',r=>new Date(r.sterilization_date).toLocaleString('ar-OM')],['item_name','الأداة',r=>r.item_name],['sterilization_method','طريقة التعقيم',r=>r.sterilization_method||'—'],['quantity','عدد القطع',r=>r.quantity],['result','النتيجة',r=>r.result||'—']]);
   }
   async function uploadOptional(file,folder){
     if(!file)return null;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('الصورة يجب أن تكون JPG أو PNG أو WEBP.');
