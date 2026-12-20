@@ -6,7 +6,7 @@
   const $ = (id) => document.getElementById(id);
   const sections = ['daily-work','coverage','sterilization','reports','external-tasks','initiatives','achievements','cv','profile','account','management'];
   const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'تغطية غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','cv':'السيرة الذاتية','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
-  const motivation = ['عملك الإنساني رسالة، وأثرك الطيب يبقى.','كل مريض يجد منك اهتماماً يستحق رعايتك.','إخلاصك في التفاصيل يصنع فرقاً كبيراً.','أنت جزء مهم من نجاح المنظومة الصحية.','ابتسامتك واهتمامك قد يخففان عن مريض الكثير.','العطاء في العمل الصحي مسؤولية وشرف.','كل يوم فرصة جديدة لتقديم الأفضل.','جهدك اليوم يصنع فرقاً في حياة الآخرين.','كن فخوراً برسالتك وبما تقدمه لمجتمعك.','العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.','وراء كل خدمة صحية ناجحة فريق مخلص مثلك.','رحمتك بالمريض قيمة لا تقاس بالأرقام.','الالتزام والإتقان طريقك للتميز.','أعمالك الصغيرة قد تصنع أثراً كبيراً.','استمر في التعلم، فخبرتك تنمو كل يوم.','المضمد المتميز يجمع بين المهارة والإنسانية.','أمانة العمل الصحي تبدأ منك.','تعاونك مع زملائك يقوي الفريق بأكمله.','كل جهد صادق يستحق التقدير.','شكراً لكونك جزءاً من خدمة صحة المجتمع.'];
+  const motivation = ['عملك الإنساني رسالة، وأثرك الطيب يبقى.','كل مريض يجد منك اهتماماً يستحق رعايتك.','إخلاصك في التفاصيل يصنع فرقاً كبيراً.','أنت جزء مهم من نجاح المنظومة الصحية.','ابتسامتك واهتمامك قد يخففان عن مريض الكثير.','العطاء في العمل الصحي مسؤولية وشرف.','كل يوم فرصة جديدة لتقديم الأفضل.','جهدك اليوم يصنع فرقاً في حياة الآخرين.','كن فخوراً برسالتك وبما تقدمه لمجتمعك.','العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.','وراء كل خدمة صحية ناجحة فريق مخلص مثلك.','رحمتك بالمريض قيمة لا تقاس بالأرقام.','الالتزام والإتقان طريقك للتميز.','أعمالك الصغيرة قد تصنع أثراً كبيراً.','استمر في التعلم، فخبرتك تنمو كل يوم.','المضمد المتميز يجمع بين المهارة والإنسانية.','أمانة العمل الصحي تبدأ منك.','تعاونك مع زملائك يقوي الفريق بأكمله.','كل جهد صادق يستحق التقدير.','شكراً لكونك جزءاً من خدمة صحة المجتمع.'],'خدمة المريض بإتقان تبدأ من حرصك اليومي.','كل غرفة تجهزها بعناية تهيئ بيئة أفضل للرعاية.','دقتك في العمل تحمي المريض وتدعم زملاءك.','أنت تصنع فرقاً حين تؤدي واجبك بإخلاص.','العمل بروح الفريق يجعل التحديات أسهل.','تعاملُك الراقي يترك أثراً لا يُنسى.','اجعل السلامة والجودة رفيقتيك في كل مهمة.','كل يوم تتعلم فيه شيئاً جديداً هو يوم نجاح.','جهدك خلف الكواليس جزء أساسي من نجاح الرعاية.','كن قدوة في الالتزام والنظام وحسن التعامل.','اهتمامك بنظافة وتجهيز المكان يعكس مهنيتك.','المسؤولية أمانة، وإتقانك لها مصدر فخر.','لا تستهن بعمل صغير؛ فقد يكون سبباً في راحة مريض.','التعاون الصادق يرفع جودة الخدمة للجميع.','خبرتك تكبر بالممارسة والتعلم والانضباط.','ابتسامتك واحترامك يصنعان بيئة عمل أفضل.','كل مهمة تنجزها بعناية تقرّب الفريق من التميز.','حافظ على شغفك، فالمهنة الإنسانية تستحق.','أمانة التفاصيل عنوان الموظف المحترف.','وجودك الفاعل يدعم زملاءك ويخدم مجتمعك.','ابدأ يومك بعزيمة، وأنهه برضا عن عطائك.','التميز ليس صدفة؛ إنه نتيجة عناية مستمرة.','سلامة الأدوات والمكان مسؤولية يشاركك فيها الجميع.','كن حريصاً على التطور، فكل خبرة تضيف قيمة.','العمل المنظم يوفر الوقت ويرفع جودة الخدمة.','احترامك للمريض يبدأ بالإنصات والاهتمام.','ما تقدمه بإخلاص اليوم يظل أثراً طيباً غداً.','اجعل الجودة عادة في كل عمل تؤديه.','روح المبادرة تجعل مكان العمل أفضل.','أنت عنصر مهم في رحلة المريض نحو الرعاية.','التزامك بالمواعيد يعكس احترامك للمهنة والفريق.','التفاني في العمل الصحي قيمة تستحق الاعتزاز.','كل سجل توثقه بدقة يساعد على تحسين العمل.','التعلم المستمر يمنحك ثقة ومهارة أكبر.','قوة الفريق تبدأ من تعاون كل فرد فيه.','العناية بالمكان والأدوات جزء من رعاية المريض.','كن هادئاً ومنظماً؛ فذلك يعينك على أداء أفضل.','تقديرك لزملائك يعزز بيئة عمل إيجابية.','إنجازك اليومي مهما بدا بسيطاً له قيمة.','واصل العطاء، فالمجتمع يحتاج إلى مهنيين مخلصين.']
   let employee = null, recoveryMode = location.hash.includes('type=recovery'), signingUp = false;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
@@ -14,7 +14,7 @@
   const busy = (form, yes, label) => { const b=form.querySelector('[type=submit]'); if(!b)return; if(yes){b.dataset.old=b.textContent;b.disabled=true;b.textContent=label;}else{b.disabled=false;if(b.dataset.old){b.textContent=b.dataset.old;delete b.dataset.old;}} };
   function view(which){['login','register','resetPassword','dashboard'].forEach(id=>$(id).hidden=id!==which);$('logout').hidden=which!=='dashboard';}
   function roleLabel(r){return ({super_admin:'المسؤول العام للمنصة',center_admin:'مسؤول المركز الصحي',employee:'موظف'})[r]||'موظف';}
-  function chooseMotivation(){let p=-1;try{p=Number(localStorage.getItem('mudamid_last_motivation'));}catch(e){}let n=Math.floor(Math.random()*motivation.length);if(n===p)n=(n+1)%motivation.length;try{localStorage.setItem('mudamid_last_motivation',String(n));}catch(e){}return motivation[n];}
+  function chooseMotivation(){let p=-1;try{const saved=localStorage.getItem('mudamid_last_motivation');p=saved===null?-1:Number(saved);}catch(e){}let n=Math.floor(Math.random()*motivation.length);if(n===p)n=(n+1)%motivation.length;try{localStorage.setItem('mudamid_last_motivation',String(n));}catch(e){}return motivation[n];}
   async function loadEmployee(user){
     const {data,error}=await db.from('employees').select('id,full_name,username,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible,role,center_id,is_active').eq('auth_user_id',user.id).eq('is_active',true).maybeSingle();
     if(error)throw new Error('تعذر تحميل الملف الوظيفي. حاول مرة أخرى.');
@@ -28,7 +28,29 @@
     if(adminTile)adminTile.hidden=!['super_admin','center_admin'].includes(data.role);
     view('dashboard');homePanel();
   }
-  function homePanel(){ $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>'; }
+  function homePanel(){ $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>'; renderWorkSummary('daily'); }
+  async function renderWorkSummary(period){
+    const target=$('workSummary');if(!target||!employee)return;
+    const periods={daily:{label:'اليومية',start:today(),end:today()},monthly:null,yearly:null};
+    const now=today(),year=Number(now.slice(0,4)),month=Number(now.slice(5,7));
+    periods.monthly={label:'الشهرية',start:now.slice(0,7)+'-01',end:new Date(Date.UTC(year,month,0)).toISOString().slice(0,10)};
+    periods.yearly={label:'السنوية',start:year+'-01-01',end:year+'-12-31'};
+    const selected=periods[period]?period:'daily',range=periods[selected];
+    target.querySelectorAll('[data-summary-period]').forEach(b=>{const active=b.dataset.summaryPeriod===selected;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+    target.querySelector('[data-summary-range]').textContent=range.start===range.end?range.start:(range.start+' — '+range.end);
+    target.querySelector('[data-summary-values]').innerHTML='<div class="summary-loading">جارٍ تحديث أرقام أعمالك...</div>';
+    try{
+      let all=[],offset=0,batch=[];
+      do{
+        const result=await db.from('daily_tasks').select('task_date,room_preparation_count,cotton_quantity,gauze_quantity').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true}).range(offset,offset+999);
+        if(result.error)throw result.error;
+        batch=result.data||[];all=all.concat(batch);offset+=batch.length;
+      }while(batch.length===1000);
+      const totals=all.reduce((sum,r)=>({rooms:sum.rooms+Number(r.room_preparation_count||0),cotton:sum.cotton+Number(r.cotton_quantity||0),gauze:sum.gauze+Number(r.gauze_quantity||0)}),{rooms:0,cotton:0,gauze:0});
+      target.querySelector('[data-summary-values]').innerHTML='<div class="summary-stat"><b>'+all.length+'</b><small>سجلات الأعمال</small></div><div class="summary-stat"><b>'+totals.rooms+'</b><small>غرف مجهزة</small></div><div class="summary-stat"><b>'+totals.cotton+'</b><small>كمية القطن</small></div><div class="summary-stat"><b>'+totals.gauze+'</b><small>كمية الشاش</small></div>';
+      target.querySelector('[data-summary-note]').textContent=all.length?'يعكس هذا الملخص الأعمال التي وثّقتها خلال الفترة المحددة. أحسنت، استمر في توثيق إنجازاتك.':'لا توجد أعمال موثقة خلال هذه الفترة حتى الآن. عدم وجود سجلات لا يعني عدم الحضور إلى الدوام.';
+    }catch(err){target.querySelector('[data-summary-values]').innerHTML='<div class="summary-error">تعذر تحميل الملخص حالياً. حاول تحديث الصفحة لاحقاً.</div>';target.querySelector('[data-summary-note]').textContent='';}
+  }
   async function signIn(e){
     e.preventDefault();message('loginMessage','');const login=$('loginName').value.trim(),password=$('loginPassword').value;
     if(!login||!password){message('loginMessage','أدخل اسم المستخدم أو البريد وكلمة المرور.',true);return;}
@@ -95,7 +117,7 @@
     return path;
   }
   async function dailyWork(){
-    panel(titles['daily-work'],'<form id="dailyForm" class="data-form">'+dateField('تاريخ العمل','dDate')+formField('وصف العمل الرئيسي','dTitle','text','maxlength="180" required')+textArea('تفاصيل العمل (اختياري)','dDesc')+'<div class="two-fields">'+formField('عدد الغرف التي تم تجهيزها','dRooms','number','min="0" step="1" value="0" required')+formField('كمية القطن','dCotton','number','min="0" step="1" value="0" required')+formField('كمية الشاش','dGauze','number','min="0" step="1" value="0" required')+'</div>'+textArea('أعمال إضافية (اختياري)','dAdditional')+'<label for="dAttachments">صور أو ملف PDF (اختياري، حتى 5 مرفقات)</label><input id="dAttachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><p class="small-note">الحد الأقصى لكل مرفق 5 ميجابايت.</p><button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
+    panel(titles['daily-work'],'<form id="dailyForm" class="data-form">'+dateField('تاريخ العمل','dDate')+'<div class="two-fields">+formField('عدد الغرف التي تم تجهيزها','dRooms','number','min="0" step="1" value="0" required')+formField('كمية القطن','dCotton','number','min="0" step="1" value="0" required')+formField('كمية الشاش','dGauze','number','min="0" step="1" value="0" required')+'</div>'+textArea('أعمال إضافية (اختياري)','dAdditional')+'<label for="dAttachments">صور أو ملف PDF (اختياري، حتى 5 مرفقات)</label><input id="dAttachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><p class="small-note">الحد الأقصى لكل مرفق 5 ميجابايت.</p><button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
     $('dailyForm').onsubmit=async e=>{
       e.preventDefault();
       const files=[...$('dAttachments').files];
@@ -106,15 +128,15 @@
         for(const file of files)uploaded.push(await uploadDailyAttachment(file));
         await insert('daily_tasks',{
           employee_id:employee.id,
-          task_title:$('dTitle').value.trim(),
-          task_description:$('dDesc').value.trim()||null,
+          task_title:'عمل يومي',
+          task_description:null,
           task_date:$('dDate').value,
           room_preparation_count:Number($('dRooms').value),
           additional_work:$('dAdditional').value.trim()||null,
           attachment_paths:uploaded,
           cotton_quantity:Number($('dCotton').value),
           gauze_quantity:Number($('dGauze').value),
-          notes:$('dDesc').value.trim()||null
+          notes:null
         });
         message('dailyMsg','تم حفظ سجل العمل ومرفقاته.');
         dailyWork();
@@ -124,8 +146,8 @@
       }finally{busy(e.currentTarget,false);}
     };
     try{
-      const data=await rows('daily_tasks','task_title,task_description,task_date,room_preparation_count,additional_work,attachment_paths,cotton_quantity,gauze_quantity,created_at',[['employee_id',employee.id]]);
-      $('dailyRows').innerHTML=data.length?data.map((r,i)=>'<article class="record"><b>'+esc(r.task_title)+'</b><small>'+esc(r.task_date)+'</small><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>كمية القطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>كمية الشاش</small></div></div>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'')+(r.additional_work?'<p><b>أعمال إضافية:</b> '+esc(r.additional_work)+'</p>':'')+'<div id="daily-attachments-'+i+'" class="inline-actions"></div></article>').join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
+      const data=await rows('daily_tasks','task_date,room_preparation_count,additional_work,attachment_paths,cotton_quantity,gauze_quantity,created_at',[['employee_id',employee.id]]);
+      $('dailyRows').innerHTML=data.length?data.map((r,i)=>'<article class="record"><small>'+esc(r.task_date)+'</small><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>كمية القطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>كمية الشاش</small></div></div>'+(r.additional_work?'<p><b>أعمال إضافية:</b> '+esc(r.additional_work)+'</p>':'')+'<div id="daily-attachments-'+i+'" class="inline-actions"></div></article>').join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
       for(let i=0;i<data.length;i++){
         const paths=Array.isArray(data[i].attachment_paths)?data[i].attachment_paths:[];
         const target=$('daily-attachments-'+i);
