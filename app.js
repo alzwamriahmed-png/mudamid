@@ -29,27 +29,83 @@
     view('dashboard');homePanel();
   }
   function homePanel(){ $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>'; renderWorkSummary('daily'); }
+  function updateSummaryClock(){
+    const now=new Date(),dateEl=$('summaryDate'),timeEl=$('summaryTime');
+    if(dateEl)dateEl.textContent=new Intl.DateTimeFormat('ar-OM',{timeZone:'Asia/Muscat',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now);
+    if(timeEl)timeEl.textContent=new Intl.DateTimeFormat('ar-OM',{timeZone:'Asia/Muscat',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+  }
+  updateSummaryClock();
+  setInterval(updateSummaryClock,30000);
   async function renderWorkSummary(period){
     const target=$('workSummary');if(!target||!employee)return;
-    const periods={daily:{label:'اليومية',start:today(),end:today()},monthly:null,yearly:null};
     const now=today(),year=Number(now.slice(0,4)),month=Number(now.slice(5,7));
-    periods.monthly={label:'الشهرية',start:now.slice(0,7)+'-01',end:new Date(Date.UTC(year,month,0)).toISOString().slice(0,10)};
-    periods.yearly={label:'السنوية',start:year+'-01-01',end:year+'-12-31'};
+    const periods={
+      daily:{label:'اليومية',start:now,end:now},
+      monthly:{label:'الشهرية',start:now.slice(0,7)+'-01',end:new Date(Date.UTC(year,month,0)).toISOString().slice(0,10)},
+      yearly:{label:'السنوية',start:year+'-01-01',end:year+'-12-31'}
+    };
     const selected=periods[period]?period:'daily',range=periods[selected];
     target.querySelectorAll('[data-summary-period]').forEach(b=>{const active=b.dataset.summaryPeriod===selected;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
     target.querySelector('[data-summary-range]').textContent=range.start===range.end?range.start:(range.start+' — '+range.end);
-    target.querySelector('[data-summary-values]').innerHTML='<div class="summary-loading">جارٍ تحديث أرقام أعمالك...</div>';
+    target.querySelector('[data-summary-values]').innerHTML='<div class="summary-loading">جارٍ تحديث أرقام جميع أقسامك...</div>';
+    target.querySelector('[data-summary-categories]').innerHTML='';
     try{
-      let all=[],offset=0,batch=[];
-      do{
-        const result=await db.from('daily_tasks').select('task_date,room_preparation_count,cotton_quantity,gauze_quantity').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true}).range(offset,offset+999);
-        if(result.error)throw result.error;
-        batch=result.data||[];all=all.concat(batch);offset+=batch.length;
-      }while(batch.length===1000);
-      const totals=all.reduce((sum,r)=>({rooms:sum.rooms+Number(r.room_preparation_count||0),cotton:sum.cotton+Number(r.cotton_quantity||0),gauze:sum.gauze+Number(r.gauze_quantity||0)}),{rooms:0,cotton:0,gauze:0});
-      target.querySelector('[data-summary-values]').innerHTML='<div class="summary-stat"><b>'+all.length+'</b><small>سجلات الأعمال</small></div><div class="summary-stat"><b>'+totals.rooms+'</b><small>غرف مجهزة</small></div><div class="summary-stat"><b>'+totals.cotton+'</b><small>كمية القطن</small></div><div class="summary-stat"><b>'+totals.gauze+'</b><small>كمية الشاش</small></div>';
-      target.querySelector('[data-summary-note]').textContent=all.length?'يعكس هذا الملخص الأعمال التي وثّقتها خلال الفترة المحددة. أحسنت، استمر في توثيق إنجازاتك.':'لا توجد أعمال موثقة خلال هذه الفترة حتى الآن. عدم وجود سجلات لا يعني عدم الحضور إلى الدوام.';
-    }catch(err){target.querySelector('[data-summary-values]').innerHTML='<div class="summary-error">تعذر تحميل الملخص حالياً. حاول تحديث الصفحة لاحقاً.</div>';target.querySelector('[data-summary-note]').textContent='';}
+      const startAt=range.start+'T00:00:00+04:00',endAt=range.end+'T23:59:59.999+04:00';
+      async function collect(build){
+        let all=[],offset=0,batch=[];
+        do{
+          const result=await build().range(offset,offset+999);
+          if(result.error)throw result.error;
+          batch=result.data||[];all=all.concat(batch);offset+=batch.length;
+        }while(batch.length===1000);
+        return all;
+      }
+      const [daily,sterilization,coverage,external,initiatives,reports]=await Promise.all([
+        collect(()=>db.from('daily_tasks').select('task_date,room_preparation_count,cotton_quantity,gauze_quantity').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true})),
+        collect(()=>db.from('sterilization_log').select('quantity,sterilization_method,sterilization_date').eq('employee_id',employee.id).gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date',{ascending:true})),
+        collect(()=>db.from('coverage_records').select('coverage_date,patients_count').eq('employee_id',employee.id).gte('coverage_date',range.start).lte('coverage_date',range.end).order('coverage_date',{ascending:true})),
+        collect(()=>db.from('external_tasks').select('task_date').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true})),
+        collect(()=>db.from('center_initiatives').select('initiative_date,status').eq('created_by',employee.id).gte('initiative_date',range.start).lte('initiative_date',range.end).order('initiative_date',{ascending:true})),
+        collect(()=>db.from('incident_reports').select('created_at,status').eq('reporter_employee_id',employee.id).gte('created_at',startAt).lte('created_at',endAt).order('created_at',{ascending:true}))
+      ]);
+      const totals={
+        rooms:daily.reduce((s,r)=>s+Number(r.room_preparation_count||0),0),
+        cotton:daily.reduce((s,r)=>s+Number(r.cotton_quantity||0),0),
+        gauze:daily.reduce((s,r)=>s+Number(r.gauze_quantity||0),0),
+        pieces:sterilization.reduce((s,r)=>s+Number(r.quantity||0),0),
+        manual:sterilization.filter(r=>r.sterilization_method==='يدوي').reduce((s,r)=>s+Number(r.quantity||0),0),
+        machine:sterilization.filter(r=>r.sterilization_method==='بالجهاز').reduce((s,r)=>s+Number(r.quantity||0),0),
+        patients:coverage.reduce((s,r)=>s+Number(r.patients_count||0),0)
+      };
+      const categories=[
+        {name:'الأعمال اليومية',count:daily.length},
+        {name:'سجلات التعقيم',count:sterilization.length},
+        {name:'تغطية غرفة المعاينة',count:coverage.length},
+        {name:'المهام الخارجية',count:external.length},
+        {name:'المبادرات والإنجازات',count:initiatives.length},
+        {name:'البلاغات المرسلة',count:reports.length}
+      ];
+      const totalRecords=categories.reduce((s,c)=>s+c.count,0);
+      target.querySelector('[data-summary-values]').innerHTML=
+        '<div class="summary-stat summary-total"><b>'+totalRecords+'</b><small>إجمالي سجلات الأعمال في جميع الأقسام</small></div>'+
+        '<div class="summary-stat"><b>'+totals.rooms+'</b><small>غرف مجهزة</small></div>'+
+        '<div class="summary-stat"><b>'+totals.cotton+'</b><small>كمية القطن</small></div>'+
+        '<div class="summary-stat"><b>'+totals.gauze+'</b><small>كمية الشاش</small></div>'+
+        '<div class="summary-stat"><b>'+totals.pieces+'</b><small>قطع معقمة</small></div>'+
+        '<div class="summary-stat"><b>'+totals.manual+'</b><small>قطع بالتعقيم اليدوي</small></div>'+
+        '<div class="summary-stat"><b>'+totals.machine+'</b><small>قطع بالتعقيم بالجهاز</small></div>'+
+        '<div class="summary-stat"><b>'+totals.patients+'</b><small>مرضى تمت تغطيتهم</small></div>';
+      target.querySelector('[data-summary-categories]').innerHTML=categories.map(c=>{
+        const pct=totalRecords?Math.round(c.count/totalRecords*100):0;
+        return '<div class="summary-category"><div class="summary-category-line"><b>'+c.name+'</b><span>'+c.count+' · '+pct+'٪</span></div><div class="summary-track"><span style="width:'+pct+'%"></span></div></div>';
+      }).join('');
+      target.querySelector('[data-summary-note]').textContent=totalRecords?'النسب توضح حصة كل قسم من إجمالي سجلات الأعمال الموثقة خلال الفترة. الكميات والمرضى والغرف معروضة كأعداد مستقلة.':'لا توجد أعمال موثقة خلال هذه الفترة حتى الآن. عدم وجود سجلات لا يعني عدم الحضور إلى الدوام.';
+    }catch(err){
+      target.querySelector('[data-summary-values]').innerHTML='<div class="summary-error">تعذر تحميل ملخص جميع الأقسام حالياً. حاول تحديث الصفحة لاحقاً.</div>';
+      target.querySelector('[data-summary-categories]').innerHTML='';
+      target.querySelector('[data-summary-note]').textContent='';
+      console.error('MUDAMID work summary:',err);
+    }
   }
   async function signIn(e){
     e.preventDefault();message('loginMessage','');const login=$('loginName').value.trim(),password=$('loginPassword').value;
