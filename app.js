@@ -85,10 +85,57 @@
       data.forEach(r=>{html+='<tr>'+columns.map(c=>'<td>'+esc(c[2](r))+'</td>').join('')+'</tr>';});html+='</tbody></table></div>';return html;
     }catch(e){return notice('تعذر تحميل السجلات: '+(e.message||'تحقق من الصلاحيات.'));}
   }
+  async function uploadDailyAttachment(file){
+    const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+    if(!allowed[file.type])throw new Error('المرفقات المسموحة: صور JPG أو PNG أو WEBP وملفات PDF فقط.');
+    if(file.size>5*1024*1024)throw new Error('حجم كل مرفق يجب ألا يتجاوز 5 ميجابايت.');
+    const path=employee.center_id+'/'+employee.id+'/daily-work/'+crypto.randomUUID()+'.'+allowed[file.type];
+    const {error}=await db.storage.from('mudamid-files').upload(path,file,{contentType:file.type,upsert:false});
+    if(error)throw error;
+    return path;
+  }
   async function dailyWork(){
-    panel(titles['daily-work'],'<form id="dailyForm" class="data-form">'+dateField('تاريخ العمل','dDate')+formField('وصف العمل','dTitle','text','maxlength="180" required')+textArea('تفاصيل إضافية (اختياري)','dDesc')+'<div class="two-fields">'+formField('كمية القطن','dCotton','number','min="0" step="1" value="0" required')+formField('كمية الشاش','dGauze','number','min="0" step="1" value="0" required')+'</div><button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
-    $('dailyForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');try{await insert('daily_tasks',{employee_id:employee.id,task_title:$('dTitle').value.trim(),task_description:$('dDesc').value.trim()||null,task_date:$('dDate').value,cotton_quantity:Number($('dCotton').value),gauze_quantity:Number($('dGauze').value),notes:$('dDesc').value.trim()||null});message('dailyMsg','تم حفظ سجل العمل.');dailyWork();}catch(err){message('dailyMsg',err.message||'تعذر الحفظ.',true);}finally{busy(e.currentTarget,false);}};
-    $('dailyRows').innerHTML=await renderRows('daily_tasks','task_title,task_description,task_date,cotton_quantity,gauze_quantity,created_at',[['employee_id',employee.id]],[['task_date','التاريخ',r=>r.task_date],['task_title','العمل',r=>r.task_title],['cotton_quantity','القطن',r=>r.cotton_quantity],['gauze_quantity','الشاش',r=>r.gauze_quantity]]);
+    panel(titles['daily-work'],'<form id="dailyForm" class="data-form">'+dateField('تاريخ العمل','dDate')+formField('وصف العمل الرئيسي','dTitle','text','maxlength="180" required')+textArea('تفاصيل العمل (اختياري)','dDesc')+'<div class="two-fields">'+formField('عدد الغرف التي تم تجهيزها','dRooms','number','min="0" step="1" value="0" required')+formField('كمية القطن','dCotton','number','min="0" step="1" value="0" required')+formField('كمية الشاش','dGauze','number','min="0" step="1" value="0" required')+'</div>'+textArea('أعمال إضافية (اختياري)','dAdditional')+'<label for="dAttachments">صور أو ملف PDF (اختياري، حتى 5 مرفقات)</label><input id="dAttachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><p class="small-note">الحد الأقصى لكل مرفق 5 ميجابايت.</p><button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
+    $('dailyForm').onsubmit=async e=>{
+      e.preventDefault();
+      const files=[...$('dAttachments').files];
+      if(files.length>5){message('dailyMsg','يمكن إرفاق 5 ملفات كحد أقصى.',true);return;}
+      busy(e.currentTarget,true,'جارٍ الحفظ...');
+      const uploaded=[];
+      try{
+        for(const file of files)uploaded.push(await uploadDailyAttachment(file));
+        await insert('daily_tasks',{
+          employee_id:employee.id,
+          task_title:$('dTitle').value.trim(),
+          task_description:$('dDesc').value.trim()||null,
+          task_date:$('dDate').value,
+          room_preparation_count:Number($('dRooms').value),
+          additional_work:$('dAdditional').value.trim()||null,
+          attachment_paths:uploaded,
+          cotton_quantity:Number($('dCotton').value),
+          gauze_quantity:Number($('dGauze').value),
+          notes:$('dDesc').value.trim()||null
+        });
+        message('dailyMsg','تم حفظ سجل العمل ومرفقاته.');
+        dailyWork();
+      }catch(err){
+        if(uploaded.length)await db.storage.from('mudamid-files').remove(uploaded).catch(()=>{});
+        message('dailyMsg',err.message||'تعذر الحفظ.',true);
+      }finally{busy(e.currentTarget,false);}
+    };
+    try{
+      const data=await rows('daily_tasks','task_title,task_description,task_date,room_preparation_count,additional_work,attachment_paths,cotton_quantity,gauze_quantity,created_at',[['employee_id',employee.id]]);
+      $('dailyRows').innerHTML=data.length?data.map((r,i)=>'<article class="record"><b>'+esc(r.task_title)+'</b><small>'+esc(r.task_date)+'</small><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>كمية القطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>كمية الشاش</small></div></div>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'')+(r.additional_work?'<p><b>أعمال إضافية:</b> '+esc(r.additional_work)+'</p>':'')+'<div id="daily-attachments-'+i+'" class="inline-actions"></div></article>').join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
+      for(let i=0;i<data.length;i++){
+        const paths=Array.isArray(data[i].attachment_paths)?data[i].attachment_paths:[];
+        const target=$('daily-attachments-'+i);
+        if(!target||!paths.length)continue;
+        for(let j=0;j<paths.length;j++){
+          const signed=await db.storage.from('mudamid-files').createSignedUrl(paths[j],300);
+          if(signed.data?.signedUrl)target.innerHTML+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح المرفق '+(j+1)+'</a>';
+        }
+      }
+    }catch(err){$('dailyRows').innerHTML=notice('تعذر تحميل السجلات: '+(err.message||'تحقق من الصلاحيات.'));}
   }
   async function coverage(){
     panel(titles.coverage,'<form id="coverageForm" class="data-form">'+dateField('تاريخ التغطية','cDate')+'<div class="two-fields">'+formField('من الساعة','cStart','time','required')+formField('إلى الساعة','cEnd','time','required')+'</div>'+formField('عدد المرضى (اختياري)','cPatients','number','min="0" step="1"')+textArea('ملاحظات (اختياري)','cNotes')+'<button class="primary" type="submit">حفظ فترة التغطية</button><p id="coverageMsg" class="hint"></p></form><h3>سجلات التغطية السابقة</h3><div id="coverageRows"></div>');
@@ -141,7 +188,7 @@
   }
   async function achievements(){
     panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'})+'"')+formField('إلى تاريخ','aTo','date','value="'+today()+'"')+'</div><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">طباعة التقرير</button></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
-    async function load(){const from=$('aFrom').value,to=$('aTo').value;if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة غير صحيحة.');return;}try{const d=await db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date');if(d.error)throw d.error;const c=await db.from('coverage_records').select('coverage_date,start_time,end_time,patients_count').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date');if(c.error)throw c.error;const totalCotton=(d.data||[]).reduce((a,x)=>a+x.cotton_quantity,0),totalGauze=(d.data||[]).reduce((a,x)=>a+x.gauze_quantity,0);$('achievementRows').innerHTML='<div class="stats-grid"><div class="stat"><b>'+d.data.length+'</b><small>سجلات أعمال</small></div><div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div><div class="stat"><b>'+c.data.length+'</b><small>فترات تغطية</small></div></div><h3>الأعمال اليومية</h3>'+(d.data.length?'<ul>'+d.data.map(x=>'<li>'+esc(x.task_date)+' — '+esc(x.task_title)+' (قطن '+x.cotton_quantity+'، شاش '+x.gauze_quantity+')</li>').join('')+'</ul>':notice('لا توجد أعمال خلال الفترة.'))+'<h3>تغطية غرفة المعاينة</h3>'+(c.data.length?'<ul>'+c.data.map(x=>'<li>'+esc(x.coverage_date)+' — '+esc(x.start_time)+' إلى '+esc(x.end_time)+' · المرضى: '+esc(x.patients_count??'غير محدد')+'</li>').join('')+'</ul>':notice('لا توجد فترات تغطية خلال الفترة.'));}catch(e){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);}}
+    async function load(){const from=$('aFrom').value,to=$('aTo').value;if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة غير صحيحة.');return;}try{const d=await db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity,room_preparation_count,additional_work').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date');if(d.error)throw d.error;const c=await db.from('coverage_records').select('coverage_date,start_time,end_time,patients_count').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date');if(c.error)throw c.error;const totalCotton=(d.data||[]).reduce((a,x)=>a+x.cotton_quantity,0),totalGauze=(d.data||[]).reduce((a,x)=>a+x.gauze_quantity,0),totalRooms=(d.data||[]).reduce((a,x)=>a+Number(x.room_preparation_count||0),0);$('achievementRows').innerHTML='<div class="stats-grid"><div class="stat"><b>'+d.data.length+'</b><small>سجلات أعمال</small></div><div class="stat"><b>'+totalRooms+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div><div class="stat"><b>'+c.data.length+'</b><small>فترات تغطية</small></div></div><h3>الأعمال اليومية</h3>'+(d.data.length?'<ul>'+d.data.map(x=>'<li>'+esc(x.task_date)+' — '+esc(x.task_title)+' (غرف مجهزة '+Number(x.room_preparation_count||0)+'، قطن '+x.cotton_quantity+'، شاش '+x.gauze_quantity+')'+(x.additional_work?' — أعمال إضافية: '+esc(x.additional_work):'')+'</li>').join('')+'</ul>':notice('لا توجد أعمال خلال الفترة.'))+'<h3>تغطية غرفة المعاينة</h3>'+(c.data.length?'<ul>'+c.data.map(x=>'<li>'+esc(x.coverage_date)+' — '+esc(x.start_time)+' إلى '+esc(x.end_time)+' · المرضى: '+esc(x.patients_count??'غير محدد')+'</li>').join('')+'</ul>':notice('لا توجد فترات تغطية خلال الفترة.'));}catch(e){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);}}
     $('loadAchievements').onclick=load;$('printAchievements').onclick=()=>window.print();
   }
   async function cv(){
