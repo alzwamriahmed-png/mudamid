@@ -53,10 +53,10 @@
       if(error)throw error;
       if(!data.user)throw new Error('لم نستلم تأكيد إنشاء الحساب. أعد المحاولة لاحقاً.');
       if(data.session)await db.auth.signOut({scope:'local'});
-      $('registerForm').reset();
+      $('registerForm').reset();view('register');
       message('registerMessage','تم إنشاء طلب التسجيل. إذا طُلب تأكيد البريد، افتح رسالة التأكيد أولاً. لن تتمكن من الدخول حتى يراجع المسؤول طلبك ويعتمده.',false);
     }catch(err){message('registerMessage','تعذر إرسال الطلب: '+(err.message||'تحقق من البيانات وحاول مجدداً.'),true);}
-    finally{busy($('registerForm'),false);}
+    finally{signingUp=false;busy($('registerForm'),false);}
   }
   async function forgotPassword(){
     const email=prompt('أدخل البريد الإلكتروني المرتبط بحسابك:');if(!email)return;
