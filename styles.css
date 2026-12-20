@@ -687,3 +687,38 @@ th{background:var(--primary-light);color:var(--primary-dark)}
 .summary-track{height:7px;margin-top:9px;overflow:hidden;border-radius:99px;background:#e8eff1}
 .summary-track span{display:block;height:100%;border-radius:99px;background:var(--primary);transition:width .25s ease}
 @media(max-width:600px){.summary-categories{grid-template-columns:1fr}.summary-clock{align-items:flex-start}.summary-clock-date{max-width:75%}}
+
+/* Compact work summary layout */
+.work-summary{margin:9px 0 14px;padding:10px 11px;border-radius:13px;box-shadow:0 3px 10px rgba(20,55,75,.035)}
+.summary-clock{margin:0 0 7px;padding:4px 7px;border-radius:7px;font-size:10px;background:rgba(228,240,243,.72)}
+.summary-clock-time{font-size:11px}
+.summary-heading h2{font-size:15px}
+.summary-heading p{font-size:10px;margin-top:1px}
+.summary-mark{width:27px;height:27px;border-radius:8px;font-size:16px}
+.summary-periods{gap:4px;margin:8px 0 7px;padding:3px;border-radius:8px}
+.summary-period{min-height:29px;border-radius:6px;font-size:11px}
+.summary-values{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.summary-stat{padding:6px 3px;border-radius:8px}
+.summary-stat b{font-size:16px;line-height:1.2}
+.summary-stat small{font-size:9px;line-height:1.25}
+.summary-total{grid-column:span 2}
+.summary-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:7px}
+.summary-category{padding:6px 7px;border-radius:8px}
+.summary-category-line{font-size:9px;gap:4px}
+.summary-category-line span{font-size:9px}
+.summary-track{height:4px;margin-top:5px}
+.summary-note{margin:6px 1px 0;font-size:9px;line-height:1.4}
+.summary-loading,.summary-error{padding:8px;font-size:11px}
+@media(max-width:600px){
+ .work-summary{margin:8px 0 12px;padding:9px 10px;border-radius:12px}
+ .summary-values{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .summary-stat{padding:6px 2px}
+ .summary-stat b{font-size:15px}
+ .summary-stat small{font-size:8px}
+ .summary-categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .summary-category{padding:6px}
+ .summary-category-line{font-size:8px}
+ .summary-category-line span{font-size:8px}
+ .summary-clock{align-items:center}
+ .summary-clock-date{max-width:none}
+}
