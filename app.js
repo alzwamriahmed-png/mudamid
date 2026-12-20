@@ -1,424 +1,188 @@
-
 'use strict';
-
 (() => {
-  const SUPABASE_URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
-
-  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+  const URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co';
+  const KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
+  const db = window.supabase.createClient(URL, KEY);
   const $ = (id) => document.getElementById(id);
-
-  const loginSection = $('login');
-  const resetSection = $('resetPassword');
-  const dashboard = $('dashboard');
-  const loginForm = $('loginForm');
-  const resetForm = $('resetPasswordForm');
-  const loginMessage = $('loginMessage');
-  const resetMessage = $('resetMessage');
-  const logoutButton = $('logout');
-  const welcomeTitle = $('welcomeTitle');
-  const employeeInfo = $('employeeInfo');
-  const motivationText = $('motivationText');
-  const contentPanel = $('contentPanel');
-
-  let currentEmployee = null;
-  let recoveryMode = window.location.hash.includes('type=recovery');
-
-  const messages = [
-    'عملك الإنساني رسالة، وأثرك الطيب يبقى.',
-    'كل مريض يجد منك اهتماماً يستحق رعايتك.',
-    'إخلاصك في التفاصيل يصنع فرقاً كبيراً.',
-    'أنت جزء مهم من نجاح المنظومة الصحية.',
-    'ابتسامتك واهتمامك قد يخففان عن مريض الكثير.',
-    'العطاء في العمل الصحي مسؤولية وشرف.',
-    'كل يوم فرصة جديدة لتقديم الأفضل.',
-    'جهدك اليوم يصنع فرقاً في حياة الآخرين.',
-    'كن فخوراً برسالتك وبما تقدمه لمجتمعك.',
-    'العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.',
-    'وراء كل خدمة صحية ناجحة فريق مخلص مثلك.',
-    'رحمتك بالمريض قيمة لا تقاس بالأرقام.',
-    'الالتزام والإتقان طريقك للتميز.',
-    'أعمالك الصغيرة قد تصنع أثراً كبيراً.',
-    'استمر في التعلم، فخبرتك تنمو كل يوم.',
-    'المضمد المتميز يجمع بين المهارة والإنسانية.',
-    'أمانة العمل الصحي تبدأ منك.',
-    'تعاونك مع زملائك يقوي الفريق بأكمله.',
-    'كل جهد صادق يستحق التقدير.',
-    'شكراً لكونك جزءاً من خدمة صحة المجتمع.'
-  ];
-
-  const sections = {
-    'daily-work': {
-      title: 'سجل الأعمال اليومية',
-      description: 'توثيق الأعمال اليومية والكميات المنجزة، مثل تجهيز القطن والشاش.'
-    },
-    'coverage': {
-      title: 'تغطية غرفة المعاينة',
-      description: 'تسجيل فترة تغطية غرفة المعاينة من وقت البداية إلى وقت النهاية.'
-    },
-    'sterilization': {
-      title: 'سجل التعقيم',
-      description: 'توثيق الأدوات المعقمة وكمياتها وتاريخ التعقيم والملاحظات.'
-    },
-    'reports': {
-      title: 'رفع بلاغ',
-      description: 'إرسال بلاغ عن الأعطال أو المشكلات أو نقص المستلزمات لمراجعته ومتابعته.'
-    },
-    'external-tasks': {
-      title: 'المهام الخارجية',
-      description: 'توثيق التكليفات والمهام المنفذة خارج المركز.'
-    },
-    'initiatives': {
-      title: 'مبادرات وإنجازات المركز',
-      description: 'توثيق المبادرات والإنجازات ومتابعة اعتمادها.'
-    },
-    'achievements': {
-      title: 'منجز والتقارير',
-      description: 'استعراض تقارير الأعمال والإنجازات حسب الفترة.'
-    },
-    'cv': {
-      title: 'السيرة الذاتية',
-      description: 'استعراض السيرة الوظيفية وسجل الانتقال بين المراكز.'
-    },
-    'profile': {
-      title: 'الملف الوظيفي',
-      description: 'عرض البيانات الوظيفية والبيانات الشخصية وسجل المراكز.'
-    },
-    'account': {
-      title: 'إعدادات الحساب',
-      description: 'إعدادات الحساب وكلمة المرور.'
-    },
-    'management': {
-      title: 'إدارة المركز والمنصة',
-      description: 'إدارة الموظفين وطلبات التسجيل والمركز وفق صلاحيات الحساب.'
-    }
-  };
-
-  function setMessage(element, message, isError = false) {
-    if (!element) return;
-    element.textContent = message || '';
-    element.classList.toggle('error', Boolean(isError));
+  const sections = ['daily-work','coverage','sterilization','reports','external-tasks','initiatives','achievements','cv','profile','account','management'];
+  const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'تغطية غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','cv':'السيرة الذاتية','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
+  const motivation = ['عملك الإنساني رسالة، وأثرك الطيب يبقى.','كل مريض يجد منك اهتماماً يستحق رعايتك.','إخلاصك في التفاصيل يصنع فرقاً كبيراً.','أنت جزء مهم من نجاح المنظومة الصحية.','ابتسامتك واهتمامك قد يخففان عن مريض الكثير.','العطاء في العمل الصحي مسؤولية وشرف.','كل يوم فرصة جديدة لتقديم الأفضل.','جهدك اليوم يصنع فرقاً في حياة الآخرين.','كن فخوراً برسالتك وبما تقدمه لمجتمعك.','العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.','وراء كل خدمة صحية ناجحة فريق مخلص مثلك.','رحمتك بالمريض قيمة لا تقاس بالأرقام.','الالتزام والإتقان طريقك للتميز.','أعمالك الصغيرة قد تصنع أثراً كبيراً.','استمر في التعلم، فخبرتك تنمو كل يوم.','المضمد المتميز يجمع بين المهارة والإنسانية.','أمانة العمل الصحي تبدأ منك.','تعاونك مع زملائك يقوي الفريق بأكمله.','كل جهد صادق يستحق التقدير.','شكراً لكونك جزءاً من خدمة صحة المجتمع.'];
+  let employee = null, recoveryMode = location.hash.includes('type=recovery');
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const today = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
+  const message = (id, text, error) => { const el=$(id); if(el){el.textContent=text||'';el.classList.toggle('error',!!error);} };
+  const busy = (form, yes, label) => { const b=form.querySelector('[type=submit]'); if(!b)return; if(yes){b.dataset.old=b.textContent;b.disabled=true;b.textContent=label;}else{b.disabled=false;if(b.dataset.old){b.textContent=b.dataset.old;delete b.dataset.old;}} };
+  function view(which){['login','register','resetPassword','dashboard'].forEach(id=>$(id).hidden=id!==which);$('logout').hidden=which!=='dashboard';}
+  function roleLabel(r){return ({super_admin:'المسؤول العام للمنصة',center_admin:'مسؤول المركز الصحي',employee:'موظف'})[r]||'موظف';}
+  function chooseMotivation(){let p=-1;try{p=Number(localStorage.getItem('mudamid_last_motivation'));}catch(e){}let n=Math.floor(Math.random()*motivation.length);if(n===p)n=(n+1)%motivation.length;try{localStorage.setItem('mudamid_last_motivation',String(n));}catch(e){}return motivation[n];}
+  async function loadEmployee(user){
+    const {data,error}=await db.from('employees').select('id,full_name,username,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible,role,center_id,is_active').eq('auth_user_id',user.id).eq('is_active',true).maybeSingle();
+    if(error)throw new Error('تعذر تحميل الملف الوظيفي. حاول مرة أخرى.');
+    if(!data)throw new Error('الحساب غير معتمد أو لا يوجد ملف وظيفي نشط. راجع مسؤول المنصة.');
+    employee=data;
+    let center='';if(data.center_id){const c=await db.from('health_centers').select('center_name').eq('id',data.center_id).maybeSingle();center=c.data?.center_name||'';}
+    $('welcomeTitle').textContent='مرحباً، '+data.full_name;
+    $('employeeInfo').textContent=roleLabel(data.role)+(center?' · '+center:'');
+    $('roleTag').textContent=roleLabel(data.role);$('motivationText').textContent=chooseMotivation();
+    $('[data-admin-only="true"]').hidden=!['super_admin','center_admin'].includes(data.role);
+    view('dashboard');homePanel();
   }
-
-  function setFormBusy(form, busy, busyText) {
-    if (!form) return;
-
-    const button = form.querySelector('button[type="submit"]');
-    if (!button) return;
-
-    if (busy) {
-      button.dataset.originalText = button.textContent;
-      button.disabled = true;
-      button.textContent = busyText;
-    } else {
-      button.disabled = false;
-      if (button.dataset.originalText) {
-        button.textContent = button.dataset.originalText;
-        delete button.dataset.originalText;
-      }
-    }
+  function homePanel(){ $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>'; }
+  async function signIn(e){
+    e.preventDefault();message('loginMessage','');const login=$('loginName').value.trim(),password=$('loginPassword').value;
+    if(!login||!password){message('loginMessage','أدخل اسم المستخدم أو البريد وكلمة المرور.',true);return;}
+    busy($('loginForm'),true,'جارٍ التحقق...');
+    try{
+      const {data,error}=await db.functions.invoke('mudamid-login',{body:{login,password}});
+      if(error||!data?.session?.access_token||!data?.session?.refresh_token)throw new Error('تعذر تسجيل الدخول. تحقق من البيانات أو حالة الحساب.');
+      const {data:sessionData,error:setError}=await db.auth.setSession({access_token:data.session.access_token,refresh_token:data.session.refresh_token});
+      if(setError||!sessionData.user)throw new Error('تم التحقق من الحساب لكن تعذر إنشاء جلسة آمنة.');
+      await loadEmployee(sessionData.user);
+    }catch(err){await db.auth.signOut({scope:'local'}).catch(()=>{});employee=null;view('login');message('loginMessage',err.message||'حدث خطأ أثناء الدخول.',true);}
+    finally{busy($('loginForm'),false);}
   }
-
-  function showLogin(message = '') {
-    loginSection.hidden = false;
-    resetSection.hidden = true;
-    dashboard.hidden = true;
-    logoutButton.hidden = true;
-    setMessage(loginMessage, message, Boolean(message));
+  async function signUp(e){
+    e.preventDefault();message('registerMessage','');
+    const full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_name=$('regCenter').value.trim(),password=$('regPassword').value,confirm=$('regConfirm').value;
+    if(full_name.length<3||employee_number.length<2||!email||center_name.length<2){message('registerMessage','أكمل جميع البيانات بشكل صحيح.',true);return;}
+    if(password.length<8){message('registerMessage','كلمة المرور يجب أن تكون 8 أحرف على الأقل.',true);return;}
+    if(password!==confirm){message('registerMessage','كلمتا المرور غير متطابقتين.',true);return;}
+    busy($('registerForm'),true,'جارٍ إرسال الطلب...');
+    try{
+      const {data,error}=await db.auth.signUp({email,password,options:{data:{signup_source:'mudamid',full_name,employee_number,center_name},emailRedirectTo:location.origin+location.pathname}});
+      if(error)throw error;
+      if(!data.user)throw new Error('لم نستلم تأكيد إنشاء الحساب. أعد المحاولة لاحقاً.');
+      if(data.session)await db.auth.signOut({scope:'local'});
+      $('registerForm').reset();
+      message('registerMessage','تم إنشاء طلب التسجيل. إذا طُلب تأكيد البريد، افتح رسالة التأكيد أولاً. لن تتمكن من الدخول حتى يراجع المسؤول طلبك ويعتمده.',false);
+    }catch(err){message('registerMessage','تعذر إرسال الطلب: '+(err.message||'تحقق من البيانات وحاول مجدداً.'),true);}
+    finally{busy($('registerForm'),false);}
   }
-
-  function showReset(message = '', isError = false) {
-    loginSection.hidden = true;
-    resetSection.hidden = false;
-    dashboard.hidden = true;
-    logoutButton.hidden = true;
-    setMessage(resetMessage, message, isError);
+  async function resetPassword(e){
+    e.preventDefault();const p=$('newPassword').value,c=$('confirmPassword').value;
+    if(p.length<8||p!==c){message('resetMessage',p.length<8?'كلمة المرور يجب أن تكون 8 أحرف على الأقل.':'كلمتا المرور غير متطابقتين.',true);return;}
+    busy($('resetPasswordForm'),true,'جارٍ الحفظ...');
+    try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;recoveryMode=false;await db.auth.signOut({scope:'local'});history.replaceState(null,'',location.pathname);view('login');message('loginMessage','تم تغيير كلمة المرور. سجل الدخول الآن.');}
+    catch(err){message('resetMessage',err.message||'تعذر تغيير كلمة المرور.',true);}finally{busy($('resetPasswordForm'),false);}
   }
-
-  function chooseMotivation() {
-    let previous = -1;
-
-    try {
-      previous = Number(localStorage.getItem('mudamid_last_motivation'));
-    } catch (_) {}
-
-    let next = Math.floor(Math.random() * messages.length);
-
-    if (messages.length > 1 && next === previous) {
-      next = (next + 1) % messages.length;
-    }
-
-    try {
-      localStorage.setItem('mudamid_last_motivation', String(next));
-    } catch (_) {}
-
-    return messages[next];
+  async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}employee=null;view('login');message('loginMessage','تم تسجيل الخروج.');}
+  function panel(title,body){$('contentPanel').innerHTML='<div class="panel-head"><div><h2>'+esc(title)+'</h2><p>تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.</p></div><button class="outline" id="backHome" type="button">الرئيسية</button></div>'+body;$('backHome').addEventListener('click',homePanel);}
+  function formField(label,id,type='text',attrs=''){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+attrs+'>';}
+  function textArea(label,id,attrs=''){return '<label for="'+id+'">'+label+'</label><textarea id="'+id+'" '+attrs+'></textarea>';}
+  function dateField(label,id,value=today()){return formField(label,id,'date','value="'+value+'" required');}
+  function notice(t){return '<div class="notice">'+esc(t)+'</div>';}
+  async function insert(table,values){const {error}=await db.from(table).insert(values);if(error)throw error;}
+  async function rows(table,select,filters=[],limit=40){let q=db.from(table).select(select).order('created_at',{ascending:false}).limit(limit);filters.forEach(([k,v])=>q=q.eq(k,v));const {data,error}=await q;if(error)throw error;return data||[];}
+  async function renderRows(table,select,filters,columns){
+    try{const data=await rows(table,select,filters);if(!data.length)return notice('لا توجد سجلات مسجلة حتى الآن.');
+      let html='<div class="table-wrap"><table><thead><tr>'+columns.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>';
+      data.forEach(r=>{html+='<tr>'+columns.map(c=>'<td>'+esc(c[2](r))+'</td>').join('')+'</tr>';});html+='</tbody></table></div>';return html;
+    }catch(e){return notice('تعذر تحميل السجلات: '+(e.message||'تحقق من الصلاحيات.'));}
   }
-
-  function roleName(role) {
-    const names = {
-      super_admin: 'المسؤول العام للمنصة',
-      center_admin: 'مسؤول المركز الصحي',
-      employee: 'موظف'
-    };
-
-    return names[role] || 'موظف';
+  async function dailyWork(){
+    panel(titles['daily-work'],'<form id="dailyForm" class="data-form">'+dateField('تاريخ العمل','dDate')+formField('وصف العمل','dTitle','text','maxlength="180" required')+textArea('تفاصيل إضافية (اختياري)','dDesc')+'<div class="two-fields">'+formField('كمية القطن','dCotton','number','min="0" step="1" value="0" required')+formField('كمية الشاش','dGauze','number','min="0" step="1" value="0" required')+'</div><button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
+    $('dailyForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');try{await insert('daily_tasks',{employee_id:employee.id,task_title:$('dTitle').value.trim(),task_description:$('dDesc').value.trim()||null,task_date:$('dDate').value,cotton_quantity:Number($('dCotton').value),gauze_quantity:Number($('dGauze').value),notes:$('dDesc').value.trim()||null});message('dailyMsg','تم حفظ سجل العمل.');dailyWork();}catch(err){message('dailyMsg',err.message||'تعذر الحفظ.',true);}finally{busy(e.currentTarget,false);}};
+    $('dailyRows').innerHTML=await renderRows('daily_tasks','task_title,task_description,task_date,cotton_quantity,gauze_quantity,created_at',[['employee_id',employee.id]],[['task_date','التاريخ',r=>r.task_date],['task_title','العمل',r=>r.task_title],['cotton_quantity','القطن',r=>r.cotton_quantity],['gauze_quantity','الشاش',r=>r.gauze_quantity]]);
   }
-
-  function showDashboard() {
-    loginSection.hidden = true;
-    resetSection.hidden = true;
-    dashboard.hidden = false;
-    logoutButton.hidden = false;
-
-    welcomeTitle.textContent = `مرحباً، ${currentEmployee.full_name}`;
-    employeeInfo.textContent = roleName(currentEmployee.role);
-    motivationText.textContent = chooseMotivation();
-
-    const managementTile = document.querySelector('[data-admin-only="true"]');
-
-    if (managementTile) {
-      managementTile.hidden = ![
-        'super_admin',
-        'center_admin'
-      ].includes(currentEmployee.role);
-    }
-
-    contentPanel.innerHTML = `
-      <h2>مرحباً بك في MUDAMID</h2>
-      <p>اختر أحد الأقسام للمتابعة.</p>
-      <div class="notice">
-        يرجى اختيار القسم المطلوب. ستظهر وظائف كل قسم عند اكتمال ربطه بقاعدة البيانات والصلاحيات.
-        لا تُعرض بيانات تجريبية على أنها سجلات حقيقية.
-      </div>
-    `;
+  async function coverage(){
+    panel(titles.coverage,'<form id="coverageForm" class="data-form">'+dateField('تاريخ التغطية','cDate')+'<div class="two-fields">'+formField('من الساعة','cStart','time','required')+formField('إلى الساعة','cEnd','time','required')+'</div>'+formField('عدد المرضى (اختياري)','cPatients','number','min="0" step="1"')+textArea('ملاحظات (اختياري)','cNotes')+'<button class="primary" type="submit">حفظ فترة التغطية</button><p id="coverageMsg" class="hint"></p></form><h3>سجلات التغطية السابقة</h3><div id="coverageRows"></div>');
+    $('coverageForm').onsubmit=async e=>{e.preventDefault();if($('cEnd').value<=$('cStart').value){message('coverageMsg','وقت النهاية يجب أن يكون بعد وقت البداية.',true);return;}busy(e.currentTarget,true,'جارٍ الحفظ...');try{await insert('coverage_records',{employee_id:employee.id,center_id:employee.center_id,coverage_date:$('cDate').value,start_time:$('cStart').value,end_time:$('cEnd').value,patients_count:$('cPatients').value===''?null:Number($('cPatients').value),notes:$('cNotes').value.trim()||null});message('coverageMsg','تم حفظ فترة التغطية.');coverage();}catch(err){message('coverageMsg',err.message||'تعذر الحفظ.',true);}finally{busy(e.currentTarget,false);}};
+    $('coverageRows').innerHTML=await renderRows('coverage_records','coverage_date,start_time,end_time,patients_count,notes,created_at',[['employee_id',employee.id]],[['coverage_date','التاريخ',r=>r.coverage_date],['start_time','من',r=>r.start_time],['end_time','إلى',r=>r.end_time],['patients_count','المرضى',r=>r.patients_count??'—']]);
   }
-
-  async function loadEmployee(user) {
-    const { data, error } = await db
-      .from('employees')
-      .select('id, full_name, username, role, center_id, is_active')
-      .eq('auth_user_id', user.id)
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (error) {
-      throw new Error('تعذر التحقق من الملف الوظيفي. يرجى المحاولة مرة أخرى.');
-    }
-
-    if (!data) {
-      throw new Error('لا يوجد ملف وظيفي نشط مرتبط بهذا الحساب. يرجى مراجعة مسؤول المنصة.');
-    }
-
-    currentEmployee = data;
-    showDashboard();
+  async function sterilization(){
+    panel(titles.sterilization,'<p>اختر الأدوات التي تم تعقيمها، ثم أدخل الكمية لكل أداة. لا توجد صور فعلية مرفوعة للكتالوج حالياً؛ لن نعرض صوراً وهمية.</p><form id="sterForm" class="data-form"><div id="sterItems">'+notice('جارٍ تحميل قائمة الأدوات...')+'</div>'+dateField('تاريخ التعقيم','sDate')+formField('طريقة التعقيم (اختياري)','sMethod')+'<label for="sResult">النتيجة</label><select id="sResult"><option value="">غير محدد</option><option value="نجاح">ناجح</option><option value="إعادة التعقيم">إعادة التعقيم</option><option value="مرفوض">غير صالح</option></select>'+textArea('ملاحظات (اختياري)','sNotes')+'<button class="primary" type="submit">حفظ سجلات التعقيم المحددة</button><p id="sterMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="sterRows"></div>');
+    try{const {data,error}=await db.from('sterilization_items').select('id,item_name,item_code,image_path').eq('is_active',true).order('sort_order');if(error)throw error;
+      $('sterItems').innerHTML='<div class="ster-grid">'+(data||[]).map(i=>'<label class="ster-item"><input type="checkbox" class="ster-check" value="'+esc(i.id)+'"><span class="ster-thumb">✚</span><b>'+esc(i.item_name)+'</b><input class="ster-qty" data-item="'+esc(i.id)+'" type="number" min="1" step="1" value="1" aria-label="الكمية"></label>').join('')+'</div>';
+    }catch(e){$('sterItems').innerHTML=notice('تعذر تحميل قائمة الأدوات: '+e.message);}
+    $('sterForm').onsubmit=async e=>{e.preventDefault();const chosen=[...document.querySelectorAll('.ster-check:checked')];if(!chosen.length){message('sterMsg','اختر أداة واحدة على الأقل.',true);return;}busy(e.currentTarget,true,'جارٍ الحفظ...');try{for(const c of chosen){const q=document.querySelector('.ster-qty[data-item="'+c.value+'"]');const item=await db.from('sterilization_items').select('item_name,image_path').eq('id',c.value).single();if(item.error)throw item.error;await insert('sterilization_log',{employee_id:employee.id,item_id:c.value,item_name:item.data.item_name,quantity:Math.max(1,Number(q.value)||1),item_image_path:item.data.image_path,sterilization_date:new Date($('sDate').value+'T12:00:00+04:00').toISOString(),sterilization_method:$('sMethod').value.trim()||null,result:$('sResult').value||null,notes:$('sNotes').value.trim()||null,is_custom_item:false});}message('sterMsg','تم حفظ سجلات التعقيم المحددة.');sterilization();}catch(err){message('sterMsg',err.message||'تعذر حفظ السجلات.',true);}finally{busy(e.currentTarget,false);}};
+    $('sterRows').innerHTML=await renderRows('sterilization_log','item_name,quantity,sterilization_date,sterilization_method,result',[['employee_id',employee.id]],[['sterilization_date','التاريخ',r=>new Date(r.sterilization_date).toLocaleString('ar-OM')],['item_name','الأداة',r=>r.item_name],['quantity','الكمية',r=>r.quantity],['result','النتيجة',r=>r.result||'—']]);
   }
-
-  async function handleLogin(event) {
-    event.preventDefault();
-
-    setMessage(loginMessage, '');
-
-    const email = $('email').value.trim();
-    const password = $('password').value;
-
-    if (!email || !password) {
-      setMessage(loginMessage, 'يرجى إدخال البريد الإلكتروني وكلمة المرور.', true);
-      return;
-    }
-
-    setFormBusy(loginForm, true, 'جارٍ تسجيل الدخول...');
-
-    try {
-      const { data, error } = await db.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) {
-        throw new Error('تعذر تسجيل الدخول. تحقق من البريد الإلكتروني وكلمة المرور.');
-      }
-
-      if (!data.user) {
-        throw new Error('لم يتم العثور على بيانات الحساب.');
-      }
-
-      await loadEmployee(data.user);
-
-    } catch (error) {
-      currentEmployee = null;
-
-      try {
-        await db.auth.signOut({ scope: 'local' });
-      } catch (_) {}
-
-      showLogin(error.message || 'حدث خطأ أثناء تسجيل الدخول.');
-    } finally {
-      setFormBusy(loginForm, false);
+  async function uploadOptional(file,folder){
+    if(!file)return null;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('الصورة يجب أن تكون JPG أو PNG أو WEBP.');
+    if(file.size>5*1024*1024)throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميجابايت.');
+    const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path=folder+'/'+employee.id+'/'+crypto.randomUUID()+'.'+ext;
+    const {error}=await db.storage.from('mudamid-files').upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return path;
+  }
+  async function reports(){
+    panel(titles.reports,'<form id="reportForm" class="data-form"><label for="rCategory">نوع البلاغ</label><select id="rCategory"><option value="facility">مشكلة في المركز</option><option value="equipment">عطل جهاز أو أداة</option><option value="supplies">نقص مستلزمات</option><option value="other">أخرى</option></select>'+formField('عنوان البلاغ','rTitle','text','maxlength="180" required')+textArea('وصف المشكلة','rDesc','required')+'<label for="rImage">صورة اختيارية</label><input id="rImage" type="file" accept="image/png,image/jpeg,image/webp"><button class="primary" type="submit">إرسال البلاغ</button><p id="reportMsg" class="hint"></p></form><h3>بلاغاتي ومتابعتها</h3><div id="reportRows"></div>');
+    $('reportForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الإرسال...');try{const path=await uploadOptional($('rImage').files[0],'reports');await insert('incident_reports',{center_id:employee.center_id,reporter_employee_id:employee.id,category:$('rCategory').value,title:$('rTitle').value.trim(),description:$('rDesc').value.trim(),image_path:path,status:'new'});message('reportMsg','تم إرسال البلاغ بنجاح.');reports();}catch(err){message('reportMsg',err.message||'تعذر إرسال البلاغ.',true);}finally{busy(e.currentTarget,false);}};
+    try{const data=await rows('incident_reports','id,title,category,status,created_at,closing_reason',[['reporter_employee_id',employee.id]]);$('reportRows').innerHTML=data.length?data.map(r=>'<article class="record"><b>'+esc(r.title)+'</b><span class="status">'+({'new':'جديد','in_progress':'قيد المعالجة','closed':'مغلق'}[r.status]||r.status)+'</span><small>'+esc(r.category)+' · '+new Date(r.created_at).toLocaleString('ar-OM')+'</small>'+(r.closing_reason?'<p>'+esc(r.closing_reason)+'</p>':'')+'<div id="updates-'+esc(r.id)+'"></div></article>').join(''):notice('لا توجد بلاغات مسجلة.');
+      for(const r of data){const u=await db.from('incident_report_updates').select('body,created_at,update_type').eq('report_id',r.id).order('created_at');const el=$('updates-'+r.id);if(el&&u.data)el.innerHTML=u.data.map(x=>'<p class="small-note">'+esc(x.body)+' · '+new Date(x.created_at).toLocaleString('ar-OM')+'</p>').join('');}
+    }catch(e){$('reportRows').innerHTML=notice('تعذر تحميل البلاغات: '+e.message);}
+  }
+  async function externalTasks(){
+    panel(titles['external-tasks'],'<form id="externalForm" class="data-form">'+dateField('تاريخ التكليف','eDate')+formField('عنوان المهمة','eTitle','text','maxlength="180" required')+formField('جهة أو مكان المهمة','eDest')+textArea('وصف المهمة','eDesc')+textArea('ملاحظات التنفيذ','eNotes')+'<label for="eFile">مرفق اختياري (صورة)</label><input id="eFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="primary" type="submit">حفظ المهمة</button><p id="externalMsg" class="hint"></p></form><h3>المهام السابقة</h3><div id="externalRows"></div>');
+    $('externalForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');try{const path=await uploadOptional($('eFile').files[0],'external-tasks');await insert('external_tasks',{employee_id:employee.id,center_id:employee.center_id,task_title:$('eTitle').value.trim(),task_description:$('eDesc').value.trim()||null,task_date:$('eDate').value,destination:$('eDest').value.trim()||null,notes:$('eNotes').value.trim()||null,attachment_path:path});message('externalMsg','تم حفظ المهمة.');externalTasks();}catch(err){message('externalMsg',err.message||'تعذر الحفظ.',true);}finally{busy(e.currentTarget,false);}};
+    $('externalRows').innerHTML=await renderRows('external_tasks','task_title,task_date,destination,task_description',[['employee_id',employee.id]],[['task_date','التاريخ',r=>r.task_date],['task_title','المهمة',r=>r.task_title],['destination','المكان',r=>r.destination||'—']]);
+  }
+  async function initiatives(){
+    const canReview=['super_admin','center_admin'].includes(employee.role);
+    panel(titles.initiatives,'<form id="initiativeForm" class="data-form">'+dateField('تاريخ المبادرة','iDate')+formField('عنوان المبادرة','iTitle','text','maxlength="180" required')+textArea('وصف المبادرة','iDesc')+'<label for="iFile">مرفق اختياري</label><input id="iFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="primary" type="submit">إرسال المبادرة للمراجعة</button><p id="initiativeMsg" class="hint"></p></form><h3>مبادرات المركز</h3><div id="initiativeRows"></div>');
+    $('initiativeForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الإرسال...');try{const path=await uploadOptional($('iFile').files[0],'initiatives');await insert('center_initiatives',{center_id:employee.center_id,created_by:employee.id,title:$('iTitle').value.trim(),description:$('iDesc').value.trim()||null,initiative_date:$('iDate').value,attachment_path:path,status:'pending'});message('initiativeMsg','تم إرسال المبادرة للمراجعة.');initiatives();}catch(err){message('initiativeMsg',err.message||'تعذر الحفظ.',true);}finally{busy(e.currentTarget,false);}};
+    try{const data=await rows('center_initiatives','id,title,initiative_date,status,review_note,center_id',[['center_id',employee.center_id]]);$('initiativeRows').innerHTML=data.length?data.map(r=>'<article class="record"><b>'+esc(r.title)+'</b><small>'+esc(r.initiative_date)+' · '+({'pending':'بانتظار المراجعة','approved':'معتمدة','rejected':'مرفوضة'}[r.status]||r.status)+'</small>'+(r.review_note?'<p>'+esc(r.review_note)+'</p>':'')+(canReview&&r.status==='pending'?'<div class="inline-actions"><button class="primary small-btn" data-review="'+r.id+'" data-status="approved">اعتماد</button><button class="outline small-btn" data-review="'+r.id+'" data-status="rejected">رفض</button></div>':'')+'</article>').join(''):notice('لا توجد مبادرات مسجلة.');
+      document.querySelectorAll('[data-review]').forEach(b=>b.onclick=async()=>{const note=prompt('اكتب ملاحظة المراجعة (اختياري):')||null;const {error}=await db.from('center_initiatives').update({status:b.dataset.status,review_note:note,reviewed_by:employee.id,reviewed_at:new Date().toISOString()}).eq('id',b.dataset.review);if(error)alert(error.message);else initiatives();});
+    }catch(e){$('initiativeRows').innerHTML=notice('تعذر تحميل المبادرات: '+e.message);}
+  }
+  async function achievements(){
+    panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'})+'"')+formField('إلى تاريخ','aTo','date','value="'+today()+'"')+'</div><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">طباعة التقرير</button></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
+    async function load(){const from=$('aFrom').value,to=$('aTo').value;if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة غير صحيحة.');return;}try{const d=await db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date');if(d.error)throw d.error;const c=await db.from('coverage_records').select('coverage_date,start_time,end_time,patients_count').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date');if(c.error)throw c.error;const totalCotton=(d.data||[]).reduce((a,x)=>a+x.cotton_quantity,0),totalGauze=(d.data||[]).reduce((a,x)=>a+x.gauze_quantity,0);$('achievementRows').innerHTML='<div class="stats-grid"><div class="stat"><b>'+d.data.length+'</b><small>سجلات أعمال</small></div><div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div><div class="stat"><b>'+c.data.length+'</b><small>فترات تغطية</small></div></div><h3>الأعمال اليومية</h3>'+(d.data.length?'<ul>'+d.data.map(x=>'<li>'+esc(x.task_date)+' — '+esc(x.task_title)+' (قطن '+x.cotton_quantity+'، شاش '+x.gauze_quantity+')</li>').join('')+'</ul>':notice('لا توجد أعمال خلال الفترة.'))+'<h3>تغطية غرفة المعاينة</h3>'+(c.data.length?'<ul>'+c.data.map(x=>'<li>'+esc(x.coverage_date)+' — '+esc(x.start_time)+' إلى '+esc(x.end_time)+' · المرضى: '+esc(x.patients_count??'غير محدد')+'</li>').join('')+'</ul>':notice('لا توجد فترات تغطية خلال الفترة.'));}catch(e){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);}}
+    $('loadAchievements').onclick=load;$('printAchievements').onclick=()=>window.print();
+  }
+  async function cv(){
+    panel(titles.cv,'<div id="cvContent">'+notice('جارٍ تحميل السيرة الوظيفية...')+'</div><button id="printCv" class="primary" type="button">طباعة / حفظ PDF</button>');
+    try{const {data,error}=await db.rpc('mudamid_get_employee_cv',{p_employee_id:employee.id});if(error)throw error;const cv=data||{};const history=cv.history||cv.employee_center_history||[];$('cvContent').innerHTML='<div class="cv-sheet"><h2>'+esc(employee.full_name)+'</h2><p>'+esc(employee.job_title||'مضمد')+'</p><p>الرقم الوظيفي: '+esc(employee.employee_number||'—')+'</p><p>البريد: '+esc(employee.email||'—')+'</p><h3>السيرة الوظيفية والتنقلات</h3>'+(history.length?'<ul>'+history.map(h=>'<li>'+esc(h.center_name||h.center?.center_name||'مركز صحي')+' — من '+esc(h.start_date||'—')+' إلى '+esc(h.end_date||'حتى الآن')+'</li>').join('')+'</ul>':notice('لا توجد انتقالات مسجلة بعد.'))+'</div>';}catch(e){$('cvContent').innerHTML=notice('تعذر تحميل السيرة الوظيفية: '+e.message);}
+    $('printCv').onclick=()=>window.print();
+  }
+  async function profile(){
+    panel(titles.profile,'<div id="profileContent">'+notice('جارٍ تحميل الملف...')+'</div>');
+    try{const {data,error}=await db.from('employees').select('full_name,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible').eq('id',employee.id).single();if(error)throw error;
+      const h=await db.from('employee_center_history').select('start_date,end_date,notes,health_centers(center_name)').eq('employee_id',employee.id).order('start_date',{ascending:false});
+      $('profileContent').innerHTML='<div class="data-form"><p><b>'+esc(data.full_name)+'</b></p><p>الرقم الوظيفي: '+esc(data.employee_number||'—')+'</p><p>البريد الإلكتروني: '+esc(data.email)+'</p><p>المسمى الوظيفي: '+esc(data.job_title||'—')+'</p><p>تاريخ التعيين: '+esc(data.hire_date||'—')+'</p><form id="profileForm">'+formField('رقم الهاتف (اختياري)','pPhone','tel','value="'+esc(data.phone||'')+'"')+'<label for="pVisible" class="check-line"><input id="pVisible" type="checkbox" '+(data.is_profile_visible?'checked':'')+'> السماح بعرض بياناتي الوظيفية للموظفين المصرح لهم</label>'+textArea('نبذة مهنية','pBio','maxlength="1000"')+'<button class="primary" type="submit">حفظ إعدادات الخصوصية</button><p id="profileMsg" class="hint"></p></form><h3>سجل المراكز الصحية</h3>'+(h.data?.length?'<ul>'+h.data.map(x=>'<li>'+esc(x.health_centers?.center_name||'مركز')+' — '+esc(x.start_date)+' إلى '+esc(x.end_date||'حتى الآن')+'</li>').join('')+'</ul>':notice('لا توجد انتقالات مسجلة.'))+'</div>';
+      $('pBio').value=data.professional_bio||'';$('profileForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');try{const {error}=await db.rpc('mudamid_update_my_profile',{p_phone:$('pPhone').value.trim()||null,p_is_profile_visible:$('pVisible').checked});if(error)throw error;message('profileMsg','تم تحديث إعدادات الملف والخصوصية.');}catch(err){message('profileMsg',err.message||'تعذر التحديث.',true);}finally{busy(e.currentTarget,false);}};
+    }catch(e){$('profileContent').innerHTML=notice('تعذر تحميل الملف: '+e.message);}
+  }
+  async function account(){
+    panel(titles.account,'<form id="accountForm" class="data-form">'+formField('كلمة المرور الحالية','oldPass','password','autocomplete="current-password" required')+formField('كلمة المرور الجديدة','newPass','password','minlength="8" autocomplete="new-password" required')+formField('تأكيد كلمة المرور الجديدة','newPass2','password','minlength="8" autocomplete="new-password" required')+'<button class="primary" type="submit">تحديث كلمة المرور</button><p id="accountMsg" class="hint"></p></form>');
+    $('accountForm').onsubmit=async e=>{e.preventDefault();if($('newPass').value.length<8||$('newPass').value!==$('newPass2').value){message('accountMsg','تأكد من أن كلمة المرور 8 أحرف على الأقل وأن التأكيد مطابق.',true);return;}busy(e.currentTarget,true,'جارٍ التحديث...');try{const {error:verifyError}=await db.auth.signInWithPassword({email:employee.email,password:$('oldPass').value});if(verifyError)throw new Error('كلمة المرور الحالية غير صحيحة.');const {error}=await db.auth.updateUser({password:$('newPass').value});if(error)throw error;message('accountMsg','تم تحديث كلمة المرور بنجاح.');$('accountForm').reset();}catch(err){message('accountMsg',err.message||'تعذر تحديث كلمة المرور.',true);}finally{busy(e.currentTarget,false);}};
+  }
+  async function management(){
+    if(!['super_admin','center_admin'].includes(employee.role))return;
+    const isSuper=employee.role==='super_admin';
+    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات التسجيل</button><button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
+    adminTab('requests');
+    async function adminTab(tab){
+      const target=$('adminContent');target.innerHTML=notice('جارٍ التحميل...');
+      try{
+        if(tab==='requests'){
+          let q=db.from('registration_requests').select('id,full_name,email,employee_number,requested_center_name,center_id,status,created_at').eq('status','pending').order('created_at',{ascending:true});
+          const {data,error}=await q;if(error)throw error;
+          const centers=await db.from('health_centers').select('id,center_name').eq('status','active').order('center_name');
+          target.innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.full_name)+'</b><small>الرقم الوظيفي: '+esc(r.employee_number)+' · '+esc(r.email)+'</small><p>المركز المطلوب: '+esc(r.requested_center_name||'غير محدد')+'</p><div class="admin-request" data-request="'+r.id+'"><select class="req-center"><option value="">اختر المركز المعتمد</option>'+(centers.data||[]).map(c=>'<option value="'+c.id+'" '+(r.center_id===c.id?'selected':'')+'>'+esc(c.center_name)+'</option>').join('')+'</select><input class="req-note" placeholder="ملاحظة للمراجعة (اختياري)"><div class="inline-actions"><button class="primary small-btn" data-approve="'+r.id+'">اعتماد</button><button class="outline small-btn" data-reject="'+r.id+'">رفض</button></div></div></article>').join(''):notice('لا توجد طلبات معلقة.');
+          document.querySelectorAll('[data-approve],[data-reject]').forEach(b=>b.onclick=async()=>{const wrap=b.closest('.admin-request'),id=b.dataset.approve||b.dataset.reject,center=wrap.querySelector('.req-center').value,note=wrap.querySelector('.req-note').value.trim()||null;try{if(b.dataset.approve){if(!center)throw new Error('اختر المركز الصحي أولاً.');const {error:assignError}=await db.rpc('mudamid_assign_registration_center',{p_request_id:id,p_center_id:center});if(assignError)throw assignError;}const {error}=await db.rpc('mudamid_review_registration',{p_request_id:id,p_decision:b.dataset.approve?'approved':'rejected',p_note:note});if(error)throw error;adminTab('requests');}catch(e){alert(e.message||'تعذر تنفيذ الإجراء.');}});
+        }else if(tab==='employees'){
+          let q=db.from('employees').select('id,full_name,employee_number,email,role,is_active,center_id').order('full_name');if(!isSuper)q=q.eq('center_id',employee.center_id);
+          const {data,error}=await q;if(error)throw error;
+          target.innerHTML=(data||[]).length?'<div class="table-wrap"><table><thead><tr><th>الموظف</th><th>الرقم الوظيفي</th><th>الدور</th><th>الحالة</th></tr></thead><tbody>'+(data||[]).map(r=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+ (r.is_active?'نشط':'غير نشط')+'</td></tr>').join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بالمركز بعد.');
+        }else if(tab==='centers'&&isSuper){
+          const {data,error}=await db.from('health_centers').select('id,center_name,wilayat,governorate,status').order('center_name');if(error)throw error;
+          target.innerHTML='<form id="centerForm" class="data-form">'+formField('اسم المركز الصحي','centerName','text','required maxlength="160"')+formField('الولاية','centerWilayat')+formField('المحافظة','centerGov')+'<button class="primary" type="submit">إضافة مركز صحي</button><p id="centerMsg" class="hint"></p></form><h3>المراكز المسجلة</h3>'+(data||[]).map(c=>'<article class="record"><b>'+esc(c.center_name)+'</b><small>'+esc(c.wilayat||'')+' · '+esc(c.governorate||'')+' · '+esc(c.status)+'</small></article>').join('')||notice('لم تتم إضافة مراكز بعد.');
+          $('centerForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الإضافة...');try{const {error}=await db.from('health_centers').insert({center_name:$('centerName').value.trim(),wilayat:$('centerWilayat').value.trim()||null,governorate:$('centerGov').value.trim()||null,status:'active'});if(error)throw error;adminTab('centers');}catch(err){message('centerMsg',err.message||'تعذرت الإضافة.',true);}finally{busy(e.currentTarget,false);}};
+        }
+      }catch(e){target.innerHTML=notice('تعذر تحميل هذا القسم: '+(e.message||'تحقق من صلاحيات الحساب.'));}
     }
   }
-
-  async function handlePasswordReset(event) {
-    event.preventDefault();
-
-    setMessage(resetMessage, '');
-
-    const password = $('newPassword').value;
-    const confirmation = $('confirmPassword').value;
-
-    if (password.length < 8) {
-      setMessage(resetMessage, 'يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.', true);
-      return;
-    }
-
-    if (password !== confirmation) {
-      setMessage(resetMessage, 'كلمتا المرور غير متطابقتين.', true);
-      return;
-    }
-
-    setFormBusy(resetForm, true, 'جارٍ حفظ كلمة المرور...');
-
-    try {
-      const { error } = await db.auth.updateUser({
-        password
-      });
-
-      if (error) {
-        throw error;
-      }
-
-      recoveryMode = false;
-
-      try {
-        window.history.replaceState(null, '', window.location.pathname);
-      } catch (_) {}
-
-      await db.auth.signOut({ scope: 'local' });
-
-      showLogin('تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.');
-
-    } catch (error) {
-      showReset(error.message || 'تعذر تغيير كلمة المرور. حاول مرة أخرى.', true);
-    } finally {
-      setFormBusy(resetForm, false);
-    }
+  async function openSection(id){
+    if(!employee||!sections.includes(id))return;if(id==='management'&&!['super_admin','center_admin'].includes(employee.role))return;
+    const handlers={'daily-work':dailyWork,coverage,sterilization,reports,'external-tasks':externalTasks,initiatives,achievements,cv,profile,account,management};
+    await handlers[id]();
+    $('contentPanel').scrollIntoView({behavior:'smooth',block:'start'});
   }
-
-  async function handleLogout() {
-    logoutButton.disabled = true;
-
-    try {
-      const { error } = await db.auth.signOut();
-
-      if (error) {
-        throw error;
-      }
-
-      currentEmployee = null;
-      showLogin('تم تسجيل الخروج بنجاح.');
-
-    } catch (_) {
-      logoutButton.disabled = false;
-      alert('تعذر تسجيل الخروج. يرجى المحاولة مرة أخرى.');
-    }
-  }
-
-  function openSection(sectionId) {
-    const section = sections[sectionId];
-
-    if (!section || !currentEmployee) return;
-
-    if (
-      sectionId === 'management' &&
-      !['super_admin', 'center_admin'].includes(currentEmployee.role)
-    ) {
-      return;
-    }
-
-    contentPanel.innerHTML = '';
-
-    const heading = document.createElement('h2');
-    heading.textContent = section.title;
-
-    const description = document.createElement('p');
-    description.textContent = section.description;
-
-    const notice = document.createElement('div');
-    notice.className = 'notice';
-    notice.textContent =
-      'هذا القسم لم يتم تفعيل وظائفه وربطه بقاعدة البيانات بعد. لن يتم حفظ أي سجل من هذه الصفحة حالياً.';
-
-    const backButton = document.createElement('button');
-    backButton.type = 'button';
-    backButton.className = 'outline';
-    backButton.textContent = 'العودة إلى الأقسام';
-    backButton.addEventListener('click', () => {
-      contentPanel.innerHTML = `
-        <h2>لوحة الأقسام</h2>
-        <p>اختر القسم الذي تريد العمل عليه.</p>
-      `;
-    });
-
-    contentPanel.append(heading, description, notice, backButton);
-
-    contentPanel.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
-  }
-
-  loginForm.addEventListener('submit', handleLogin);
-  resetForm.addEventListener('submit', handlePasswordReset);
-  logoutButton.addEventListener('click', handleLogout);
-
-  document.querySelectorAll('[data-section]').forEach((tile) => {
-    tile.addEventListener('click', () => {
-      openSection(tile.dataset.section);
-    });
-  });
-
-  db.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      recoveryMode = true;
-      showReset();
-    }
-
-    if (event === 'SIGNED_OUT' && !recoveryMode) {
-      currentEmployee = null;
-      showLogin();
-    }
-  });
-
-  async function startApp() {
-    if (recoveryMode) {
-      showReset();
-      return;
-    }
-
-    showLogin();
-
-    try {
-      const { data, error } = await db.auth.getSession();
-
-      if (error) throw error;
-
-      const user = data.session?.user;
-
-      if (user) {
-        await loadEmployee(user);
-      }
-    } catch (error) {
-      currentEmployee = null;
-      showLogin(error.message || 'تعذر استعادة جلسة الدخول.');
-    }
-  }
-
-  startApp();
-
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
+  $('loginForm').addEventListener('submit',signIn);$('registerForm').addEventListener('submit',signUp);$('resetPasswordForm').addEventListener('submit',resetPassword);$('logout').addEventListener('click',logout);
+  $('showRegister').onclick=()=>{view('register');message('registerMessage','');};$('showLogin').onclick=()=>view('login');
+  document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>openSection(b.dataset.section).catch(e=>alert(e.message||'حدث خطأ.'))));
+  db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode){employee=null;view('login');}});
+  async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
+  start();
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
