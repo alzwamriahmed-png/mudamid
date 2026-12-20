@@ -3,8 +3,8 @@
   --primary: #12628a;
   --primary-dark: #0d4968;
   --primary-light: #e9f4f8;
-  --background: #f4f7fa;
-  --surface: #ffffff;
+  --background: #eef2f4;
+  --surface: #f7f9fa;
   --text: #183344;
   --muted: #718391;
   --border: #e1e9ee;
@@ -192,7 +192,7 @@ select {
   padding: 11px 13px;
 
   color: var(--text);
-  background: #fbfdfe;
+  background: #f3f6f7;
 
   border: 1px solid var(--border);
   border-radius: 11px;
@@ -239,7 +239,7 @@ textarea::placeholder {
 
 .outline {
   color: var(--primary);
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--primary);
 }
 
@@ -657,7 +657,7 @@ th{background:var(--primary-light);color:var(--primary-dark)}
 .brand-icon .fingerprint-mark{width:76%;height:76%}
 .logo .fingerprint-mark{width:78%;height:78%}
 .ster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.ster-item{min-width:0;padding:12px;background:#fff;border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;gap:7px}
+.ster-item{min-width:0;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:13px;display:flex;flex-direction:column;gap:7px}
 .ster-item-head{display:flex;align-items:center;gap:8px;min-height:68px}
 .ster-item-head input{width:20px;min-width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--primary)}
 .ster-item-head b{font-size:12px;line-height:1.5}
