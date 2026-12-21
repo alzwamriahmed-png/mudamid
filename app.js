@@ -42,6 +42,21 @@
       adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات';
     }
     view('dashboard');homePanel();
+    showBandageDayGreeting(data.id);
+  }
+  // Annual Omani Bandaging Day greeting, using Oman local date
+  function showBandageDayGreeting(employeeId){
+    const banner=$('omanBandageDay');
+    if(!banner||!employeeId)return;
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+    if(values.month!=='06'||values.day!=='17')return;
+    const key='mudamid-bandage-day-'+values.year+'-'+employeeId;
+    try{if(localStorage.getItem(key)==='shown')return;}catch(e){}
+    banner.hidden=false;
+    const close=()=>{banner.hidden=true;try{localStorage.setItem(key,'shown');}catch(e){}};
+    const closeButton=$('closeBandageDay');
+    if(closeButton&&!closeButton.dataset.bound){closeButton.dataset.bound='true';closeButton.addEventListener('click',close);}
   }
   function homePanel(){
     if(employee?.role==='super_admin'){
