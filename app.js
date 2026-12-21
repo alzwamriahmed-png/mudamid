@@ -118,7 +118,7 @@
         '<div class="summary-stat"><b>'+totals.pieces+'</b><small>قطع معقمة</small></div>'+
         '<div class="summary-stat"><b>'+totals.manual+'</b><small>قطع بالتعقيم اليدوي</small></div>'+
         '<div class="summary-stat"><b>'+totals.machine+'</b><small>قطع بالتعقيم بالجهاز</small></div>'+
-        '<div class="summary-stat"><b>'+totals.patients+'</b><small>مرضى تمت تغطيتهم</small></div>';
+        '<div class="summary-stat"><b>'+totals.patients+'</b><small>إجمالي الأعداد الفعلية المسجلة فقط</small></div>';
       const chartColors=['#167a91','#36a6a0','#6c91c5','#8d79bd','#d19b50','#c87979'];
       let angle=0;
       const segments=categories.map((c,i)=>{
