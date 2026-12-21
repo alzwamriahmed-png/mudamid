@@ -341,19 +341,20 @@ as $function$
 declare
   v_identifier text := lower(btrim(coalesce(p_identifier,'')));
   v_employee_id uuid;
+  v_auth_user_id uuid;
   v_request public.password_recovery_requests%rowtype;
 begin
   if (select auth.role()) is distinct from 'service_role' then raise exception 'Not authorized'; end if;
   if length(v_identifier)<2 or length(v_identifier)>254 or p_code !~ '^[0-9]{8}$' then return; end if;
 
-  select e.id into v_employee_id
+  select e.id,e.auth_user_id into v_employee_id,v_auth_user_id
   from public.employees e
   where e.is_active=true and e.auth_user_id is not null
     and (lower(e.username)=v_identifier or lower(e.email)=v_identifier
       or lower(coalesce(e.employee_number,''))=v_identifier)
   limit 1;
 
-  if v_employee_id is null then return; end if;
+  if v_employee_id is null or v_auth_user_id is null then return; end if;
 
   select * into v_request
   from public.password_recovery_requests r
@@ -393,10 +394,7 @@ begin
     set status='processing',processing_at=now()
   where id=v_request.id;
 
-  return query
-    select v_request.id,e.auth_user_id
-    from public.employees e where e.id=v_request.employee_id and e.is_active=true
-      and e.auth_user_id is not null;
+  return query select v_request.id,v_auth_user_id;
 end;
 $function$;
 
