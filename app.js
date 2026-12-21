@@ -375,10 +375,82 @@
             $('transferForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ تنفيذ النقل...');try{const {error}=await db.rpc('mudamid_transfer_employee_center',{p_employee_id:$('transferEmployee').value,p_new_center_id:$('transferCenter').value,p_start_date:$('transferDate').value,p_notes:$('transferNotes').value.trim()||null});if(error)throw error;message('transferMsg','تم نقل الموظف وتحديث سجل انتقالاته.');adminTab('employees');}catch(err){message('transferMsg',err.message||'تعذر تنفيذ النقل.',true);}finally{busy(e.currentTarget,false);}};
           }
         }else if(tab==='centers'&&isSuper){
-          const {data,error}=await db.from('health_centers').select('id,center_name,wilayat,governorate,status').order('center_name');if(error)throw error;
-          target.innerHTML='<form id="centerForm" class="data-form">'+formField('اسم المركز الصحي','centerName','text','required maxlength="160"')+formField('الولاية','centerWilayat')+formField('المحافظة','centerGov')+'<button class="primary" type="submit">إضافة مركز صحي</button><p id="centerMsg" class="hint"></p></form><h3>المراكز المسجلة</h3>'+(data||[]).map(c=>'<article class="record"><b>'+esc(c.center_name)+'</b><small>'+esc(c.wilayat||'')+' · '+esc(c.governorate||'')+' · '+esc(c.status)+'</small></article>').join('')||notice('لم تتم إضافة مراكز بعد.');
-          $('centerForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الإضافة...');try{const {error}=await db.from('health_centers').insert({center_name:$('centerName').value.trim(),wilayat:$('centerWilayat').value.trim()||null,governorate:$('centerGov').value.trim()||null,status:'active'});if(error)throw error;adminTab('centers');}catch(err){message('centerMsg',err.message||'تعذرت الإضافة.',true);}finally{busy(e.currentTarget,false);}};
-        }
+          const {data,error}=await db.from('health_centers').select('id,center_name,wilayat,governorate,status').order('center_name');
+          if(error)throw error;
+          target.innerHTML=
+            '<form id="centerForm" class="data-form"><h3>إضافة مركز صحي</h3>'+
+            formField('اسم المركز الصحي','centerName','text','required maxlength="160"')+
+            formField('الولاية','centerWilayat')+
+            formField('المحافظة','centerGov')+
+            '<button class="primary" type="submit">إضافة مركز صحي</button><p id="centerMsg" class="hint"></p></form>'+
+            '<h3>إدارة المراكز المسجلة</h3>'+
+            ((data||[]).length?(data||[]).map(c=>
+              '<article class="record" data-center-record="'+c.id+'">'+
+                '<form class="data-form center-edit-form" data-center-edit="'+c.id+'">'+
+                  formField('اسم المركز','center-name-'+c.id,'text','required maxlength="160" value="'+esc(c.center_name)+'"')+
+                  formField('الولاية','center-wilayat-'+c.id,'text','value="'+esc(c.wilayat||'')+'"')+
+                  formField('المحافظة','center-governorate-'+c.id,'text','value="'+esc(c.governorate||'')+'"')+
+                  '<label for="center-status-'+c.id+'">حالة المركز</label><select id="center-status-'+c.id+'" name="status">'+
+                    '<option value="active" '+(c.status==='active'?'selected':'')+'>نشط</option>'+
+                    '<option value="suspended" '+(c.status==='suspended'?'selected':'')+'>موقوف مؤقتاً</option>'+
+                  '</select>'+
+                  '<div class="inline-actions"><button class="primary small-btn" type="submit">حفظ التعديلات</button>'+
+                  '<button class="outline small-btn" type="button" data-center-delete="'+c.id+'">حذف المركز</button></div>'+
+                  '<p class="hint" data-center-msg="'+c.id+'"></p>'+
+                '</form>'+
+              '</article>'
+            ).join(''):notice('لم تتم إضافة مراكز بعد.'));
+          $('centerForm').onsubmit=async e=>{
+            e.preventDefault();busy(e.currentTarget,true,'جارٍ الإضافة...');
+            try{
+              const {error}=await db.from('health_centers').insert({
+                center_name:$('centerName').value.trim(),
+                wilayat:$('centerWilayat').value.trim()||null,
+                governorate:$('centerGov').value.trim()||null,
+                status:'active'
+              });
+              if(error)throw error;
+              adminTab('centers');
+            }catch(err){message('centerMsg',err.message||'تعذرت الإضافة.',true);}
+            finally{busy(e.currentTarget,false);}
+          };
+          document.querySelectorAll('[data-center-edit]').forEach(form=>{
+            form.onsubmit=async e=>{
+              e.preventDefault();
+              const id=form.dataset.centerEdit;
+              const save=form.querySelector('[type=submit]');
+              save.disabled=true;save.textContent='جارٍ الحفظ...';
+              try{
+                const {error}=await db.from('health_centers').update({
+                  center_name:$('center-name-'+id).value.trim(),
+                  wilayat:$('center-wilayat-'+id).value.trim()||null,
+                  governorate:$('center-governorate-'+id).value.trim()||null,
+                  status:$('center-status-'+id).value
+                }).eq('id',id);
+                if(error)throw error;
+                adminTab('centers');
+              }catch(err){message('center-msg-'+id,err.message||'تعذر تحديث المركز.',true);}
+              finally{save.disabled=false;save.textContent='حفظ التعديلات';}
+            };
+          });
+          document.querySelectorAll('[data-center-delete]').forEach(button=>{
+            button.onclick=async()=>{
+              const id=button.dataset.centerDelete;
+              if(!confirm('هل تريد حذف هذا المركز نهائياً؟ لن يسمح النظام بحذفه إذا كانت هناك سجلات أو موظفون مرتبطون به.'))return;
+              button.disabled=true;button.textContent='جارٍ التحقق...';
+              try{
+                const {error}=await db.rpc('mudamid_delete_health_center',{p_center_id:id});
+                if(error)throw error;
+                adminTab('centers');
+              }catch(err){
+                const text=err.message||'تعذر حذف المركز.';
+                alert(text.includes('Cannot delete a health center')
+                  ?'لا يمكن حذف المركز لوجود موظفين أو سجلات مرتبطة به. يمكنك إيقافه مؤقتاً بدلاً من حذف بيانات تاريخية.'
+                  :text);
+                button.disabled=false;button.textContent='حذف المركز';
+              }
+            };
+          });
       }catch(e){target.innerHTML=notice('تعذر تحميل هذا القسم: '+(e.message||'تحقق من صلاحيات الحساب.'));}
     }
   }
