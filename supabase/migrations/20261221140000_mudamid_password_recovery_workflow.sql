@@ -219,7 +219,7 @@ declare
   v_random_bytes bytea;
   v_expires timestamptz;
 begin
-  if (select auth.uid()) is null or v_role not in ('center_admin','super_admin') then
+  if (select auth.uid()) is null or v_role is null or v_role not in ('center_admin','super_admin') then
     raise exception 'Not authorized';
   end if;
 
@@ -281,7 +281,7 @@ declare
   v_request public.password_recovery_requests%rowtype;
   v_reason text := btrim(coalesce(p_reason,''));
 begin
-  if (select auth.uid()) is null or v_role not in ('center_admin','super_admin') then
+  if (select auth.uid()) is null or v_role is null or v_role not in ('center_admin','super_admin') then
     raise exception 'Not authorized';
   end if;
   if length(v_reason)<3 or length(v_reason)>500 then raise exception 'A valid rejection reason is required'; end if;
