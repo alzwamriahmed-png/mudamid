@@ -5,11 +5,14 @@
   const db = window.supabase.createClient(URL, KEY);
   const $ = (id) => document.getElementById(id);
   const sections = ['profile','daily-work','coverage','sterilization','reports','external-tasks','initiatives','achievements','account','management'];
-  const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'تغطية غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
+  const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
   const motivation = ['عملك الإنساني رسالة، وأثرك الطيب يبقى.','كل مريض يجد منك اهتماماً يستحق رعايتك.','إخلاصك في التفاصيل يصنع فرقاً كبيراً.','أنت جزء مهم من نجاح المنظومة الصحية.','ابتسامتك واهتمامك قد يخففان عن مريض الكثير.','العطاء في العمل الصحي مسؤولية وشرف.','كل يوم فرصة جديدة لتقديم الأفضل.','جهدك اليوم يصنع فرقاً في حياة الآخرين.','كن فخوراً برسالتك وبما تقدمه لمجتمعك.','العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.','وراء كل خدمة صحية ناجحة فريق مخلص مثلك.','رحمتك بالمريض قيمة لا تقاس بالأرقام.','الالتزام والإتقان طريقك للتميز.','أعمالك الصغيرة قد تصنع أثراً كبيراً.','استمر في التعلم، فخبرتك تنمو كل يوم.','المضمد المتميز يجمع بين المهارة والإنسانية.','أمانة العمل الصحي تبدأ منك.','تعاونك مع زملائك يقوي الفريق بأكمله.','كل جهد صادق يستحق التقدير.','شكراً لكونك جزءاً من خدمة صحة المجتمع.','خدمة المريض بإتقان تبدأ من حرصك اليومي.','كل غرفة تجهزها بعناية تهيئ بيئة أفضل للرعاية.','دقتك في العمل تحمي المريض وتدعم زملاءك.','أنت تصنع فرقاً حين تؤدي واجبك بإخلاص.','العمل بروح الفريق يجعل التحديات أسهل.','تعاملُك الراقي يترك أثراً لا يُنسى.','اجعل السلامة والجودة رفيقتيك في كل مهمة.','كل يوم تتعلم فيه شيئاً جديداً هو يوم نجاح.','جهدك خلف الكواليس جزء أساسي من نجاح الرعاية.','كن قدوة في الالتزام والنظام وحسن التعامل.','اهتمامك بنظافة وتجهيز المكان يعكس مهنيتك.','المسؤولية أمانة، وإتقانك لها مصدر فخر.','لا تستهن بعمل صغير؛ فقد يكون سبباً في راحة مريض.','التعاون الصادق يرفع جودة الخدمة للجميع.','خبرتك تكبر بالممارسة والتعلم والانضباط.','ابتسامتك واحترامك يصنعان بيئة عمل أفضل.','كل مهمة تنجزها بعناية تقرّب الفريق من التميز.','حافظ على شغفك، فالمهنة الإنسانية تستحق.','أمانة التفاصيل عنوان الموظف المحترف.','وجودك الفاعل يدعم زملاءك ويخدم مجتمعك.','ابدأ يومك بعزيمة، وأنهه برضا عن عطائك.','التميز ليس صدفة؛ إنه نتيجة عناية مستمرة.','سلامة الأدوات والمكان مسؤولية يشاركك فيها الجميع.','كن حريصاً على التطور، فكل خبرة تضيف قيمة.','العمل المنظم يوفر الوقت ويرفع جودة الخدمة.','احترامك للمريض يبدأ بالإنصات والاهتمام.','ما تقدمه بإخلاص اليوم يظل أثراً طيباً غداً.','اجعل الجودة عادة في كل عمل تؤديه.','روح المبادرة تجعل مكان العمل أفضل.','أنت عنصر مهم في رحلة المريض نحو الرعاية.','التزامك بالمواعيد يعكس احترامك للمهنة والفريق.','التفاني في العمل الصحي قيمة تستحق الاعتزاز.','كل سجل توثقه بدقة يساعد على تحسين العمل.','التعلم المستمر يمنحك ثقة ومهارة أكبر.','قوة الفريق تبدأ من تعاون كل فرد فيه.','العناية بالمكان والأدوات جزء من رعاية المريض.','كن هادئاً ومنظماً؛ فذلك يعينك على أداء أفضل.','تقديرك لزملائك يعزز بيئة عمل إيجابية.','إنجازك اليومي مهما بدا بسيطاً له قيمة.','واصل العطاء، فالمجتمع يحتاج إلى مهنيين مخلصين.'];
   let employee = null, recoveryMode = location.hash.includes('type=recovery'), signingUp = false;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
+  const coverageRangeLabels={lt_100:'أقل من 100 مريض','100_200':'من 100 إلى 200 مريض','201_300':'من 201 إلى 300 مريض','301_400':'من 301 إلى 400 مريض','401_500':'من 401 إلى 500 مريض',gt_500:'أكثر من 500 مريض'};
+  function coveragePatientsText(range,count){if(range==='gt_500'&&count!=null)return Number(count)+' مريض';if(range&&coverageRangeLabels[range])return coverageRangeLabels[range];if(count!=null)return Number(count)+' مريض';return 'غير محدد';}
+  function coveragePercentText(range,count){const pct=n=>String(Number(n.toFixed(1))).replace(/\.0$/,'')+'%';if(range==='lt_100')return 'أقل من 20%';if(range==='100_200')return '20%–40%';if(range==='201_300')return '40.2%–60%';if(range==='301_400')return '60.2%–80%';if(range==='401_500')return '80.2%–100%';if(range==='gt_500'&&count!=null&&Number(count)>500)return pct(Number(count)/5);if(count!=null)return pct(Number(count)/5);return 'غير محددة';}
   const message = (id, text, error) => { const el=$(id); if(el){el.textContent=text||'';el.classList.toggle('error',!!error);} };
   const busy = (form, yes, label) => { const b=form.querySelector('[type=submit]'); if(!b)return; if(yes){b.dataset.old=b.textContent;b.disabled=true;b.textContent=label;}else{b.disabled=false;if(b.dataset.old){b.textContent=b.dataset.old;delete b.dataset.old;}} };
   function view(which){['login','register','resetPassword','dashboard'].forEach(id=>$(id).hidden=id!==which);$('logout').hidden=which!=='dashboard';}
@@ -84,7 +87,7 @@
       const [daily,sterilization,coverage,external,initiatives,reports]=await Promise.all([
         collect(()=>db.from('daily_tasks').select('task_date,room_preparation_count,cotton_quantity,gauze_quantity').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true})),
         collect(()=>db.from('sterilization_log').select('quantity,sterilization_method,sterilization_date').eq('employee_id',employee.id).gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date',{ascending:true})),
-        collect(()=>db.from('coverage_records').select('coverage_date,patients_count').eq('employee_id',employee.id).gte('coverage_date',range.start).lte('coverage_date',range.end).order('coverage_date',{ascending:true})),
+        collect(()=>db.from('coverage_records').select('coverage_date,patients_range,patients_count').eq('employee_id',employee.id).gte('coverage_date',range.start).lte('coverage_date',range.end).order('coverage_date',{ascending:true})),
         collect(()=>db.from('external_tasks').select('task_date').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true})),
         collect(()=>db.from('center_initiatives').select('initiative_date,status').eq('created_by',employee.id).gte('initiative_date',range.start).lte('initiative_date',range.end).order('initiative_date',{ascending:true})),
         collect(()=>db.from('incident_reports').select('created_at,status').eq('reporter_employee_id',employee.id).gte('created_at',startAt).lte('created_at',endAt).order('created_at',{ascending:true}))
@@ -101,7 +104,7 @@
       const categories=[
         {name:'الأعمال اليومية',count:daily.length},
         {name:'سجلات التعقيم',count:sterilization.length},
-        {name:'تغطية غرفة المعاينة',count:coverage.length},
+        {name:'غرفة المعاينة',count:coverage.length},
         {name:'المهام الخارجية',count:external.length},
         {name:'المبادرات والإنجازات',count:initiatives.length},
         {name:'البلاغات المرسلة',count:reports.length}
@@ -229,7 +232,7 @@
   async function superAdminRecordSection(kind){
     const config={
       'daily-work':{table:'daily_tasks',date:'task_date',select:'id,employee_id,task_date,task_title,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,notes,attachment_paths'},
-      coverage:{table:'coverage_records',date:'coverage_date',select:'id,employee_id,center_id,coverage_date,start_time,end_time,patients_count,notes,attachment_paths'},
+      coverage:{table:'coverage_records',date:'coverage_date',select:'id,employee_id,center_id,coverage_date,start_time,end_time,coverage_type,patients_range,patients_count,notes,attachment_paths'},
       'external-tasks':{table:'external_tasks',date:'task_date',select:'id,employee_id,center_id,task_title,task_date,destination,task_description,notes,attachment_path'}
     }[kind];
     if(!config)return;
@@ -256,10 +259,10 @@
         const person=peopleMap[r.employee_id],center=centerAt(person,r),employeeName=person?.full_name||'موظف غير معروف';
         let details='';
         if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'');
-        else if(kind==='coverage')details='<p>'+esc(String(r.start_time||'').slice(0,5))+' – '+esc(String(r.end_time||'').slice(0,5))+' · المرضى: '+esc(r.patients_count??'غير محدد')+'</p>';
+        else if(kind==='coverage')details='<p>نوع المشاركة: '+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+' · '+esc(String(r.start_time||'').slice(0,5))+' – '+esc(String(r.end_time||'').slice(0,5))+'</p><p>المرضى: '+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · النسبة من 500: '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</p>';
         else details='<p>'+esc(r.destination||'الوجهة غير محددة')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'');
         if(r.notes)details+='<p class="small-note">'+esc(r.notes)+'</p>';
-        return '<article class="record"><b>'+(kind==='daily-work'?'سجل عمل يومي':kind==='coverage'?'تغطية غرفة المعاينة':esc(r.task_title||'مهمة خارجية'))+'</b><small>'+esc(r[config.date])+' · '+esc(center)+' · '+esc(employeeName)+'</small>'+details+'<div id="super-admin-attach-'+i+'" class="inline-actions"></div></article>';
+        return '<article class="record"><b>'+(kind==='daily-work'?'سجل عمل يومي':kind==='coverage'?'غرفة المعاينة':esc(r.task_title||'مهمة خارجية'))+'</b><small>'+esc(r[config.date])+' · '+esc(center)+' · '+esc(employeeName)+'</small>'+details+'<div id="super-admin-attach-'+i+'" class="inline-actions"></div></article>';
       }).join(''):notice('لا توجد سجلات مسجلة في هذا القسم حتى الآن.');
       for(let i=0;i<rowsData.length;i++){
         const r=rowsData[i],paths=kind==='external-tasks'?(r.attachment_path?[r.attachment_path]:[]):(Array.isArray(r.attachment_paths)?r.attachment_paths:[]);
@@ -359,15 +362,22 @@
   async function coverage(){
     if(employee.role==='super_admin')return superAdminRecordSection('coverage');
 
-    panel(titles.coverage,'<form id="coverageForm" class="data-form">'+dateField('تاريخ التغطية','cDate')+
+    panel(titles.coverage,'<form id="coverageForm" class="data-form">'+formField('التاريخ','cDate','date','value="'+today()+'" readonly required')+
+      '<label for="cType">نوع المشاركة</label><select id="cType" required><option value="">اختر نوع المشاركة</option><option value="coverage">تغطية</option><option value="assistance">مساعدة</option></select>'+
       '<div class="two-fields">'+formField('من الساعة','cStart','time','required')+formField('إلى الساعة','cEnd','time','required')+'</div>'+
-      formField('عدد المرضى (اختياري)','cPatients','number','min="0" step="1"')+textArea('ملاحظات (اختياري)','cNotes')+
-      '<label for="cAttachments">إرفاق صور أو ملفات PDF (اختياري، حتى 5 مرفقات)</label><input id="cAttachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple>'+
-      '<p class="small-note">الحد الأقصى لكل مرفق 5 ميجابايت.</p><button class="primary" type="submit">حفظ فترة التغطية</button><p id="coverageMsg" class="hint"></p></form>'+
-      '<div class="history-heading"><h3>سجلات التغطية السابقة</h3></div><div id="coverageRows">'+notice('جارٍ التحميل...')+'</div>');
+      '<label for="cPatientsRange">عدد المرضى</label><select id="cPatientsRange" required><option value="">اختر فئة عدد المرضى</option><option value="lt_100">أقل من 100</option><option value="100_200">من 100 إلى 200</option><option value="201_300">من 201 إلى 300</option><option value="301_400">من 301 إلى 400</option><option value="401_500">من 401 إلى 500</option><option value="gt_500">أكثر من 500</option></select>'+
+      '<div id="cExactWrap" hidden>'+formField('اكتب العدد الفعلي (أكثر من 500)','cExactPatients','number','min="501" step="1" inputmode="numeric"')+'</div>'+
+      textArea('ملاحظات (اختياري)','cNotes')+
+      '<label for="cAttachments">ما يثبت ذلك (اختياري، صور أو ملفات PDF، حتى 5 مرفقات)</label><input id="cAttachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple>'+
+      '<p class="small-note">الحد الأقصى لكل مرفق 5 ميجابايت.</p><button class="primary" type="submit">حفظ سجل غرفة المعاينة</button><p id="coverageMsg" class="hint"></p></form>'+
+      '<div class="history-heading"><h3>السجلات السابقة</h3></div><div id="coverageRows">'+notice('جارٍ التحميل...')+'</div>');
+    $('cPatientsRange').onchange=()=>{const exact=$('cPatientsRange').value==='gt_500';$('cExactWrap').hidden=!exact;$('cExactPatients').required=exact;if(!exact)$('cExactPatients').value='';};
     $('coverageForm').onsubmit=async e=>{
       e.preventDefault();
       if($('cEnd').value<=$('cStart').value){message('coverageMsg','وقت النهاية يجب أن يكون بعد وقت البداية.',true);return;}
+      const patientRange=$('cPatientsRange').value,exactCount=$('cExactPatients').value===''?null:Number($('cExactPatients').value);
+      if(!patientRange){message('coverageMsg','اختر فئة عدد المرضى.',true);return;}
+      if(patientRange==='gt_500'&&(!Number.isInteger(exactCount)||exactCount<=500)){message('coverageMsg','أدخل عدداً صحيحاً أكبر من 500.',true);return;}
       const files=[...$('cAttachments').files];
       if(files.length>5){message('coverageMsg','يمكن إرفاق 5 ملفات كحد أقصى.',true);return;}
       busy(e.currentTarget,true,'جارٍ حفظ التغطية والمرفقات...');
@@ -375,13 +385,13 @@
       try{
         for(const file of files)uploaded.push(await uploadWorkAttachment(file,'coverage'));
         const {error}=await db.from('coverage_records').insert({
-          employee_id:employee.id,center_id:employee.center_id,coverage_date:$('cDate').value,
+          employee_id:employee.id,center_id:employee.center_id,coverage_date:today(),coverage_type:$('cType').value,
           start_time:$('cStart').value,end_time:$('cEnd').value,
-          patients_count:$('cPatients').value===''?null:Number($('cPatients').value),
+          patients_range:patientRange,patients_count:patientRange==='gt_500'?exactCount:null,
           notes:$('cNotes').value.trim()||null,attachment_paths:uploaded
         });
         if(error)throw error;
-        message('coverageMsg','تم حفظ فترة التغطية ومرفقاتها.');
+        message('coverageMsg','تم حفظ سجل غرفة المعاينة ومرفقاته.');
         await coverage();
       }catch(err){
         if(uploaded.length)await db.storage.from('mudamid-files').remove(uploaded).catch(()=>{});
@@ -390,12 +400,12 @@
     };
     try{
       const {data,error}=await db.from('coverage_records')
-        .select('coverage_date,start_time,end_time,patients_count,notes,attachment_paths,created_at')
+        .select('coverage_date,start_time,end_time,coverage_type,patients_range,patients_count,notes,attachment_paths,created_at')
         .eq('employee_id',employee.id).order('created_at',{ascending:false}).limit(40);
       if(error)throw error;
       $('coverageRows').innerHTML=(data||[]).length?(data||[]).map((r,i)=>
-        '<article class="record coverage-history"><div class="coverage-history-head"><b>'+esc(r.coverage_date)+'</b><span class="status">'+esc(r.start_time.slice(0,5))+' – '+esc(r.end_time.slice(0,5))+'</span></div>'+
-        '<div class="coverage-history-meta">'+(r.patients_count==null?'عدد المرضى غير مسجل':Number(r.patients_count)+' مريض')+'</div>'+
+        '<article class="record coverage-history"><div class="coverage-history-head"><b>'+esc(r.coverage_date)+'</b><span class="status">'+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+' · '+esc(r.start_time.slice(0,5))+' – '+esc(r.end_time.slice(0,5))+'</span></div>'+
+        '<div class="coverage-history-meta">'+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</div>'+
         (r.notes?'<p>'+esc(r.notes)+'</p>':'')+'<div id="coverage-files-'+i+'" class="inline-actions"></div></article>').join(''):notice('لا توجد سجلات تغطية مسجلة حتى الآن.');
       for(let i=0;i<(data||[]).length;i++){
         const paths=Array.isArray(data[i].attachment_paths)?data[i].attachment_paths:[],target=$('coverage-files-'+i);
@@ -664,7 +674,7 @@
         };
         const [daily,coverage,sterilization,external,initiatives,reports,people,centers,history]=await Promise.all([
           collectAll(()=>db.from('daily_tasks').select('employee_id,task_date,room_preparation_count,cotton_quantity,gauze_quantity').gte('task_date',from).lte('task_date',to).order('task_date')),
-          collectAll(()=>db.from('coverage_records').select('employee_id,center_id,coverage_date,patients_count').gte('coverage_date',from).lte('coverage_date',to).order('coverage_date')),
+          collectAll(()=>db.from('coverage_records').select('employee_id,center_id,coverage_date,patients_range,patients_count').gte('coverage_date',from).lte('coverage_date',to).order('coverage_date')),
           collectAll(()=>db.from('sterilization_log').select('employee_id,quantity,sterilization_date,batch_id').gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date')),
           collectAll(()=>db.from('external_tasks').select('center_id').gte('task_date',from).lte('task_date',to).order('task_date')),
           collectAll(()=>db.from('center_initiatives').select('center_id,status').gte('initiative_date',from).lte('initiative_date',to).order('initiative_date')),
@@ -682,10 +692,10 @@
           const h=(history.data||[]).find(x=>x.employee_id===employeeId&&x.start_date<=day&&(!x.end_date||x.end_date>=day));
           return h?.center_id||employeeMap[employeeId]?.center_id||null;
         };
-        const map=new Map((centers.data||[]).map(c=>[c.id,{id:c.id,name:c.center_name,status:c.status,daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0}]));
-        const ensure=id=>{if(!id)return null;if(!map.has(id))map.set(id,{id,name:'مركز غير معروف',status:'',daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0});return map.get(id);};
+        const map=new Map((centers.data||[]).map(c=>[c.id,{id:c.id,name:c.center_name,status:c.status,daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,patientBands:{lt_100:0,'100_200':0,'201_300':0,'301_400':0,'401_500':0,gt_500:0},cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0}]));
+        const ensure=id=>{if(!id)return null;if(!map.has(id))map.set(id,{id,name:'مركز غير معروف',status:'',daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,patientBands:{lt_100:0,'100_200':0,'201_300':0,'301_400':0,'401_500':0,gt_500:0},cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0});return map.get(id);};
         (daily.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.task_date));if(c){c.daily++;c.rooms+=Number(r.room_preparation_count||0);c.cotton+=Number(r.cotton_quantity||0);c.gauze+=Number(r.gauze_quantity||0);}});
-        (coverage.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.coverage_date,r.center_id));if(c){c.coverage++;c.patients+=Number(r.patients_count||0);}});
+        (coverage.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.coverage_date,r.center_id));if(c){c.coverage++;c.patients+=Number(r.patients_count||0);if(r.patients_range&&Object.prototype.hasOwnProperty.call(c.patientBands,r.patients_range))c.patientBands[r.patients_range]++;}});
         (sterilization.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.sterilization_date));if(c){c.cycles.add(r.batch_id);c.pieces+=Number(r.quantity||0);}});
         (external.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c)c.external++;});
         (initiatives.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c)c.initiatives++;});
@@ -701,7 +711,7 @@
   async function achievements(){
     if(employee.role==='super_admin')return superAdminAchievements();
     panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'})+'"')+formField('إلى تاريخ','aTo','date','value="'+today()+'"')+'</div><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">طباعة التقرير</button></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
-    async function load(){const from=$('aFrom').value,to=$('aTo').value;if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة غير صحيحة.');return;}try{const d=await db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity,room_preparation_count,additional_work').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date');if(d.error)throw d.error;const c=await db.from('coverage_records').select('coverage_date,start_time,end_time,patients_count').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date');if(c.error)throw c.error;const totalCotton=(d.data||[]).reduce((a,x)=>a+x.cotton_quantity,0),totalGauze=(d.data||[]).reduce((a,x)=>a+x.gauze_quantity,0),totalRooms=(d.data||[]).reduce((a,x)=>a+Number(x.room_preparation_count||0),0);$('achievementRows').innerHTML='<div class="stats-grid"><div class="stat"><b>'+d.data.length+'</b><small>سجلات أعمال</small></div><div class="stat"><b>'+totalRooms+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div><div class="stat"><b>'+c.data.length+'</b><small>فترات تغطية</small></div></div><h3>الأعمال اليومية</h3>'+(d.data.length?'<ul>'+d.data.map(x=>'<li>'+esc(x.task_date)+' — '+esc(x.task_title)+' (غرف مجهزة '+Number(x.room_preparation_count||0)+'، قطن '+x.cotton_quantity+'، شاش '+x.gauze_quantity+')'+(x.additional_work?' — أعمال إضافية: '+esc(x.additional_work):'')+'</li>').join('')+'</ul>':notice('لا توجد أعمال خلال الفترة.'))+'<h3>تغطية غرفة المعاينة</h3>'+(c.data.length?'<ul>'+c.data.map(x=>'<li>'+esc(x.coverage_date)+' — '+esc(x.start_time)+' إلى '+esc(x.end_time)+' · المرضى: '+esc(x.patients_count??'غير محدد')+'</li>').join('')+'</ul>':notice('لا توجد فترات تغطية خلال الفترة.'));}catch(e){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);}}
+    async function load(){const from=$('aFrom').value,to=$('aTo').value;if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة غير صحيحة.');return;}try{const d=await db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity,room_preparation_count,additional_work').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date');if(d.error)throw d.error;const c=await db.from('coverage_records').select('coverage_date,start_time,end_time,coverage_type,patients_range,patients_count').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date');if(c.error)throw c.error;const totalCotton=(d.data||[]).reduce((a,x)=>a+x.cotton_quantity,0),totalGauze=(d.data||[]).reduce((a,x)=>a+x.gauze_quantity,0),totalRooms=(d.data||[]).reduce((a,x)=>a+Number(x.room_preparation_count||0),0);$('achievementRows').innerHTML='<div class="stats-grid"><div class="stat"><b>'+d.data.length+'</b><small>سجلات أعمال</small></div><div class="stat"><b>'+totalRooms+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div><div class="stat"><b>'+c.data.length+'</b><small>فترات تغطية</small></div></div><h3>الأعمال اليومية</h3>'+(d.data.length?'<ul>'+d.data.map(x=>'<li>'+esc(x.task_date)+' — '+esc(x.task_title)+' (غرف مجهزة '+Number(x.room_preparation_count||0)+'، قطن '+x.cotton_quantity+'، شاش '+x.gauze_quantity+')'+(x.additional_work?' — أعمال إضافية: '+esc(x.additional_work):'')+'</li>').join('')+'</ul>':notice('لا توجد أعمال خلال الفترة.'))+'<h3>غرفة المعاينة</h3>'+(c.data.length?'<ul>'+c.data.map(x=>'<li>'+esc(x.coverage_date)+' — '+esc(x.start_time)+' إلى '+esc(x.end_time)+' · '+(x.coverage_type==='assistance'?'مساعدة':'تغطية')+' · المرضى: '+esc(coveragePatientsText(x.patients_range,x.patients_count))+' · النسبة: '+esc(coveragePercentText(x.patients_range,x.patients_count))+'</li>').join('')+'</ul>':notice('لا توجد فترات تغطية خلال الفترة.'));}catch(e){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);}}
     $('loadAchievements').onclick=load;$('printAchievements').onclick=()=>window.print();
   }
   async function profile(){
@@ -773,7 +783,7 @@
         '<p class="small-note">حصة التخزين البالغة 1 جيجابايت مشتركة على مستوى منظمة Supabase، والمنظمة تضم مشروعاً آخر؛ لذلك المساحة المتبقية هنا تقديرية وليست الرصيد الفعلي للمنظمة.</p>'+
         '<div class="super-db-usage"><div><b>قاعدة البيانات</b><span>'+fmtBytes(databaseUsed)+' مستخدم من 500 ميجابايت · '+databasePct.toFixed(1)+'٪</span></div><div class="super-progress"><span style="width:'+databasePct.toFixed(2)+'%"></span></div></div></section>'+
         '<div class="super-report-columns"><section class="super-report-block"><h4>الأمان والمراجعة</h4><div class="super-security-line"><b>'+n(security.audit_events)+'</b><span>تغيير إداري مسجل خلال آخر 30 يوماً</span></div><p class="small-note">محاولات تسجيل الدخول الفاشلة والناجحة ليست مسجلة حالياً في سجل التطبيق؛ المعروض هنا هو سجل التغييرات الإدارية فقط.</p><p class="small-note">آخر تعديل مسجل: '+(d.audit?.last_at?esc(new Date(d.audit.last_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})):'لا يوجد')+'</p></section>'+
-        '<section class="super-report-block"><h4>حجم النشاط المسجل</h4><div class="super-status-list"><div><span>الأعمال اليومية</span><b>'+n(work.daily_tasks)+'</b></div><div><span>تغطية غرفة المعاينة</span><b>'+n(work.coverage)+'</b></div><div><span>صفوف التعقيم</span><b>'+n(work.sterilization_rows)+'</b></div><div><span>قطع معقمة</span><b>'+n(work.sterilized_pieces)+'</b></div><div><span>المهام الخارجية</span><b>'+n(work.external_tasks)+'</b></div><div><span>المبادرات</span><b>'+n(work.initiatives)+'</b></div><div><span>سجلات الحضور</span><b>'+n(work.attendance)+'</b></div></div></section></div>'+
+        '<section class="super-report-block"><h4>حجم النشاط المسجل</h4><div class="super-status-list"><div><span>الأعمال اليومية</span><b>'+n(work.daily_tasks)+'</b></div><div><span>غرفة المعاينة</span><b>'+n(work.coverage)+'</b></div><div><span>صفوف التعقيم</span><b>'+n(work.sterilization_rows)+'</b></div><div><span>قطع معقمة</span><b>'+n(work.sterilized_pieces)+'</b></div><div><span>المهام الخارجية</span><b>'+n(work.external_tasks)+'</b></div><div><span>المبادرات</span><b>'+n(work.initiatives)+'</b></div><div><span>سجلات الحضور</span><b>'+n(work.attendance)+'</b></div></div></section></div>'+
         '<p class="super-generated">آخر تحديث للتقرير: '+esc(new Date(d.generated_at||Date.now()).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</p>';
     }catch(err){target.innerHTML=notice('تعذر تحميل التقرير الشامل: '+(err.message||'تحقق من صلاحيات المسؤول العام.'));}
   }
@@ -783,7 +793,7 @@
     const sectionShortcuts=[
       ['profile','الملف الوظيفي','بيانات الموظف والسيرة والتنقلات','◉'],
       ['daily-work','الأعمال اليومية','الأعمال والكميات المنجزة','✓'],
-      ['coverage','تغطية غرفة المعاينة','أوقات التغطية والمرضى','◷'],
+      ['coverage','غرفة المعاينة','تغطية أو مساعدة وعدد المرضى ونسبتهم','◷'],
       ['sterilization','التعقيم','دورات التعقيم والأدوات والصور','✚'],
       ['reports','البلاغات','المشكلات والأعطال والنواقص','!'],
       ['external-tasks','المهام الخارجية','التكليفات خارج المركز','➜'],
