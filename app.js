@@ -656,13 +656,18 @@
       $('saAchievementRows').innerHTML=notice('جارٍ جمع بيانات المراكز...');
       try{
         const startAt=from+'T00:00:00+04:00',endAt=to+'T23:59:59.999+04:00';
+        const collectAll=async build=>{
+          let all=[],offset=0,batch=[];
+          do{const result=await build().range(offset,offset+999);if(result.error)throw result.error;batch=result.data||[];all=all.concat(batch);offset+=batch.length;}while(batch.length===1000);
+          return {data:all,error:null};
+        };
         const [daily,coverage,sterilization,external,initiatives,reports,people,centers,history]=await Promise.all([
-          db.from('daily_tasks').select('employee_id,task_date,room_preparation_count,cotton_quantity,gauze_quantity').gte('task_date',from).lte('task_date',to),
-          db.from('coverage_records').select('employee_id,center_id,coverage_date,patients_count').gte('coverage_date',from).lte('coverage_date',to),
-          db.from('sterilization_log').select('employee_id,quantity,sterilization_date,batch_id').gte('sterilization_date',startAt).lte('sterilization_date',endAt),
-          db.from('external_tasks').select('center_id').gte('task_date',from).lte('task_date',to),
-          db.from('center_initiatives').select('center_id,status').gte('initiative_date',from).lte('initiative_date',to),
-          db.from('incident_reports').select('center_id,status').gte('created_at',startAt).lte('created_at',endAt),
+          collectAll(()=>db.from('daily_tasks').select('employee_id,task_date,room_preparation_count,cotton_quantity,gauze_quantity').gte('task_date',from).lte('task_date',to).order('task_date')),
+          collectAll(()=>db.from('coverage_records').select('employee_id,center_id,coverage_date,patients_count').gte('coverage_date',from).lte('coverage_date',to).order('coverage_date')),
+          collectAll(()=>db.from('sterilization_log').select('employee_id,quantity,sterilization_date,batch_id').gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date')),
+          collectAll(()=>db.from('external_tasks').select('center_id').gte('task_date',from).lte('task_date',to).order('task_date')),
+          collectAll(()=>db.from('center_initiatives').select('center_id,status').gte('initiative_date',from).lte('initiative_date',to).order('initiative_date')),
+          collectAll(()=>db.from('incident_reports').select('center_id,status').gte('created_at',startAt).lte('created_at',endAt).order('created_at')),
           db.from('employees').select('id,center_id'),
           db.from('health_centers').select('id,center_name,status').order('center_name'),
           db.from('employee_center_history').select('employee_id,center_id,start_date,end_date')
