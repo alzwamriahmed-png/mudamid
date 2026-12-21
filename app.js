@@ -150,7 +150,7 @@
   }
   async function signUp(e){
     e.preventDefault();message('registerMessage','');
-    const requestType=$('regType').value,full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_name=requestType==='employee'?$('regCenter').value.trim():'',center_id=requestType==='center_admin'?$('regAdminCenter').value:'',activation_code=requestType==='center_admin'?$ ('regActivationCode').value.trim():'',phone=$('regPhone').value.trim()||null,password=$('regPassword').value,confirm=$('regConfirm').value;
+    const requestType=$('regType').value,full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_name=requestType==='employee'?$('regCenter').value.trim():'',center_id=requestType==='center_admin'?$('regAdminCenter').value:'',activation_code=requestType==='center_admin'?$('regActivationCode').value.trim():'',phone=$('regPhone').value.trim()||null,password=$('regPassword').value,confirm=$('regConfirm').value;
     if(full_name.length<3||employee_number.length<2||!email||(requestType==='employee'&&center_name.length<2)||(requestType==='center_admin'&&(!center_id||!activation_code))){message('registerMessage','أكمل البيانات المطلوبة بشكل صحيح.',true);return;}
     if(password.length<8){message('registerMessage','كلمة المرور يجب أن تكون 8 أحرف على الأقل.',true);return;}
     if(password!==confirm){message('registerMessage','كلمتا المرور غير متطابقتين.',true);return;}
