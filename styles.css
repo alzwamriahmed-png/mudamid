@@ -1,17 +1,17 @@
 
 :root {
-  --primary: #12628a;
-  --primary-dark: #0d4968;
-  --primary-light: #e9f4f8;
-  --background: #eef2f4;
-  --surface: #f7f9fa;
-  --text: #183344;
-  --muted: #718391;
-  --border: #e1e9ee;
-  --success: #23845c;
+  --primary: #176b62;
+  --primary-dark: #124e49;
+  --primary-light: #e4f1ed;
+  --background: #f3f2ec;
+  --surface: #fffefa;
+  --text: #243b38;
+  --muted: #71817b;
+  --border: #e3e7df;
+  --success: #287a55;
   --danger: #b42318;
   --danger-light: #fff0ee;
-  --shadow: 0 8px 28px rgba(20, 55, 75, .07);
+  --shadow: 0 8px 28px rgba(26, 60, 52, .07);
 
   font-family:
     -apple-system,
@@ -761,4 +761,61 @@ th{background:var(--primary-light);color:var(--primary-dark)}
  .summary-stat{padding:4px 2px}
  .summary-stat b{font-size:13px}
  .summary-stat small{font-size:7px}
+}
+
+/* MUDAMID calm clinical palette and compact history */
+:root{--accent:#b9854d;--accent-light:#f5eee3}
+body{background:var(--background)}
+.topbar,.panel,.login-card{background:var(--surface)}
+input,textarea,select{background:#faf9f5}
+.motivation{background:linear-gradient(135deg,#e4f1ed,#f4f0e7);border-color:#d7e5dc}
+.tile{background:var(--surface);box-shadow:0 3px 12px rgba(26,60,52,.035)}
+.tile:hover{border-color:#b9d4c9}
+.tile-icon{background:var(--primary-light);color:var(--primary)}
+.table-wrap{border:1px solid var(--border);border-radius:12px;overflow:auto}
+th{background:#edf3ed;color:var(--primary-dark)}
+.work-summary{background:linear-gradient(145deg,#fbfaf5,#edf3ed);border-color:#dfe8df}
+.summary-periods{background:#e8eee8}
+.summary-period{color:var(--primary-dark)}
+.summary-period.active{color:var(--primary);background:#fffefa}
+.summary-stat,.summary-category{background:rgba(255,254,250,.94);border-color:#e5e8df}
+.summary-total{background:#e9f2eb;border-color:#d5e4d8}
+.summary-track{background:#e9ece4}
+.summary-track span{background:var(--primary)}
+.summary-donut-hole{background:#fffefa}
+.summary-legend-item{color:var(--primary-dark)}
+.summary-legend-value{color:var(--primary)}
+.section-intro{margin:0 0 14px;color:var(--muted);font-size:13px}
+.history-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:18px 0 6px}
+.history-heading h3{margin:0;font-size:16px}
+.history-heading small{color:var(--muted);font-size:10px}
+.ster-history{margin:7px 0;border:1px solid var(--border);border-radius:12px;background:#fffefa;overflow:hidden}
+.ster-history summary{display:flex;align-items:center;gap:8px;min-height:49px;padding:9px 11px;cursor:pointer;list-style:none}
+.ster-history summary::-webkit-details-marker{display:none}
+.ster-history-date{font-size:12px;font-weight:800;color:var(--text);flex:1;min-width:0}
+.ster-history-meta{font-size:10px;color:var(--muted);white-space:nowrap}
+.ster-history-arrow{color:var(--primary);font-size:17px;transition:transform .18s}
+.ster-history[open] .ster-history-arrow{transform:rotate(180deg)}
+.ster-history-body{padding:0 11px 11px;border-top:1px solid var(--border)}
+.ster-history-tags{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.ster-history-tags .status{font-size:10px;padding:2px 8px}
+.ster-history-items{list-style:none;padding:0;margin:0;display:grid;gap:5px}
+.ster-history-items li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:7px 8px;background:#f7f7f1;border-radius:8px;font-size:11px}
+.ster-history-items li b{font-size:11px;color:var(--primary-dark)}
+.ster-history-items li small{grid-column:1/-1;color:var(--muted);font-size:10px}
+.ster-history-notes{margin:8px 0;font-size:11px;color:var(--muted)}
+.ster-photo-link{margin-top:8px}
+.ster-photo-link a{display:flex;align-items:center;gap:9px;color:var(--primary);font-size:11px;text-decoration:none}
+.ster-photo-link img{width:66px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.coverage-history{padding:10px 0}
+.coverage-history-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.coverage-history-head>b{font-size:12px}
+.coverage-history-head .status{font-size:10px}
+.coverage-history-meta{font-size:11px;color:var(--muted)}
+.coverage-history p{margin:2px 0;font-size:11px}
+@media(max-width:600px){
+ .history-heading{align-items:flex-start;flex-direction:column;gap:2px}
+ .ster-history summary{gap:6px;padding:8px}
+ .ster-history-date{font-size:11px}
+ .ster-history-meta{font-size:9px}
 }
