@@ -884,7 +884,7 @@
     ];
     const shortcutHtml=isSuper?'<section class="super-aggregate"><div class="super-section-heading"><div><h3>الأقسام</h3><p>جميع أقسام التطبيق مجمّعة هنا. اختر القسم لفتحه.</p></div><span class="status">قسم واحد · '+sectionShortcuts.length+' أقسام فرعية</span></div><div class="super-section-grid">'+sectionShortcuts.map(x=>'<button type="button" class="super-section-tile" data-super-section="'+x[0]+'"><span class="super-section-icon">'+x[3]+'</span><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span><span class="super-section-arrow">‹</span></button>').join('')+'</div></section>':'';
     const overviewHtml=isSuper?'<section class="super-overview"><div class="super-overview-head"><div><h3>التقرير الشامل للتطبيق</h3><p>مؤشرات المراكز والموظفين والتسجيلات والأمان والملفات.</p></div><button type="button" class="outline small-btn" id="refreshSuperOverview">تحديث</button></div><div id="superAdminOverview">'+notice('جارٍ جمع مؤشرات التطبيق...')+'</div></section>':'';
-    panel(titles.management,overviewHtml+shortcutHtml+'<div class="admin-tabs">'+(isSuper?'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    panel(titles.management,overviewHtml+shortcutHtml+'<div class="admin-tabs">'+(isSuper?'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
     if(isSuper){
       document.querySelectorAll('[data-super-section]').forEach(b=>b.onclick=()=>openSection(b.dataset.superSection).catch(e=>alert(e.message||'تعذر فتح القسم.')));
@@ -928,6 +928,39 @@
               if(error)throw error;
               adminTab('center-admin-requests');
             }catch(err){alert(err.message||'تعذر مراجعة الطلب.');b.disabled=false;}
+          });
+        }else if(tab==='password-recovery'){
+          const {data:requests,error}=await db.rpc('mudamid_list_password_recovery_requests');
+          if(error)throw error;
+          target.innerHTML=(requests||[]).length?(requests||[]).map(r=>
+            '<article class="record"><b>'+esc(r.employee_name)+'</b>'+
+            '<small>الرقم الوظيفي: '+esc(r.employee_number||'—')+' · اسم المستخدم: '+esc(r.employee_username||'—')+'</small>'+
+            '<small>المركز الصحي: '+esc(r.center_name||'—')+'</small>'+
+            '<small>تاريخ الطلب: '+esc(new Date(r.requested_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
+            '<small>أكد الموظف الطلب: '+esc(new Date(r.confirmed_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
+            '<div class="inline-actions"><button class="primary small-btn" data-recovery-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button>'+
+            '<button class="outline small-btn" data-recovery-reject="'+r.request_id+'">رفض الطلب</button></div></article>'
+          ).join(''):notice('لا توجد طلبات استعادة مؤكدة ومعلقة ضمن صلاحياتك.');
+          document.querySelectorAll('[data-recovery-issue]').forEach(b=>b.onclick=async()=>{
+            if(!confirm('قبل إصدار الرمز: هل تحققت شخصياً من هوية الموظف وتأكدت أنه صاحب الحساب؟ لا تعتمد على ضغطه «موافق» وحده.'))return;
+            b.disabled=true;
+            try{
+              const {data,error}=await db.rpc('mudamid_issue_password_recovery_code',{p_request_id:b.dataset.recoveryIssue});
+              if(error)throw error;
+              const issued=Array.isArray(data)?data[0]:data;
+              if(!issued?.recovery_code)throw new Error('لم يتم استلام رمز الاستعادة.');
+              await adminTab('password-recovery');
+              const note=document.createElement('div');note.className='notice recovery-code-result';
+              note.innerHTML='<b>رمز الاستعادة — أرسله للموظف الآن؛ سيظهر مرة واحدة فقط</b><p dir="ltr" class="recovery-code-value">'+esc(issued.recovery_code)+'</p><small>تنتهي صلاحيته: '+esc(new Date(issued.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small><button type="button" class="outline small-btn" id="copyRecoveryCode">نسخ الرمز</button>';
+              $('adminContent').insertBefore(note,$('adminContent').firstChild);
+              $('copyRecoveryCode').onclick=async()=>{try{await navigator.clipboard.writeText(issued.recovery_code);alert('تم نسخ الرمز.');}catch(_){window.prompt('انسخ رمز الاستعادة:',issued.recovery_code);}};
+            }catch(err){alert(err.message||'تعذر إصدار رمز الاستعادة.');b.disabled=false;}
+          });
+          document.querySelectorAll('[data-recovery-reject]').forEach(b=>b.onclick=async()=>{
+            const reason=prompt('اكتب سبب رفض طلب استعادة كلمة المرور:');if(!reason||reason.trim().length<3)return;
+            b.disabled=true;
+            try{const {error}=await db.rpc('mudamid_reject_password_recovery_request',{p_request_id:b.dataset.recoveryReject,p_reason:reason.trim()});if(error)throw error;adminTab('password-recovery');}
+            catch(err){alert(err.message||'تعذر رفض الطلب.');b.disabled=false;}
           });
         }else if(tab==='activation-codes'&&isSuper){
           const {data:centers,error:centersError}=await db.from('health_centers').select('id,center_name').eq('status','active').order('center_name');
