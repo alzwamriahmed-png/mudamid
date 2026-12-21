@@ -8,6 +8,7 @@
   const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
   const motivation = ['عملك الإنساني رسالة، وأثرك الطيب يبقى.','كل مريض يجد منك اهتماماً يستحق رعايتك.','إخلاصك في التفاصيل يصنع فرقاً كبيراً.','أنت جزء مهم من نجاح المنظومة الصحية.','ابتسامتك واهتمامك قد يخففان عن مريض الكثير.','العطاء في العمل الصحي مسؤولية وشرف.','كل يوم فرصة جديدة لتقديم الأفضل.','جهدك اليوم يصنع فرقاً في حياة الآخرين.','كن فخوراً برسالتك وبما تقدمه لمجتمعك.','العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.','وراء كل خدمة صحية ناجحة فريق مخلص مثلك.','رحمتك بالمريض قيمة لا تقاس بالأرقام.','الالتزام والإتقان طريقك للتميز.','أعمالك الصغيرة قد تصنع أثراً كبيراً.','استمر في التعلم، فخبرتك تنمو كل يوم.','المضمد المتميز يجمع بين المهارة والإنسانية.','أمانة العمل الصحي تبدأ منك.','تعاونك مع زملائك يقوي الفريق بأكمله.','كل جهد صادق يستحق التقدير.','شكراً لكونك جزءاً من خدمة صحة المجتمع.','خدمة المريض بإتقان تبدأ من حرصك اليومي.','كل غرفة تجهزها بعناية تهيئ بيئة أفضل للرعاية.','دقتك في العمل تحمي المريض وتدعم زملاءك.','أنت تصنع فرقاً حين تؤدي واجبك بإخلاص.','العمل بروح الفريق يجعل التحديات أسهل.','تعاملُك الراقي يترك أثراً لا يُنسى.','اجعل السلامة والجودة رفيقتيك في كل مهمة.','كل يوم تتعلم فيه شيئاً جديداً هو يوم نجاح.','جهدك خلف الكواليس جزء أساسي من نجاح الرعاية.','كن قدوة في الالتزام والنظام وحسن التعامل.','اهتمامك بنظافة وتجهيز المكان يعكس مهنيتك.','المسؤولية أمانة، وإتقانك لها مصدر فخر.','لا تستهن بعمل صغير؛ فقد يكون سبباً في راحة مريض.','التعاون الصادق يرفع جودة الخدمة للجميع.','خبرتك تكبر بالممارسة والتعلم والانضباط.','ابتسامتك واحترامك يصنعان بيئة عمل أفضل.','كل مهمة تنجزها بعناية تقرّب الفريق من التميز.','حافظ على شغفك، فالمهنة الإنسانية تستحق.','أمانة التفاصيل عنوان الموظف المحترف.','وجودك الفاعل يدعم زملاءك ويخدم مجتمعك.','ابدأ يومك بعزيمة، وأنهه برضا عن عطائك.','التميز ليس صدفة؛ إنه نتيجة عناية مستمرة.','سلامة الأدوات والمكان مسؤولية يشاركك فيها الجميع.','كن حريصاً على التطور، فكل خبرة تضيف قيمة.','العمل المنظم يوفر الوقت ويرفع جودة الخدمة.','احترامك للمريض يبدأ بالإنصات والاهتمام.','ما تقدمه بإخلاص اليوم يظل أثراً طيباً غداً.','اجعل الجودة عادة في كل عمل تؤديه.','روح المبادرة تجعل مكان العمل أفضل.','أنت عنصر مهم في رحلة المريض نحو الرعاية.','التزامك بالمواعيد يعكس احترامك للمهنة والفريق.','التفاني في العمل الصحي قيمة تستحق الاعتزاز.','كل سجل توثقه بدقة يساعد على تحسين العمل.','التعلم المستمر يمنحك ثقة ومهارة أكبر.','قوة الفريق تبدأ من تعاون كل فرد فيه.','العناية بالمكان والأدوات جزء من رعاية المريض.','كن هادئاً ومنظماً؛ فذلك يعينك على أداء أفضل.','تقديرك لزملائك يعزز بيئة عمل إيجابية.','إنجازك اليومي مهما بدا بسيطاً له قيمة.','واصل العطاء، فالمجتمع يحتاج إلى مهنيين مخلصين.'];
   let employee = null, recoveryMode = location.hash.includes('type=recovery'), signingUp = false;
+  let recoveryTicket = null;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
   const coverageRangeLabels={lt_100:'أقل من 100 مريض','100_200':'من 100 إلى 200 مريض','201_300':'من 201 إلى 300 مريض','301_400':'من 301 إلى 400 مريض','401_500':'من 401 إلى 500 مريض',gt_500:'أكثر من 500 مريض'};
@@ -215,11 +216,70 @@
     }catch(err){message('registerMessage','تعذر إرسال الطلب: '+(err.message||'تحقق من البيانات وحاول مجدداً.'),true);}
     finally{signingUp=false;busy($('registerForm'),false);}
   }
-  async function forgotPassword(){
-    const email=prompt('أدخل البريد الإلكتروني المرتبط بحسابك:');if(!email)return;
-    try{const {error}=await db.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:location.origin+location.pathname});if(error)throw error;message('loginMessage','إذا كان البريد مسجلاً، ستصلك رسالة لإعادة تعيين كلمة المرور.');}
-    catch(e){message('loginMessage','تعذر إرسال رسالة الاستعادة. حاول لاحقاً.',true);}
+  function openRecoveryPanel(){
+    const loginCard=$('login').querySelector('.login-card');
+    if(loginCard)loginCard.hidden=true;
+    $('recoveryPanel').hidden=false;
+    $('recoveryChoices').hidden=false;
+    $('recoveryRequestForm').hidden=true;
+    $('recoveryCodeForm').hidden=true;
+    message('recoveryRequestMessage','');message('recoveryCodeMessage','');
+    recoveryTicket=null;
   }
+  function closeRecoveryPanel(){
+    $('recoveryPanel').hidden=true;
+    const loginCard=$('login').querySelector('.login-card');
+    if(loginCard)loginCard.hidden=false;
+    recoveryTicket=null;
+  }
+  async function requestRecovery(e){
+    e.preventDefault();
+    const identifier=$('recoveryIdentifier').value.trim();
+    if(identifier.length<2){message('recoveryRequestMessage','أدخل اسم المستخدم أو الرقم الوظيفي أو البريد الإلكتروني.',true);return;}
+    busy(e.currentTarget,true,'جارٍ إرسال الطلب...');
+    try{
+      const {data,error}=await db.rpc('mudamid_request_password_recovery',{p_identifier:identifier});
+      if(error)throw error;
+      recoveryTicket=data?.ticket||null;
+      message('recoveryRequestMessage','إذا كان الحساب نشطاً ومطابقاً، فسيتم إرسال الطلب إلى مسؤول التمريض بعد تأكيدك. لا تكشف هذه الرسالة ما إذا كان الحساب موجوداً.');
+      $('recoveryConfirmRequest').hidden=false;
+    }catch(err){
+      message('recoveryRequestMessage','تعذر إرسال الطلب حالياً. حاول لاحقاً.',true);
+    }finally{busy(e.currentTarget,false);}
+  }
+  async function confirmRecoveryRequest(){
+    if(!recoveryTicket){message('recoveryRequestMessage','انتهت جلسة الطلب. أعد إرسال الطلب.',true);return;}
+    $('recoveryConfirmRequest').disabled=true;
+    try{
+      const {error}=await db.rpc('mudamid_confirm_password_recovery',{p_ticket:recoveryTicket});
+      if(error)throw error;
+      recoveryTicket=null;
+      message('recoveryRequestMessage','تم استلام تأكيدك. تواصل مع مسؤول التمريض للتحقق من هويتك واستلام الرمز. لن يصدر الرمز قبل تحقق المسؤول من هويتك.');
+      $('recoveryConfirmRequest').hidden=true;
+    }catch(err){
+      message('recoveryRequestMessage','تعذر تأكيد الطلب. أعد المحاولة لاحقاً.',true);
+    }finally{$('recoveryConfirmRequest').disabled=false;}
+  }
+  async function submitRecoveryCode(e){
+    e.preventDefault();
+    const identifier=$('recoveryCodeIdentifier').value.trim();
+    const code=$('recoveryCode').value.trim();
+    const password=$('recoveryNewPassword').value;
+    const confirm=$('recoveryConfirmPassword').value;
+    if(password.length<8||password.length>128){message('recoveryCodeMessage','كلمة المرور يجب أن تكون بين 8 و128 حرفاً.',true);return;}
+    if(password!==confirm){message('recoveryCodeMessage','كلمتا المرور غير متطابقتين.',true);return;}
+    busy(e.currentTarget,true,'جارٍ التحقق والتحديث...');
+    try{
+      const {data,error}=await db.functions.invoke('mudamid-password-recovery',{body:{identifier,code,password}});
+      if(error||!data?.success)throw new Error('رمز الاستعادة غير صحيح أو منتهي الصلاحية، أو تعذر تحديث كلمة المرور.');
+      e.currentTarget.reset();
+      message('loginMessage','تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.');
+      closeRecoveryPanel();
+    }catch(err){
+      message('recoveryCodeMessage',err.message||'تعذر تغيير كلمة المرور. تحقق من الرمز وحاول مجدداً.',true);
+    }finally{busy(e.currentTarget,false);}
+  }
+  function forgotPassword(){openRecoveryPanel();}
   async function resetPassword(e){
     e.preventDefault();const p=$('newPassword').value,c=$('confirmPassword').value;
     if(p.length<8||p!==c){message('resetMessage',p.length<8?'كلمة المرور يجب أن تكون 8 أحرف على الأقل.':'كلمتا المرور غير متطابقتين.',true);return;}
@@ -1022,7 +1082,13 @@
   }
   $('loginForm').addEventListener('submit',signIn);$('registerForm').addEventListener('submit',signUp);$('resetPasswordForm').addEventListener('submit',resetPassword);$('logout').addEventListener('click',logout);
   $('regType').addEventListener('change',syncRegistrationType);syncRegistrationType();
-  $('showRegister').onclick=()=>{view('register');message('registerMessage','');syncRegistrationType();loadRegistrationCenters();};$('showLogin').onclick=()=>view('login');$('forgotPassword').onclick=forgotPassword;
+  $('showRegister').onclick=()=>{closeRecoveryPanel();view('register');message('registerMessage','');syncRegistrationType();loadRegistrationCenters();};$('showLogin').onclick=()=>{closeRecoveryPanel();view('login');};$('forgotPassword').onclick=forgotPassword;
+  $('recoverSendChoice').onclick=()=>{$('recoveryChoices').hidden=true;$('recoveryRequestForm').hidden=false;$('recoveryCodeForm').hidden=true;};
+  $('recoverCodeChoice').onclick=()=>{$('recoveryChoices').hidden=true;$('recoveryRequestForm').hidden=true;$('recoveryCodeForm').hidden=false;};
+  $('recoveryBack').onclick=()=>{closeRecoveryPanel();view('login');};
+  $('recoveryRequestForm').onsubmit=requestRecovery;
+  $('recoveryConfirmRequest').onclick=confirmRecoveryRequest;
+  $('recoveryCodeForm').onsubmit=submitRecoveryCode;
   document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>openSection(b.dataset.section).catch(e=>alert(e.message||'حدث خطأ.'))));
   document.querySelectorAll('[data-summary-period]').forEach(b=>b.addEventListener('click',()=>renderWorkSummary(b.dataset.summaryPeriod)));
   db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;view('login');}});
