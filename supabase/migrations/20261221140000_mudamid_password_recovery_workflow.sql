@@ -117,6 +117,14 @@ begin
 
   if v_employee.center_id is null then return jsonb_build_object('ticket', v_ticket); end if;
 
+  -- Prevent repeated requests for the same employee during a short cooldown.
+  if exists (
+    select 1 from public.password_recovery_requests r
+    where r.employee_id=v_employee.id and r.requested_at > now()-interval '10 minutes'
+  ) then
+    return jsonb_build_object('ticket', v_ticket);
+  end if;
+
   insert into public.password_recovery_requests(
     employee_id, center_id, confirmation_ticket_hash
   )
@@ -178,7 +186,7 @@ as $function$
 declare v_role text := (select private.mudamid_my_role());
 declare v_center_id uuid := (select private.mudamid_my_center_id());
 begin
-  if (select auth.uid()) is null or v_role not in ('center_admin','super_admin') then
+  if (select auth.uid()) is null or v_role is null or v_role not in ('center_admin','super_admin') then
     raise exception 'Not authorized';
   end if;
   return query
@@ -207,6 +215,8 @@ declare
   v_actor uuid := (select private.mudamid_my_employee_id());
   v_request public.password_recovery_requests%rowtype;
   v_code text;
+  v_random uuid;
+  v_random_bytes bytea;
   v_expires timestamptz;
 begin
   if (select auth.uid()) is null or v_role not in ('center_admin','super_admin') then
@@ -226,12 +236,14 @@ begin
   end if;
 
   -- gen_random_uuid() uses a cryptographically secure random source.
+  v_random := gen_random_uuid();
+  v_random_bytes := uuid_send(v_random);
   v_code := lpad((
     (
-      (get_byte(uuid_send(gen_random_uuid()),0)::bigint << 24)
-      + (get_byte(uuid_send(gen_random_uuid()),1)::bigint << 16)
-      + (get_byte(uuid_send(gen_random_uuid()),2)::bigint << 8)
-      + get_byte(uuid_send(gen_random_uuid()),3)::bigint
+      (get_byte(v_random_bytes,0)::bigint << 24)
+      + (get_byte(v_random_bytes,1)::bigint << 16)
+      + (get_byte(v_random_bytes,2)::bigint << 8)
+      + get_byte(v_random_bytes,3)::bigint
     ) % 100000000
   )::text,8,'0');
   v_expires := now() + interval '10 minutes';
