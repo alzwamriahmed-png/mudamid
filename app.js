@@ -1008,7 +1008,7 @@
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
 
-  // تثبيت التطبيق وإرشادات الإضافة للشاشة الرئيسية
+  // تثبيت التطبيق مع إرشادات تختلف حسب الجهاز والمتصفح
   let installPromptEvent = null;
   const installButton = $('installApp');
   const installHelp = $('installHelp');
@@ -1024,6 +1024,62 @@
       installButton.textContent='＋ تثبيت التطبيق';
       installButton.disabled=false;
     }
+  }
+  function showInstallGuide(){
+    if(!installHelp)return;
+    const ua=navigator.userAgent||'';
+    const platform=navigator.platform||'';
+    const isIOS=/iPhone|iPad|iPod/i.test(ua)||(platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const isIOSBrowser=/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+    const isAndroid=/Android/i.test(ua);
+    const isEdge=/EdgA?\//i.test(ua)||/EdgiOS/i.test(ua);
+    const isChrome=/Chrome\//i.test(ua)||/CriOS/i.test(ua);
+    const isSamsung=/SamsungBrowser/i.test(ua);
+    const isFirefox=/Firefox\//i.test(ua)||/FxiOS/i.test(ua);
+    const isMac=/Macintosh|MacIntel/i.test(ua+' '+platform);
+    const isSafari=/Safari\//i.test(ua)&&!/Chrome|CriOS|Edg|FxiOS|OPR|SamsungBrowser/i.test(ua);
+    let intro='اتبع الخطوات التالية لإضافة MUDAMID إلى جهازك.';
+    let steps=[];
+    let note='قد تختلف أسماء الخيارات ومواقعها قليلاً حسب إصدار المتصفح.';
+    if(isIOS&&isIOSBrowser){
+      intro='هذا المتصفح لا يتيح تثبيت MUDAMID مباشرة. افتح الرابط في Safari أولاً.';
+      steps=['افتح قائمة المشاركة في المتصفح الحالي.','اختر «فتح في Safari» إن ظهر الخيار، أو انسخ الرابط وافتح Safari والصقه.','في Safari اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».'];
+      note='يعمل التثبيت من Safari على iPhone وiPad؛ لا تستخدم نافذة التصفح داخل تطبيق آخر.';
+    }else if(isIOS&&isSafari){
+      intro='إضافة MUDAMID إلى الشاشة الرئيسية على iPhone أو iPad:';
+      steps=['اضغط زر المشاركة في Safari.','مرّر الخيارات واختر «إضافة إلى الشاشة الرئيسية».','اضغط «إضافة»؛ ستظهر أيقونة MUDAMID على الشاشة الرئيسية.'];
+      note='إذا لم يظهر الخيار، افتح الرابط مباشرة في Safari وليس داخل متصفح تطبيق آخر.';
+    }else if(isAndroid&&(isChrome||isEdge)){
+      intro='يمكنك تثبيت MUDAMID كتطبيق على جهاز Android:';
+      steps=['اضغط قائمة المتصفح (⋮) أعلى الشاشة.','اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».','اتبع رسالة التأكيد لإكمال الإضافة.'];
+      note='إذا ظهر زر تثبيت مباشر في المتصفح، يمكنك استخدامه بدلاً من القائمة.';
+    }else if(isAndroid&&isSamsung){
+      intro='لإضافة MUDAMID على جهاز Android باستخدام Samsung Internet:';
+      steps=['افتح قائمة المتصفح.','اختر «إضافة صفحة إلى» ثم «الشاشة الرئيسية»، إذا ظهر الخيار.','أكد الإضافة إلى الشاشة الرئيسية.'];
+      note='قد تختلف تسمية الخيار حسب إصدار Samsung Internet.';
+    }else if(isMac&&isSafari){
+      intro='على جهاز Mac باستخدام Safari:';
+      steps=['افتح موقع MUDAMID في Safari.','من شريط القوائم اختر File (ملف).','اختر Add to Dock (إضافة إلى Dock) وأكد الإضافة.'];
+      note='يتوفر خيار Add to Dock في إصدارات macOS الحديثة المدعومة.';
+    }else if(isFirefox){
+      intro='هذا المتصفح لا يوفر تثبيت تطبيقات الويب بالطريقة نفسها التي يوفرها Chrome وEdge.';
+      steps=['افتح MUDAMID في Google Chrome أو Microsoft Edge.','استخدم زر التثبيت إن ظهر، أو افتح قائمة المتصفح واختر تثبيت التطبيق.'];
+      note='يمكنك حفظ الصفحة في العلامات المرجعية في Firefox للوصول السريع.';
+    }else if(isChrome||isEdge){
+      intro='على الكمبيوتر باستخدام Chrome أو Edge:';
+      steps=['ابحث عن رمز التثبيت في شريط العنوان إن ظهر.','أو افتح قائمة المتصفح (⋮).','في Chrome اختر «حفظ ومشاركة» ثم «تثبيت الصفحة كتطبيق»؛ وفي Edge اختر «التطبيقات» ثم «تثبيت هذا الموقع كتطبيق».','أكد التثبيت عند ظهور النافذة.'];
+      note='قد تختلف القوائم حسب إصدار المتصفح. ظهور خيار التثبيت يعتمد أيضاً على استيفاء الموقع لمتطلبات المتصفح.';
+    }else{
+      intro='لأفضل تجربة تثبيت، افتح MUDAMID في متصفح يدعم تطبيقات الويب.';
+      steps=['على iPhone أو iPad استخدم Safari ثم «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».','على Android استخدم Chrome ثم قائمة (⋮) ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».','على الكمبيوتر استخدم Chrome أو Edge وابحث عن خيار «تثبيت التطبيق» في القائمة.'];
+      note='إذا لم يظهر خيار التثبيت، حدّث المتصفح أو جرّب أحد المتصفحات المذكورة.';
+    }
+    $('installHelpTitle').textContent='تثبيت MUDAMID';
+    $('installHelpIntro').textContent=intro;
+    $('installSteps').innerHTML=steps.map(step=>'<li>'+step+'</li>').join('');
+    const noteEl=installHelp.querySelector('.install-note');
+    if(noteEl)noteEl.textContent=note;
+    installHelp.hidden=false;
   }
   window.addEventListener('beforeinstallprompt',event=>{
     event.preventDefault();
@@ -1045,7 +1101,7 @@
       refreshInstallButton();
       return;
     }
-    if(installHelp)installHelp.hidden=false;
+    showInstallGuide();
   });
   if($('closeInstallHelp'))$('closeInstallHelp').addEventListener('click',closeInstallHelp);
   if($('installHelpDone'))$('installHelpDone').addEventListener('click',closeInstallHelp);
