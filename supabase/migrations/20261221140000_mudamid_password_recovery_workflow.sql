@@ -117,7 +117,32 @@ begin
 
   if v_employee.center_id is null then return jsonb_build_object('ticket', v_ticket); end if;
 
-  -- Prevent repeated requests for the same employee during a short cooldown.
+  -- Expire stale open requests so they cannot block a fresh recovery attempt.
+  update public.password_recovery_requests
+    set status='expired',confirmation_ticket_hash=null
+  where employee_id=v_employee.id and status='pending' and request_expires_at<=now();
+
+  update public.password_recovery_requests
+    set status='expired',code_hash=null
+  where employee_id=v_employee.id and status='issued' and code_expires_at<=now();
+
+  -- Allow the employee to reconfirm an existing pending request without creating duplicates.
+  select r.id into v_request_id
+  from public.password_recovery_requests r
+  where r.employee_id=v_employee.id and r.status='pending'
+  order by r.requested_at desc limit 1
+  for update;
+
+  if v_request_id is not null then
+    update public.password_recovery_requests
+      set confirmation_ticket_hash=encode(sha256(convert_to(v_ticket,'UTF8')),'hex'),
+          request_expires_at=now()+interval '30 minutes',
+          confirmed_at=null
+    where id=v_request_id;
+    return jsonb_build_object('ticket', v_ticket);
+  end if;
+
+  -- Cool down repeated requests after a terminal decision.
   if exists (
     select 1 from public.password_recovery_requests r
     where r.employee_id=v_employee.id and r.requested_at > now()-interval '10 minutes'
