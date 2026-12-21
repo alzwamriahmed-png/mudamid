@@ -993,3 +993,14 @@ th{background:#edf3ed;color:var(--primary-dark)}
 @keyframes bandageSpark{0%,100%{opacity:0;transform:scale(.35) rotate(0)}35%{opacity:.8;transform:scale(1.15) rotate(45deg)}65%{opacity:.25;transform:scale(.8) rotate(90deg)}}
 @media(prefers-reduced-motion:reduce){.bandage-fireworks span{animation:none;opacity:.35}}
 @media(max-width:600px){.bandage-day-banner{margin-top:8px;padding:16px 14px}.bandage-day-content p{font-size:12px;line-height:1.8}.bandage-day-kicker{font-size:10px}}
+
+
+/* Password recovery */
+.recovery-card{margin:18px auto 0;max-width:460px;text-align:right}
+.recovery-card h2{margin-top:0}
+.recovery-card form{display:grid;gap:10px;margin-top:14px}
+.recovery-card input{width:100%;box-sizing:border-box}
+.recovery-actions{display:grid;gap:10px;margin:16px 0}
+.recovery-card [hidden]{display:none!important}
+.recovery-code-result{margin-bottom:14px}
+.recovery-code-value{font-size:1.7rem;font-weight:800;letter-spacing:.18em;text-align:center;margin:12px 0;direction:ltr}
