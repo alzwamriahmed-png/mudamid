@@ -83,9 +83,13 @@ Deno.serve(async (req: Request) => {
         const admin = createClient(supabaseUrl, serviceKey, {
           auth: { autoRefreshToken: false, persistSession: false },
         });
-        await admin.rpc("mudamid_release_password_recovery_claim", {
-          p_request_id: requestId,
-        }).catch(() => undefined);
+        try {
+          await admin.rpc("mudamid_release_password_recovery_claim", {
+            p_request_id: requestId,
+          });
+        } catch {
+          // The claim will remain unusable until an administrator issues a fresh code.
+        }
       }
     }
     return json(400, { error: "invalid_request" });
