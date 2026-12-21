@@ -443,12 +443,6 @@
               $('newActivationCode').innerHTML='<div class="notice"><b>احفظ هذا الرمز الآن؛ سيظهر مرة واحدة فقط.</b><p id="generatedActivationCode" dir="ltr" style="overflow-wrap:anywhere;font-weight:700;letter-spacing:1px">'+esc(created.activation_code)+'</p><button type="button" class="outline small-btn" id="copyActivationCode">نسخ الرمز</button><small>تنتهي صلاحيته: '+esc(new Date(created.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small></div>';
               $('copyActivationCode').onclick=async()=>{try{await navigator.clipboard.writeText(created.activation_code);message('codeMsg','تم نسخ الرمز.');}catch(_){window.prompt('انسخ رمز التفعيل:',created.activation_code);}};
               message('codeMsg','تم إنشاء الرمز بنجاح. شاركه مع مسؤول المركز المقصود فقط.');
-              adminTab('activation-codes');
-              // Preserve the one-time secret in the freshly rendered panel after refreshing metadata.
-              const current=$('adminContent');
-              const note=document.createElement('div');note.className='notice';note.innerHTML='<b>رمز التفعيل الجديد — احفظه الآن</b><p dir="ltr" style="overflow-wrap:anywhere;font-weight:700">'+esc(created.activation_code)+'</p><button type="button" class="outline small-btn" id="copyActivationCodeAgain">نسخ الرمز</button>';
-              current.insertBefore(note,current.firstChild);
-              $('copyActivationCodeAgain').onclick=async()=>{try{await navigator.clipboard.writeText(created.activation_code);alert('تم نسخ الرمز.');}catch(_){window.prompt('انسخ رمز التفعيل:',created.activation_code);}};
             }catch(err){message('codeMsg',err.message||'تعذر إنشاء الرمز.',true);}
             finally{busy(e.currentTarget,false);}
           };
