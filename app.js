@@ -257,30 +257,38 @@
       }
       busy(e.currentTarget,true,'جارٍ الحفظ...');
       try{
-        for(const c of chosen){
+        const items=chosen.map(c=>{
           const item=catalog.find(x=>x.id===c.value);
           const custom=document.querySelector('.ster-custom[data-custom="'+c.value+'"]');
-          const qty=Number(document.querySelector('.ster-qty[data-item="'+c.value+'"]').value);
-          const method=document.querySelector('.ster-method[data-item="'+c.value+'"]').value;
-          await insert('sterilization_log',{
-            employee_id:employee.id,
+          return {
             item_id:c.value,
-            item_name:item.item_name==='أداة أخرى'?(custom?.value.trim()||'أداة أخرى'):item.item_name,
-            quantity:qty,
-            item_image_path:item.image_path,
-            sterilization_date:new Date($('sDate').value+'T12:00:00+04:00').toISOString(),
-            sterilization_method:method,
-            result:$('sResult').value||null,
-            notes:$('sNotes').value.trim()||null,
-            is_custom_item:item.item_name==='أداة أخرى'
-          });
-        }
-        message('sterMsg','تم حفظ سجلات التعقيم المحددة.');
-        sterilization();
+            item_name:item.item_name==='أداة أخرى'?(custom?.value.trim()||''):item.item_name,
+            quantity:Number(document.querySelector('.ster-qty[data-item="'+c.value+'"]').value),
+            sterilization_method:document.querySelector('.ster-method[data-item="'+c.value+'"]').value
+          };
+        });
+        const {error}=await db.rpc('mudamid_create_sterilization_batch',{
+          p_items:items,
+          p_sterilization_date:new Date($('sDate').value+'T12:00:00+04:00').toISOString(),
+          p_result:$('sResult').value||null,
+          p_notes:$('sNotes').value.trim()||null
+        });
+        if(error)throw error;
+        message('sterMsg','تم حفظ سجل التعقيم وجميع الأدوات المحددة معاً.');
+        await sterilization();
       }catch(err){message('sterMsg',err.message||'تعذر حفظ السجلات.',true);}
       finally{busy(e.currentTarget,false);}
     };
-    $('sterRows').innerHTML=await renderRows('sterilization_log','item_name,quantity,sterilization_date,sterilization_method,result',[['employee_id',employee.id]],[['sterilization_date','التاريخ',r=>new Date(r.sterilization_date).toLocaleString('ar-OM')],['item_name','الأداة',r=>r.item_name],['sterilization_method','طريقة التعقيم',r=>r.sterilization_method||'—'],['quantity','عدد القطع',r=>r.quantity],['result','النتيجة',r=>r.result||'—']]);
+    try{
+      const {data,error}=await db.from('sterilization_log').select('batch_id,item_name,quantity,sterilization_date,sterilization_method,result,notes').eq('employee_id',employee.id).order('sterilization_date',{ascending:false}).limit(200);
+      if(error)throw error;
+      const batches=new Map();
+      for(const row of data||[]){
+        if(!batches.has(row.batch_id))batches.set(row.batch_id,{date:row.sterilization_date,result:row.result,notes:row.notes,items:[]});
+        batches.get(row.batch_id).items.push(row);
+      }
+      $('sterRows').innerHTML=batches.size?[...batches.values()].map(batch=>'<article class="record"><b>سجل تعقيم · '+esc(new Date(batch.date).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</b><ul>'+batch.items.map(item=>'<li>'+esc(item.item_name)+' — '+Number(item.quantity)+' قطعة — '+esc(item.sterilization_method)+'</li>').join('')+'</ul><small>النتيجة: '+esc(batch.result||'غير محددة')+'</small>'+(batch.notes?'<p>'+esc(batch.notes)+'</p>':'')+'</article>').join(''):notice('لا توجد سجلات تعقيم مسجلة حتى الآن.');
+    }catch(err){$('sterRows').innerHTML=notice('تعذر تحميل سجلات التعقيم: '+(err.message||'حاول مرة أخرى.'));}
   }
   async function uploadOptional(file,folder){
     if(!file)return null;if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('الصورة يجب أن تكون JPG أو PNG أو WEBP.');
