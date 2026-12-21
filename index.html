@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261221-v17">
+<link rel="stylesheet" href="styles.css?v=20261221-v18">
 <title>MUDAMID | بصمة مضمد</title>
 </head>
 <body>
@@ -39,6 +39,34 @@
    <p id="loginMessage" class="hint" role="alert" aria-live="polite"></p>
   </form>
   <button type="button" class="text-button" id="forgotPassword">نسيت كلمة المرور؟</button>
+  <section id="recoveryPanel" class="login-card recovery-card" hidden>
+   <h2>استعادة كلمة المرور</h2>
+   <p class="muted">اختر طريقة الاستعادة المناسبة.</p>
+   <div id="recoveryChoices" class="recovery-actions">
+    <button type="button" class="primary" id="recoverSendChoice">إرسال طلب إلى مسؤول التمريض</button>
+    <button type="button" class="outline" id="recoverCodeChoice">لديّ رمز استعادة</button>
+   </div>
+   <form id="recoveryRequestForm" hidden>
+    <label for="recoveryIdentifier">اسم المستخدم أو الرقم الوظيفي أو البريد الإلكتروني</label>
+    <input id="recoveryIdentifier" autocomplete="username" required maxlength="254">
+    <button class="primary" type="submit">إرسال الطلب</button>
+    <p id="recoveryRequestMessage" class="hint" role="status" aria-live="polite"></p>
+    <button type="button" class="outline" id="recoveryConfirmRequest" hidden>موافق، أؤكد أنني صاحب الطلب</button>
+   </form>
+   <form id="recoveryCodeForm" hidden>
+    <label for="recoveryCodeIdentifier">اسم المستخدم أو الرقم الوظيفي أو البريد الإلكتروني</label>
+    <input id="recoveryCodeIdentifier" autocomplete="username" required maxlength="254">
+    <label for="recoveryCode">رمز الاستعادة (8 أرقام)</label>
+    <input id="recoveryCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" required>
+    <label for="recoveryNewPassword">كلمة المرور الجديدة</label>
+    <input id="recoveryNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+    <label for="recoveryConfirmPassword">تأكيد كلمة المرور</label>
+    <input id="recoveryConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
+    <button class="primary" type="submit">تعيين كلمة المرور</button>
+    <p id="recoveryCodeMessage" class="hint" role="alert" aria-live="polite"></p>
+   </form>
+   <button type="button" class="text-button" id="recoveryBack">العودة إلى تسجيل الدخول</button>
+  </section>
   <div class="auth-switch"><span>ليس لديك حساب؟</span> <button type="button" class="text-button" id="showRegister">إنشاء طلب تسجيل</button></div>
   <p class="hint">الدخول إلى المنصة متاح بعد اعتماد الطلب من المسؤول وتأكيد البريد الإلكتروني.</p>
  </div>
@@ -110,5 +138,5 @@
 </main>
 <section id="installHelp" class="install-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="install-card"><button type="button" id="closeInstallHelp" class="install-close" aria-label="إغلاق">×</button><div class="install-symbol" aria-hidden="true">＋</div><h2 id="installHelpTitle">تثبيت MUDAMID على جهازك</h2><p id="installHelpIntro">أضف التطبيق إلى الشاشة الرئيسية للوصول إليه بسرعة.</p><ol id="installSteps"><li>اضغط زر المشاركة في Safari <span class="share-symbol" aria-hidden="true">□↑</span>.</li><li>مرّر الخيارات واختر <b>إضافة إلى الشاشة الرئيسية</b>.</li><li>اضغط <b>إضافة</b>، وستظهر أيقونة MUDAMID على الشاشة.</li></ol><p class="install-note">إذا لم يظهر خيار «إضافة إلى الشاشة الرئيسية»، تأكد أنك تفتح الرابط في Safari وليس داخل متصفح تطبيق آخر.</p><button type="button" id="installHelpDone" class="primary">حسناً</button></div></section><footer>© MUDAMID — بصمة مضمد</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20261221-v33"></script>
+<script src="app.js?v=20261221-v34"></script>
 </body></html>
