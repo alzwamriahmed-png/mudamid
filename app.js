@@ -237,16 +237,22 @@
       const {data,error}=await db.from(config.table).select(config.select).order(config.date,{ascending:false}).limit(150);
       if(error)throw error;
       const rowsData=data||[],employeeIds=[...new Set(rowsData.map(r=>r.employee_id).filter(Boolean))];
-      const [people,centers]=await Promise.all([
+      const [people,centers,history]=await Promise.all([
         employeeIds.length?db.from('employees').select('id,full_name,center_id').in('id',employeeIds):Promise.resolve({data:[],error:null}),
-        db.from('health_centers').select('id,center_name')
+        db.from('health_centers').select('id,center_name'),
+        employeeIds.length?db.from('employee_center_history').select('employee_id,center_id,start_date,end_date').in('employee_id',employeeIds):Promise.resolve({data:[],error:null})
       ]);
-      if(people.error)throw people.error;if(centers.error)throw centers.error;
+      if(people.error)throw people.error;if(centers.error)throw centers.error;if(history.error)throw history.error;
       const peopleMap=Object.fromEntries((people.data||[]).map(p=>[p.id,p]));
       const centerMap=Object.fromEntries((centers.data||[]).map(c=>[c.id,c.center_name]));
+      const centerAt=(person,record)=>{
+        if(record.center_id)return centerMap[record.center_id]||'مركز غير معروف';
+        const date=String(record[config.date]||'').slice(0,10);
+        const past=(history.data||[]).find(h=>h.employee_id===record.employee_id&&h.start_date<=date&&(!h.end_date||h.end_date>=date));
+        return centerMap[past?.center_id||person?.center_id]||'مركز غير محدد';
+      };
       $('superAdminRecords').innerHTML=rowsData.length?rowsData.map((r,i)=>{
-        const person=peopleMap[r.employee_id],centerId=r.center_id||person?.center_id;
-        const center=centerMap[centerId]||'مركز غير محدد',employeeName=person?.full_name||'موظف غير معروف';
+        const person=peopleMap[r.employee_id],center=centerAt(person,r),employeeName=person?.full_name||'موظف غير معروف';
         let details='';
         if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'');
         else if(kind==='coverage')details='<p>'+esc(String(r.start_time||'').slice(0,5))+' – '+esc(String(r.end_time||'').slice(0,5))+' · المرضى: '+esc(r.patients_count??'غير محدد')+'</p>';
@@ -270,13 +276,19 @@
       const {data,error}=await db.from('sterilization_log').select('batch_id,employee_id,item_name,quantity,sterilization_date,sterilization_method,result,notes,photo_path').order('sterilization_date',{ascending:false}).limit(500);
       if(error)throw error;
       const rowsData=data||[],ids=[...new Set(rowsData.map(r=>r.employee_id))];
-      const [people,centers]=await Promise.all([
+      const [people,centers,history]=await Promise.all([
         ids.length?db.from('employees').select('id,full_name,center_id').in('id',ids):Promise.resolve({data:[],error:null}),
-        db.from('health_centers').select('id,center_name')
+        db.from('health_centers').select('id,center_name'),
+        ids.length?db.from('employee_center_history').select('employee_id,center_id,start_date,end_date').in('employee_id',ids):Promise.resolve({data:[],error:null})
       ]);
-      if(people.error)throw people.error;if(centers.error)throw centers.error;
+      if(people.error)throw people.error;if(centers.error)throw centers.error;if(history.error)throw history.error;
       const peopleMap=Object.fromEntries((people.data||[]).map(p=>[p.id,p]));
       const centerMap=Object.fromEntries((centers.data||[]).map(c=>[c.id,c.center_name]));
+      const centerAt=(person,dateValue)=>{
+        const date=new Date(dateValue).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
+        const past=(history.data||[]).find(h=>h.employee_id===person?.id&&h.start_date<=date&&(!h.end_date||h.end_date>=date));
+        return centerMap[past?.center_id||person?.center_id]||'مركز غير محدد';
+      };
       const batches=new Map();
       for(const r of rowsData){
         if(!batches.has(r.batch_id))batches.set(r.batch_id,{employee_id:r.employee_id,date:r.sterilization_date,result:r.result,notes:r.notes,photo:r.photo_path,items:[]});
@@ -289,7 +301,7 @@
         const p=peopleMap[b.employee_id],ev=evidence.get(id),photo=ev?.photo_path||b.photo,total=b.items.reduce((s,x)=>s+Number(x.quantity||0),0);
         const date=new Date(b.date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
         const captured=ev?.captured_at?'<small>وقت التقاط الصورة: '+esc(new Date(ev.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'';
-        return '<details class="ster-history"><summary><span class="ster-history-date">'+esc(date)+'</span><span class="ster-history-meta">'+esc(centerMap[p?.center_id]||'مركز غير محدد')+' · '+total+' قطعة</span><span class="ster-history-arrow">⌄</span></summary><div class="ster-history-body"><small>الموظف: '+esc(p?.full_name||'غير معروف')+'</small><div class="ster-history-tags">'+[...new Set(b.items.map(x=>x.sterilization_method))].map(m=>'<span class="status">'+esc(m)+'</span>').join('')+(b.result?'<span class="status">'+esc(b.result)+'</span>':'')+'</div><ul class="ster-history-items">'+b.items.map(x=>'<li><span>'+esc(x.item_name)+'</span><b>'+Number(x.quantity)+' قطعة</b><small>'+esc(x.sterilization_method)+'</small></li>').join('')+'</ul>'+(b.notes?'<p class="ster-history-notes">'+esc(b.notes)+'</p>':'')+captured+'<div id="super-ster-photo-'+i+'" data-photo="'+esc(photo||'')+'" class="ster-photo-link"></div></div></details>';
+        return '<details class="ster-history"><summary><span class="ster-history-date">'+esc(date)+'</span><span class="ster-history-meta">'+esc(centerAt(p,b.date))+' · '+total+' قطعة</span><span class="ster-history-arrow">⌄</span></summary><div class="ster-history-body"><small>الموظف: '+esc(p?.full_name||'غير معروف')+'</small><div class="ster-history-tags">'+[...new Set(b.items.map(x=>x.sterilization_method))].map(m=>'<span class="status">'+esc(m)+'</span>').join('')+(b.result?'<span class="status">'+esc(b.result)+'</span>':'')+'</div><ul class="ster-history-items">'+b.items.map(x=>'<li><span>'+esc(x.item_name)+'</span><b>'+Number(x.quantity)+' قطعة</b><small>'+esc(x.sterilization_method)+'</small></li>').join('')+'</ul>'+(b.notes?'<p class="ster-history-notes">'+esc(b.notes)+'</p>':'')+captured+'<div id="super-ster-photo-'+i+'" data-photo="'+esc(photo||'')+'" class="ster-photo-link"></div></div></details>';
       }).join(''):notice('لا توجد دورات تعقيم مسجلة حتى الآن.');
       for(let i=0;i<entries.length;i++){
         const target=$('super-ster-photo-'+i),path=target?.dataset.photo;if(!target||!path)continue;
@@ -627,7 +639,53 @@
       document.querySelectorAll('[data-review]').forEach(b=>b.onclick=async()=>{const note=prompt('اكتب ملاحظة المراجعة (اختياري):')||null;const {error}=await db.rpc('mudamid_review_center_initiative',{p_initiative_id:b.dataset.review,p_decision:b.dataset.status,p_note:note});if(error)alert(error.message);else initiatives();});
     }catch(e){$('initiativeRows').innerHTML=notice('تعذر تحميل المبادرات: '+e.message);}
   }
+  async function superAdminAchievements(){
+    const fromDefault=new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
+    panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','saFrom','date','value="'+fromDefault+'" required')+formField('إلى تاريخ','saTo','date','value="'+today()+'" required')+'</div><button id="saLoad" class="primary" type="button">إنشاء تقرير جميع المراكز</button></div><div id="saAchievementRows">'+notice('حدد الفترة ثم أنشئ التقرير.')+'</div>');
+    async function load(){
+      const from=$('saFrom').value,to=$('saTo').value;
+      if(!from||!to||from>to){$('saAchievementRows').innerHTML=notice('الفترة المحددة غير صحيحة.');return;}
+      $('saAchievementRows').innerHTML=notice('جارٍ جمع بيانات المراكز...');
+      try{
+        const startAt=from+'T00:00:00+04:00',endAt=to+'T23:59:59.999+04:00';
+        const [daily,coverage,sterilization,external,initiatives,reports,people,centers,history]=await Promise.all([
+          db.from('daily_tasks').select('employee_id,task_date,room_preparation_count,cotton_quantity,gauze_quantity').gte('task_date',from).lte('task_date',to),
+          db.from('coverage_records').select('employee_id,center_id,coverage_date,patients_count').gte('coverage_date',from).lte('coverage_date',to),
+          db.from('sterilization_log').select('employee_id,quantity,sterilization_date,batch_id').gte('sterilization_date',startAt).lte('sterilization_date',endAt),
+          db.from('external_tasks').select('center_id').gte('task_date',from).lte('task_date',to),
+          db.from('center_initiatives').select('center_id,status').gte('initiative_date',from).lte('initiative_date',to),
+          db.from('incident_reports').select('center_id,status').gte('created_at',startAt).lte('created_at',endAt),
+          db.from('employees').select('id,center_id'),
+          db.from('health_centers').select('id,center_name,status').order('center_name'),
+          db.from('employee_center_history').select('employee_id,center_id,start_date,end_date')
+        ]);
+        for(const result of [daily,coverage,sterilization,external,initiatives,reports,people,centers,history])if(result.error)throw result.error;
+        const employeeMap=Object.fromEntries((people.data||[]).map(p=>[p.id,p]));
+        const centerMap=Object.fromEntries((centers.data||[]).map(c=>[c.id,c.center_name]));
+        const centerFor=(employeeId,date,explicit)=>{
+          if(explicit)return explicit;
+          const day=String(date).slice(0,10);
+          const h=(history.data||[]).find(x=>x.employee_id===employeeId&&x.start_date<=day&&(!x.end_date||x.end_date>=day));
+          return h?.center_id||employeeMap[employeeId]?.center_id||null;
+        };
+        const map=new Map((centers.data||[]).map(c=>[c.id,{id:c.id,name:c.center_name,status:c.status,daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0}]));
+        const ensure=id=>{if(!id)return null;if(!map.has(id))map.set(id,{id,name:'مركز غير معروف',status:'',daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0});return map.get(id);};
+        (daily.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.task_date));if(c){c.daily++;c.rooms+=Number(r.room_preparation_count||0);c.cotton+=Number(r.cotton_quantity||0);c.gauze+=Number(r.gauze_quantity||0);}});
+        (coverage.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.coverage_date,r.center_id));if(c){c.coverage++;c.patients+=Number(r.patients_count||0);}});
+        (sterilization.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.sterilization_date));if(c){c.cycles.add(r.batch_id);c.pieces+=Number(r.quantity||0);}});
+        (external.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c)c.external++;});
+        (initiatives.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c)c.initiatives++;});
+        (reports.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c){c.reports++;if(r.status!=='closed')c.openReports++;}});
+        const list=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+        const totals=list.reduce((t,c)=>{for(const k of ['daily','rooms','cotton','gauze','coverage','patients','pieces','external','initiatives','reports','openReports'])t[k]+=c[k];t.cycles+=c.cycles.size;return t;},{daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,pieces:0,external:0,initiatives:0,reports:0,openReports:0,cycles:0});
+        $('saAchievementRows').innerHTML='<p class="small-note">الفترة: '+esc(from)+' إلى '+esc(to)+'</p><div class="stats-grid"><div class="stat"><b>'+totals.daily+'</b><small>سجلات أعمال يومية</small></div><div class="stat"><b>'+totals.coverage+'</b><small>فترات تغطية</small></div><div class="stat"><b>'+totals.cycles+'</b><small>دورات تعقيم</small></div><div class="stat"><b>'+totals.pieces+'</b><small>قطع معقمة</small></div><div class="stat"><b>'+totals.reports+'</b><small>بلاغات</small></div><div class="stat"><b>'+totals.openReports+'</b><small>بلاغات مفتوحة</small></div></div><div class="table-wrap"><table><thead><tr><th>المركز</th><th>الأعمال</th><th>الغرف</th><th>القطن</th><th>الشاش</th><th>التغطيات</th><th>المرضى</th><th>دورات التعقيم</th><th>القطع</th><th>البلاغات</th></tr></thead><tbody>'+list.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+c.daily+'</td><td>'+c.rooms+'</td><td>'+c.cotton+'</td><td>'+c.gauze+'</td><td>'+c.coverage+'</td><td>'+c.patients+'</td><td>'+c.cycles.size+'</td><td>'+c.pieces+'</td><td>'+c.reports+' ('+c.openReports+' مفتوحة)</td></tr>').join('')+'</tbody><tfoot><tr><th>الإجمالي</th><th>'+totals.daily+'</th><th>'+totals.rooms+'</th><th>'+totals.cotton+'</th><th>'+totals.gauze+'</th><th>'+totals.coverage+'</th><th>'+totals.patients+'</th><th>'+totals.cycles+'</th><th>'+totals.pieces+'</th><th>'+totals.reports+'</th></tr></tfoot></table></div><button class="outline" type="button" id="saPrint">طباعة التقرير</button>';
+        $('saPrint').onclick=()=>window.print();
+      }catch(err){$('saAchievementRows').innerHTML=notice('تعذر إنشاء تقرير المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
+    }
+    $('saLoad').onclick=load;load();
+  }
   async function achievements(){
+    if(employee.role==='super_admin')return superAdminAchievements();
     panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'})+'"')+formField('إلى تاريخ','aTo','date','value="'+today()+'"')+'</div><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">طباعة التقرير</button></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
     async function load(){const from=$('aFrom').value,to=$('aTo').value;if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة غير صحيحة.');return;}try{const d=await db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity,room_preparation_count,additional_work').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date');if(d.error)throw d.error;const c=await db.from('coverage_records').select('coverage_date,start_time,end_time,patients_count').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date');if(c.error)throw c.error;const totalCotton=(d.data||[]).reduce((a,x)=>a+x.cotton_quantity,0),totalGauze=(d.data||[]).reduce((a,x)=>a+x.gauze_quantity,0),totalRooms=(d.data||[]).reduce((a,x)=>a+Number(x.room_preparation_count||0),0);$('achievementRows').innerHTML='<div class="stats-grid"><div class="stat"><b>'+d.data.length+'</b><small>سجلات أعمال</small></div><div class="stat"><b>'+totalRooms+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div><div class="stat"><b>'+c.data.length+'</b><small>فترات تغطية</small></div></div><h3>الأعمال اليومية</h3>'+(d.data.length?'<ul>'+d.data.map(x=>'<li>'+esc(x.task_date)+' — '+esc(x.task_title)+' (غرف مجهزة '+Number(x.room_preparation_count||0)+'، قطن '+x.cotton_quantity+'، شاش '+x.gauze_quantity+')'+(x.additional_work?' — أعمال إضافية: '+esc(x.additional_work):'')+'</li>').join('')+'</ul>':notice('لا توجد أعمال خلال الفترة.'))+'<h3>تغطية غرفة المعاينة</h3>'+(c.data.length?'<ul>'+c.data.map(x=>'<li>'+esc(x.coverage_date)+' — '+esc(x.start_time)+' إلى '+esc(x.end_time)+' · المرضى: '+esc(x.patients_count??'غير محدد')+'</li>').join('')+'</ul>':notice('لا توجد فترات تغطية خلال الفترة.'));}catch(e){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);}}
     $('loadAchievements').onclick=load;$('printAchievements').onclick=()=>window.print();
