@@ -396,7 +396,7 @@
                   '</select>'+
                   '<div class="inline-actions"><button class="primary small-btn" type="submit">حفظ التعديلات</button>'+
                   '<button class="outline small-btn" type="button" data-center-delete="'+c.id+'">حذف المركز</button></div>'+
-                  '<p class="hint" data-center-msg="'+c.id+'"></p>'+
+                  '<p class="hint" id="center-msg-'+c.id+'"></p>'+
                 '</form>'+
               '</article>'
             ).join(''):notice('لم تتم إضافة مراكز بعد.'));
