@@ -29,6 +29,7 @@
     document.querySelectorAll('#dashboard [data-section]').forEach(tile=>{
       if(isSuperAdmin) tile.hidden=tile.dataset.section!=='management';
       else if(tile.dataset.adminOnly==='true') tile.hidden=!['super_admin','center_admin'].includes(data.role);
+      else tile.hidden=false;
     });
     if(adminTile&&isSuperAdmin){
       adminTile.querySelector('b').textContent='القسم التجميعي';
