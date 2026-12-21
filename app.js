@@ -941,6 +941,28 @@
             '<div class="inline-actions"><button class="primary small-btn" data-recovery-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button>'+
             '<button class="outline small-btn" data-recovery-reject="'+r.request_id+'">رفض الطلب</button></div></article>'
           ).join(''):notice('لا توجد طلبات استعادة مؤكدة ومعلقة ضمن صلاحياتك.');
+          const {data:recoveryEvents,error:eventsError}=await db.from('password_recovery_events')
+            .select('id,request_id,employee_id,actor_employee_id,event_type,created_at,details')
+            .order('created_at',{ascending:false}).limit(40);
+          if(eventsError)throw eventsError;
+          const personIds=[...new Set((recoveryEvents||[]).flatMap(x=>[x.employee_id,x.actor_employee_id]).filter(Boolean))];
+          let personNames={};
+          if(personIds.length){
+            const {data:people,error:peopleError}=await db.from('employees').select('id,full_name').in('id',personIds);
+            if(peopleError)throw peopleError;
+            (people||[]).forEach(p=>personNames[p.id]=p.full_name);
+          }
+          const recoveryEventLabels={requested:'طلب استعادة جديد',employee_confirmed:'الموظف أكد الطلب',code_issued:'إصدار رمز الاستعادة',rejected:'رفض الطلب',code_failed:'محاولة رمز غير صحيحة',password_changed:'تغيير كلمة المرور',code_expired:'انتهاء صلاحية الرمز'};
+          target.innerHTML+='<h3>سجل عمليات استعادة كلمة المرور</h3>'+
+            ((recoveryEvents||[]).length?(recoveryEvents||[]).map(ev=>
+              '<article class="record"><b>'+esc(recoveryEventLabels[ev.event_type]||ev.event_type)+'</b>'+
+              '<small>الموظف: '+esc(personNames[ev.employee_id]||'موظف غير معروف')+
+              (ev.actor_employee_id?' · المسؤول: '+esc(personNames[ev.actor_employee_id]||'حساب غير معروف'):'')+'</small>'+
+              '<small>'+esc(new Date(ev.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
+              (ev.details?.reason?'<small>سبب الرفض: '+esc(ev.details.reason)+'</small>':'')+
+              (ev.details?.attempt?'<small>رقم المحاولة: '+esc(ev.details.attempt)+'</small>':'')+
+              '</article>'
+            ).join(''):notice('لا توجد عمليات استعادة سابقة مسجلة.'));
           document.querySelectorAll('[data-recovery-issue]').forEach(b=>b.onclick=async()=>{
             if(!confirm('قبل إصدار الرمز: هل تحققت شخصياً من هوية الموظف وتأكدت أنه صاحب الحساب؟ لا تعتمد على ضغطه «موافق» وحده.'))return;
             b.disabled=true;
