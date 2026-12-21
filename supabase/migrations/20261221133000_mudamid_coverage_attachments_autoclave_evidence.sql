@@ -73,3 +73,66 @@ $function$;
 
 revoke all on function private.mudamid_create_sterilization_batch(jsonb,timestamptz,text,text) from public,anon;
 grant execute on function private.mudamid_create_sterilization_batch(jsonb,timestamptz,text,text) to authenticated;
+
+ 
+-- Validate all attached work files against the authenticated employee's own private folder.
+-- This prevents a client from linking another employee's files or arbitrary Storage objects.
+create or replace function private.mudamid_validate_work_attachments()
+returns trigger
+language plpgsql
+security invoker
+set search_path to ''
+as $function$
+declare
+  v_employee_id uuid := new.employee_id;
+  v_center_id uuid;
+  v_folder text;
+  v_path text;
+  v_mime text;
+begin
+  if v_employee_id is null
+     or v_employee_id is distinct from (select private.mudamid_my_employee_id()) then
+    raise exception 'Not authorized to attach files to another employee record';
+  end if;
+
+  select e.center_id into v_center_id from public.employees e where e.id=v_employee_id;
+  if v_center_id is null then raise exception 'Employee must belong to an active health center to attach files'; end if;
+
+  if tg_table_name='daily_tasks' then
+    v_folder:='daily-work';
+  elsif tg_table_name='coverage_records' then
+    v_folder:='coverage';
+    if new.center_id is distinct from v_center_id then raise exception 'Coverage center does not match the employee center'; end if;
+  else
+    raise exception 'Unsupported attachment table';
+  end if;
+
+  new.attachment_paths:=coalesce(new.attachment_paths,'{}'::text[]);
+  if cardinality(new.attachment_paths)>5 then raise exception 'A maximum of five attachments is allowed'; end if;
+
+  foreach v_path in array new.attachment_paths loop
+    if v_path !~* ('^' || v_center_id::text || '/' || v_employee_id::text || '/' || v_folder ||
+      '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.](jpg|png|webp|pdf)$') then
+      raise exception 'Attachment path is outside the employee work folder';
+    end if;
+    select o.metadata->>'mimetype' into v_mime
+    from storage.objects o where o.bucket_id='mudamid-files' and o.name=v_path;
+    if not found or coalesce(v_mime,'') not in ('image/jpeg','image/png','image/webp','application/pdf') then
+      raise exception 'Attachment is missing or has an unsupported file type';
+    end if;
+  end loop;
+  return new;
+end;
+$function$;
+
+revoke all on function private.mudamid_validate_work_attachments() from public,anon,authenticated;
+
+drop trigger if exists mudamid_validate_daily_task_attachments on public.daily_tasks;
+create trigger mudamid_validate_daily_task_attachments
+before insert or update of employee_id,attachment_paths on public.daily_tasks
+for each row execute function private.mudamid_validate_work_attachments();
+
+drop trigger if exists mudamid_validate_coverage_attachments on public.coverage_records;
+create trigger mudamid_validate_coverage_attachments
+before insert or update of employee_id,center_id,attachment_paths on public.coverage_records
+for each row execute function private.mudamid_validate_work_attachments();
