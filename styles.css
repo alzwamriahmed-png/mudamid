@@ -972,3 +972,24 @@ th{background:#edf3ed;color:var(--primary-dark)}
   .install-app-button { min-height: 38px; padding: 6px 9px; font-size: 11px; }
   .install-card { padding: 25px 18px 18px; }
 }
+
+
+/* Omani Bandaging Day greeting */
+.bandage-day-banner{position:relative;isolation:isolate;overflow:hidden;margin:12px auto 0;width:min(calc(100% - 28px),1100px);padding:18px 22px;border:1px solid #d7c18b;border-radius:18px;background:linear-gradient(115deg,#fff9e9 0%,#fff 48%,#eef8f3 100%);box-shadow:0 8px 25px rgba(31,75,61,.09);color:#254b40;text-align:center}
+.bandage-day-banner[hidden]{display:none!important}
+.bandage-day-content{position:relative;z-index:2;max-width:760px;margin:auto}
+.bandage-day-kicker{display:block;color:#9a722d;font-size:12px;font-weight:800}
+.bandage-day-content strong{display:block;margin:5px 0;font-size:clamp(20px,4vw,27px);color:#175c4b}
+.bandage-day-content p{margin:7px auto 9px;max-width:700px;font-size:14px;line-height:1.9;color:#465d55}
+.bandage-day-content small{font-size:11px;font-weight:700;color:#9a722d}
+.bandage-day-close{position:absolute;z-index:4;top:7px;left:9px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(23,92,75,.09);color:#175c4b;font-size:21px;line-height:1}
+.bandage-fireworks{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#c99a43}
+.bandage-fireworks span{position:absolute;font-size:19px;opacity:0;animation:bandageSpark 2.8s ease-in-out infinite}
+.bandage-fireworks span:nth-child(1){top:13%;left:12%;animation-delay:0s}
+.bandage-fireworks span:nth-child(2){top:55%;left:22%;animation-delay:.7s;color:#4b9c7c}
+.bandage-fireworks span:nth-child(3){top:12%;right:13%;animation-delay:1.2s}
+.bandage-fireworks span:nth-child(4){top:62%;right:23%;animation-delay:1.8s;color:#4b9c7c}
+.bandage-fireworks span:nth-child(5){top:35%;right:7%;animation-delay:2.2s}
+@keyframes bandageSpark{0%,100%{opacity:0;transform:scale(.35) rotate(0)}35%{opacity:.8;transform:scale(1.15) rotate(45deg)}65%{opacity:.25;transform:scale(.8) rotate(90deg)}}
+@media(prefers-reduced-motion:reduce){.bandage-fireworks span{animation:none;opacity:.35}}
+@media(max-width:600px){.bandage-day-banner{margin-top:8px;padding:16px 14px}.bandage-day-content p{font-size:12px;line-height:1.8}.bandage-day-kicker{font-size:10px}}
