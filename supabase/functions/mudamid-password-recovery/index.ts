@@ -16,6 +16,18 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
 
   let requestId: string | null = null;
+  let processingToken: string | null = null;
+  let admin: ReturnType<typeof createClient> | null = null;
+
+  async function releaseClaim() {
+    if (!admin || !requestId || !processingToken) return;
+    const { error } = await admin.rpc("mudamid_release_password_recovery_code", {
+      p_request_id: requestId,
+      p_processing_token: processingToken,
+    });
+    if (error) console.error("Password recovery claim release failed:", error.message);
+  }
+
   try {
     const body = await req.json();
     const identifier = typeof body.identifier === "string" ? body.identifier.trim() : "";
@@ -32,16 +44,21 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_SECRET_KEY");
     if (!supabaseUrl || !serviceKey) return json(503, { error: "recovery_service_unavailable" });
 
-    const admin = createClient(supabaseUrl, serviceKey, {
+    admin = createClient(supabaseUrl, serviceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
 
+    processingToken = crypto.randomUUID();
     const { data: claimRows, error: claimError } = await admin.rpc(
-      "mudamid_claim_password_recovery_code",
-      { p_identifier: identifier, p_code: code },
+      "mudamid_validate_password_recovery_code",
+      {
+        p_identifier: identifier,
+        p_code: code,
+        p_processing_token: processingToken,
+      },
     );
     if (claimError) {
-      console.error("Password recovery claim failed:", claimError.message);
+      console.error("Password recovery validation failed:", claimError.message);
       return json(503, { error: "recovery_service_unavailable" });
     }
 
@@ -56,42 +73,31 @@ Deno.serve(async (req: Request) => {
       { password },
     );
     if (updateError) {
-      await admin.rpc("mudamid_release_password_recovery_claim", {
-        p_request_id: requestId,
-      });
+      await releaseClaim();
       console.error("Password update failed:", updateError.message);
       return json(503, { error: "password_update_failed_retry" });
     }
 
-    const { error: completeError } = await admin.rpc("mudamid_complete_password_recovery", {
+    let completion = await admin.rpc("mudamid_complete_password_recovery", {
       p_request_id: requestId,
+      p_processing_token: processingToken,
     });
-    if (completeError) {
-      console.error("Password updated but completion audit failed:", completeError.message);
-      return json(503, { error: "password_updated_audit_pending" });
+    if (completion.error || completion.data !== true) {
+      completion = await admin.rpc("mudamid_complete_password_recovery", {
+        p_request_id: requestId,
+        p_processing_token: processingToken,
+      });
+    }
+    if (completion.error || completion.data !== true) {
+      console.error("Password changed but recovery audit completion needs attention:",
+        completion.error?.message ?? "completion returned false");
+      return json(200, { success: true, audit_pending: true });
     }
 
     return json(200, { success: true });
   } catch (error) {
     console.error("Password recovery request error:", error);
-    if (requestId) {
-      // Best-effort release if the Auth update failed before completion.
-      const supabaseUrl = Deno.env.get("SUPABASE_URL");
-      const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
-        Deno.env.get("SUPABASE_SECRET_KEY");
-      if (supabaseUrl && serviceKey) {
-        const admin = createClient(supabaseUrl, serviceKey, {
-          auth: { autoRefreshToken: false, persistSession: false },
-        });
-        try {
-          await admin.rpc("mudamid_release_password_recovery_claim", {
-            p_request_id: requestId,
-          });
-        } catch {
-          // The claim will remain unusable until an administrator issues a fresh code.
-        }
-      }
-    }
+    await releaseClaim();
     return json(400, { error: "invalid_request" });
   }
 });
