@@ -225,7 +225,82 @@
     if(error)throw error;
     return path;
   }
+  async function superAdminRecordSection(kind){
+    const config={
+      'daily-work':{table:'daily_tasks',date:'task_date',select:'id,employee_id,task_date,task_title,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,notes,attachment_paths'},
+      coverage:{table:'coverage_records',date:'coverage_date',select:'id,employee_id,center_id,coverage_date,start_time,end_time,patients_count,notes,attachment_paths'},
+      'external-tasks':{table:'external_tasks',date:'task_date',select:'id,employee_id,center_id,task_title,task_date,destination,task_description,notes,attachment_path'}
+    }[kind];
+    if(!config)return;
+    panel(titles[kind],'<p class="section-intro">عرض شامل للسجلات المسجلة في جميع المراكز. هذا العرض للقراءة والمتابعة من حساب المسؤول العام.</p><div id="superAdminRecords">'+notice('جارٍ تحميل السجلات...')+'</div>');
+    try{
+      const {data,error}=await db.from(config.table).select(config.select).order(config.date,{ascending:false}).limit(150);
+      if(error)throw error;
+      const rowsData=data||[],employeeIds=[...new Set(rowsData.map(r=>r.employee_id).filter(Boolean))];
+      const [people,centers]=await Promise.all([
+        employeeIds.length?db.from('employees').select('id,full_name,center_id').in('id',employeeIds):Promise.resolve({data:[],error:null}),
+        db.from('health_centers').select('id,center_name')
+      ]);
+      if(people.error)throw people.error;if(centers.error)throw centers.error;
+      const peopleMap=Object.fromEntries((people.data||[]).map(p=>[p.id,p]));
+      const centerMap=Object.fromEntries((centers.data||[]).map(c=>[c.id,c.center_name]));
+      $('superAdminRecords').innerHTML=rowsData.length?rowsData.map((r,i)=>{
+        const person=peopleMap[r.employee_id],centerId=r.center_id||person?.center_id;
+        const center=centerMap[centerId]||'مركز غير محدد',employeeName=person?.full_name||'موظف غير معروف';
+        let details='';
+        if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'');
+        else if(kind==='coverage')details='<p>'+esc(String(r.start_time||'').slice(0,5))+' – '+esc(String(r.end_time||'').slice(0,5))+' · المرضى: '+esc(r.patients_count??'غير محدد')+'</p>';
+        else details='<p>'+esc(r.destination||'الوجهة غير محددة')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'');
+        if(r.notes)details+='<p class="small-note">'+esc(r.notes)+'</p>';
+        return '<article class="record"><b>'+(kind==='daily-work'?'سجل عمل يومي':kind==='coverage'?'تغطية غرفة المعاينة':esc(r.task_title||'مهمة خارجية'))+'</b><small>'+esc(r[config.date])+' · '+esc(center)+' · '+esc(employeeName)+'</small>'+details+'<div id="super-admin-attach-'+i+'" class="inline-actions"></div></article>';
+      }).join(''):notice('لا توجد سجلات مسجلة في هذا القسم حتى الآن.');
+      for(let i=0;i<rowsData.length;i++){
+        const r=rowsData[i],paths=kind==='external-tasks'?(r.attachment_path?[r.attachment_path]:[]):(Array.isArray(r.attachment_paths)?r.attachment_paths:[]);
+        const target=$('super-admin-attach-'+i);if(!target||!paths.length)continue;
+        for(const path of paths){
+          const signed=await db.storage.from('mudamid-files').createSignedUrl(path,300);
+          if(signed.data?.signedUrl)target.innerHTML+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح المرفق</a>';
+        }
+      }
+    }catch(err){$('superAdminRecords').innerHTML=notice('تعذر تحميل سجلات المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
+  }
+  async function superAdminSterilization(){
+    panel(titles.sterilization,'<p class="section-intro">عرض دورات التعقيم المسجلة في جميع المراكز. كل دورة تظهر كسجل مستقل مع أدواتها وصورة الأوتوكليف المرتبطة بها.</p><div id="superSterRows">'+notice('جارٍ تحميل دورات التعقيم...')+'</div>');
+    try{
+      const {data,error}=await db.from('sterilization_log').select('batch_id,employee_id,item_name,quantity,sterilization_date,sterilization_method,result,notes,photo_path').order('sterilization_date',{ascending:false}).limit(500);
+      if(error)throw error;
+      const rowsData=data||[],ids=[...new Set(rowsData.map(r=>r.employee_id))];
+      const [people,centers]=await Promise.all([
+        ids.length?db.from('employees').select('id,full_name,center_id').in('id',ids):Promise.resolve({data:[],error:null}),
+        db.from('health_centers').select('id,center_name')
+      ]);
+      if(people.error)throw people.error;if(centers.error)throw centers.error;
+      const peopleMap=Object.fromEntries((people.data||[]).map(p=>[p.id,p]));
+      const centerMap=Object.fromEntries((centers.data||[]).map(c=>[c.id,c.center_name]));
+      const batches=new Map();
+      for(const r of rowsData){
+        if(!batches.has(r.batch_id))batches.set(r.batch_id,{employee_id:r.employee_id,date:r.sterilization_date,result:r.result,notes:r.notes,photo:r.photo_path,items:[]});
+        batches.get(r.batch_id).items.push(r);
+      }
+      const entries=[...batches.entries()];
+      const evidenceResult=entries.length?await db.from('sterilization_cycle_evidence').select('batch_id,photo_path,captured_at').in('batch_id',entries.map(x=>x[0])):{data:[]};
+      const evidence=new Map((evidenceResult.data||[]).map(x=>[x.batch_id,x]));
+      $('superSterRows').innerHTML=entries.length?entries.map(([id,b],i)=>{
+        const p=peopleMap[b.employee_id],ev=evidence.get(id),photo=ev?.photo_path||b.photo,total=b.items.reduce((s,x)=>s+Number(x.quantity||0),0);
+        const date=new Date(b.date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
+        const captured=ev?.captured_at?'<small>وقت التقاط الصورة: '+esc(new Date(ev.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'';
+        return '<details class="ster-history"><summary><span class="ster-history-date">'+esc(date)+'</span><span class="ster-history-meta">'+esc(centerMap[p?.center_id]||'مركز غير محدد')+' · '+total+' قطعة</span><span class="ster-history-arrow">⌄</span></summary><div class="ster-history-body"><small>الموظف: '+esc(p?.full_name||'غير معروف')+'</small><div class="ster-history-tags">'+[...new Set(b.items.map(x=>x.sterilization_method))].map(m=>'<span class="status">'+esc(m)+'</span>').join('')+(b.result?'<span class="status">'+esc(b.result)+'</span>':'')+'</div><ul class="ster-history-items">'+b.items.map(x=>'<li><span>'+esc(x.item_name)+'</span><b>'+Number(x.quantity)+' قطعة</b><small>'+esc(x.sterilization_method)+'</small></li>').join('')+'</ul>'+(b.notes?'<p class="ster-history-notes">'+esc(b.notes)+'</p>':'')+captured+'<div id="super-ster-photo-'+i+'" data-photo="'+esc(photo||'')+'" class="ster-photo-link"></div></div></details>';
+      }).join(''):notice('لا توجد دورات تعقيم مسجلة حتى الآن.');
+      for(let i=0;i<entries.length;i++){
+        const target=$('super-ster-photo-'+i),path=target?.dataset.photo;if(!target||!path)continue;
+        const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
+        if(signed.data?.signedUrl)target.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="دليل دورة الأوتوكليف"><span>عرض صورة الدورة</span></a>';
+      }
+    }catch(err){$('superSterRows').innerHTML=notice('تعذر تحميل دورات التعقيم: '+(err.message||'تحقق من الصلاحيات.'));}
+  }
   async function dailyWork(){
+    if(employee.role==='super_admin')return superAdminRecordSection('daily-work');
+
     panel(titles['daily-work'],'<form id="dailyForm" class="data-form">'+dateField('تاريخ العمل','dDate')+'<div class="two-fields">'+formField('عدد الغرف التي تم تجهيزها','dRooms','number','min="0" step="1" value="0" required')+formField('كمية القطن','dCotton','number','min="0" step="1" value="0" required')+formField('كمية الشاش','dGauze','number','min="0" step="1" value="0" required')+'</div>'+textArea('أعمال إضافية (اختياري)','dAdditional')+'<label for="dAttachments">صور أو ملف PDF (اختياري، حتى 5 مرفقات)</label><input id="dAttachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><p class="small-note">الحد الأقصى لكل مرفق 5 ميجابايت.</p><button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
     $('dailyForm').onsubmit=async e=>{
       e.preventDefault();
@@ -269,6 +344,8 @@
     }catch(err){$('dailyRows').innerHTML=notice('تعذر تحميل السجلات: '+(err.message||'تحقق من الصلاحيات.'));}
   }
   async function coverage(){
+    if(employee.role==='super_admin')return superAdminRecordSection('coverage');
+
     panel(titles.coverage,'<form id="coverageForm" class="data-form">'+dateField('تاريخ التغطية','cDate')+
       '<div class="two-fields">'+formField('من الساعة','cStart','time','required')+formField('إلى الساعة','cEnd','time','required')+'</div>'+
       formField('عدد المرضى (اختياري)','cPatients','number','min="0" step="1"')+textArea('ملاحظات (اختياري)','cNotes')+
@@ -318,6 +395,8 @@
     }catch(err){$('coverageRows').innerHTML=notice('تعذر تحميل سجلات التغطية: '+(err.message||'تحقق من الصلاحيات.'));}
   }
   async function sterilization(){
+    if(employee.role==='super_admin')return superAdminSterilization();
+
     panel(titles.sterilization,
       '<p class="section-intro">كل سجل يمثل دفعة تعقيم مستقلة. اختر الأدوات التي عولجت في هذه الدفعة وحدد الطريقة والكمية لكل أداة.</p>'+
       '<form id="sterForm" class="data-form"><div id="sterItems">'+notice('جارٍ تحميل قائمة الأدوات...')+'</div>'+
@@ -533,6 +612,8 @@
     }catch(e){$('reportRows').innerHTML=notice('تعذر تحميل البلاغات: '+e.message);}
   }
   async function externalTasks(){
+    if(employee.role==='super_admin')return superAdminRecordSection('external-tasks');
+
     panel(titles['external-tasks'],'<form id="externalForm" class="data-form">'+dateField('تاريخ التكليف','eDate')+formField('عنوان المهمة','eTitle','text','maxlength="180" required')+formField('جهة أو مكان المهمة','eDest')+textArea('وصف المهمة','eDesc')+textArea('ملاحظات التنفيذ','eNotes')+'<label for="eFile">مرفق اختياري (صورة)</label><input id="eFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="primary" type="submit">حفظ المهمة</button><p id="externalMsg" class="hint"></p></form><h3>المهام السابقة</h3><div id="externalRows"></div>');
     $('externalForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');try{const path=await uploadOptional($('eFile').files[0],'external-tasks');await insert('external_tasks',{employee_id:employee.id,center_id:employee.center_id,task_title:$('eTitle').value.trim(),task_description:$('eDesc').value.trim()||null,task_date:$('eDate').value,destination:$('eDest').value.trim()||null,notes:$('eNotes').value.trim()||null,attachment_path:path});message('externalMsg','تم حفظ المهمة.');externalTasks();}catch(err){message('externalMsg',err.message||'تعذر الحفظ.',true);}finally{busy(e.currentTarget,false);}};
     $('externalRows').innerHTML=await renderRows('external_tasks','task_title,task_date,destination,task_description',[['employee_id',employee.id]],[['task_date','التاريخ',r=>r.task_date],['task_title','المهمة',r=>r.task_title],['destination','المكان',r=>r.destination||'—']]);
