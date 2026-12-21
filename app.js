@@ -4,8 +4,8 @@
   const KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
   const db = window.supabase.createClient(URL, KEY);
   const $ = (id) => document.getElementById(id);
-  const sections = ['daily-work','coverage','sterilization','reports','external-tasks','initiatives','achievements','cv','profile','account','management'];
-  const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'تغطية غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','cv':'السيرة الذاتية','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
+  const sections = ['profile','daily-work','coverage','sterilization','reports','external-tasks','initiatives','achievements','account','management'];
+  const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'تغطية غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
   const motivation = ['عملك الإنساني رسالة، وأثرك الطيب يبقى.','كل مريض يجد منك اهتماماً يستحق رعايتك.','إخلاصك في التفاصيل يصنع فرقاً كبيراً.','أنت جزء مهم من نجاح المنظومة الصحية.','ابتسامتك واهتمامك قد يخففان عن مريض الكثير.','العطاء في العمل الصحي مسؤولية وشرف.','كل يوم فرصة جديدة لتقديم الأفضل.','جهدك اليوم يصنع فرقاً في حياة الآخرين.','كن فخوراً برسالتك وبما تقدمه لمجتمعك.','العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.','وراء كل خدمة صحية ناجحة فريق مخلص مثلك.','رحمتك بالمريض قيمة لا تقاس بالأرقام.','الالتزام والإتقان طريقك للتميز.','أعمالك الصغيرة قد تصنع أثراً كبيراً.','استمر في التعلم، فخبرتك تنمو كل يوم.','المضمد المتميز يجمع بين المهارة والإنسانية.','أمانة العمل الصحي تبدأ منك.','تعاونك مع زملائك يقوي الفريق بأكمله.','كل جهد صادق يستحق التقدير.','شكراً لكونك جزءاً من خدمة صحة المجتمع.','خدمة المريض بإتقان تبدأ من حرصك اليومي.','كل غرفة تجهزها بعناية تهيئ بيئة أفضل للرعاية.','دقتك في العمل تحمي المريض وتدعم زملاءك.','أنت تصنع فرقاً حين تؤدي واجبك بإخلاص.','العمل بروح الفريق يجعل التحديات أسهل.','تعاملُك الراقي يترك أثراً لا يُنسى.','اجعل السلامة والجودة رفيقتيك في كل مهمة.','كل يوم تتعلم فيه شيئاً جديداً هو يوم نجاح.','جهدك خلف الكواليس جزء أساسي من نجاح الرعاية.','كن قدوة في الالتزام والنظام وحسن التعامل.','اهتمامك بنظافة وتجهيز المكان يعكس مهنيتك.','المسؤولية أمانة، وإتقانك لها مصدر فخر.','لا تستهن بعمل صغير؛ فقد يكون سبباً في راحة مريض.','التعاون الصادق يرفع جودة الخدمة للجميع.','خبرتك تكبر بالممارسة والتعلم والانضباط.','ابتسامتك واحترامك يصنعان بيئة عمل أفضل.','كل مهمة تنجزها بعناية تقرّب الفريق من التميز.','حافظ على شغفك، فالمهنة الإنسانية تستحق.','أمانة التفاصيل عنوان الموظف المحترف.','وجودك الفاعل يدعم زملاءك ويخدم مجتمعك.','ابدأ يومك بعزيمة، وأنهه برضا عن عطائك.','التميز ليس صدفة؛ إنه نتيجة عناية مستمرة.','سلامة الأدوات والمكان مسؤولية يشاركك فيها الجميع.','كن حريصاً على التطور، فكل خبرة تضيف قيمة.','العمل المنظم يوفر الوقت ويرفع جودة الخدمة.','احترامك للمريض يبدأ بالإنصات والاهتمام.','ما تقدمه بإخلاص اليوم يظل أثراً طيباً غداً.','اجعل الجودة عادة في كل عمل تؤديه.','روح المبادرة تجعل مكان العمل أفضل.','أنت عنصر مهم في رحلة المريض نحو الرعاية.','التزامك بالمواعيد يعكس احترامك للمهنة والفريق.','التفاني في العمل الصحي قيمة تستحق الاعتزاز.','كل سجل توثقه بدقة يساعد على تحسين العمل.','التعلم المستمر يمنحك ثقة ومهارة أكبر.','قوة الفريق تبدأ من تعاون كل فرد فيه.','العناية بالمكان والأدوات جزء من رعاية المريض.','كن هادئاً ومنظماً؛ فذلك يعينك على أداء أفضل.','تقديرك لزملائك يعزز بيئة عمل إيجابية.','إنجازك اليومي مهما بدا بسيطاً له قيمة.','واصل العطاء، فالمجتمع يحتاج إلى مهنيين مخلصين.'];
   let employee = null, recoveryMode = location.hash.includes('type=recovery'), signingUp = false;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -353,18 +353,33 @@
     async function load(){const from=$('aFrom').value,to=$('aTo').value;if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة غير صحيحة.');return;}try{const d=await db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity,room_preparation_count,additional_work').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date');if(d.error)throw d.error;const c=await db.from('coverage_records').select('coverage_date,start_time,end_time,patients_count').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date');if(c.error)throw c.error;const totalCotton=(d.data||[]).reduce((a,x)=>a+x.cotton_quantity,0),totalGauze=(d.data||[]).reduce((a,x)=>a+x.gauze_quantity,0),totalRooms=(d.data||[]).reduce((a,x)=>a+Number(x.room_preparation_count||0),0);$('achievementRows').innerHTML='<div class="stats-grid"><div class="stat"><b>'+d.data.length+'</b><small>سجلات أعمال</small></div><div class="stat"><b>'+totalRooms+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div><div class="stat"><b>'+c.data.length+'</b><small>فترات تغطية</small></div></div><h3>الأعمال اليومية</h3>'+(d.data.length?'<ul>'+d.data.map(x=>'<li>'+esc(x.task_date)+' — '+esc(x.task_title)+' (غرف مجهزة '+Number(x.room_preparation_count||0)+'، قطن '+x.cotton_quantity+'، شاش '+x.gauze_quantity+')'+(x.additional_work?' — أعمال إضافية: '+esc(x.additional_work):'')+'</li>').join('')+'</ul>':notice('لا توجد أعمال خلال الفترة.'))+'<h3>تغطية غرفة المعاينة</h3>'+(c.data.length?'<ul>'+c.data.map(x=>'<li>'+esc(x.coverage_date)+' — '+esc(x.start_time)+' إلى '+esc(x.end_time)+' · المرضى: '+esc(x.patients_count??'غير محدد')+'</li>').join('')+'</ul>':notice('لا توجد فترات تغطية خلال الفترة.'));}catch(e){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);}}
     $('loadAchievements').onclick=load;$('printAchievements').onclick=()=>window.print();
   }
-  async function cv(){
-    panel(titles.cv,'<div id="cvContent">'+notice('جارٍ تحميل السيرة الوظيفية...')+'</div><button id="printCv" class="primary" type="button">طباعة / حفظ PDF</button>');
-    try{const {data,error}=await db.rpc('mudamid_get_employee_cv',{p_employee_id:employee.id});if(error)throw error;const cv=data||{};const history=cv.center_history||cv.history||cv.employee_center_history||[];$('cvContent').innerHTML='<div class="cv-sheet"><h2>'+esc(employee.full_name)+'</h2><p>'+esc(employee.job_title||'مضمد')+'</p><p>الرقم الوظيفي: '+esc(employee.employee_number||'—')+'</p><p>البريد: '+esc(employee.email||'—')+'</p><h3>السيرة الوظيفية والتنقلات</h3>'+(history.length?'<ul>'+history.map(h=>'<li>'+esc(h.center_name||h.center?.center_name||'مركز صحي')+' — من '+esc(h.start_date||'—')+' إلى '+esc(h.end_date||'حتى الآن')+'</li>').join('')+'</ul>':notice('لا توجد انتقالات مسجلة بعد.'))+'</div>';}catch(e){$('cvContent').innerHTML=notice('تعذر تحميل السيرة الوظيفية: '+e.message);}
-    $('printCv').onclick=()=>window.print();
-  }
   async function profile(){
-    panel(titles.profile,'<div id="profileContent">'+notice('جارٍ تحميل الملف...')+'</div>');
-    try{const {data,error}=await db.from('employees').select('full_name,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible').eq('id',employee.id).single();if(error)throw error;
-      const h=await db.from('employee_center_history').select('start_date,end_date,notes,health_centers(center_name)').eq('employee_id',employee.id).order('start_date',{ascending:false});
-      $('profileContent').innerHTML='<div class="data-form"><p><b>'+esc(data.full_name)+'</b></p><p>الرقم الوظيفي: '+esc(data.employee_number||'—')+'</p><p>البريد الإلكتروني: '+esc(data.email)+'</p><p>المسمى الوظيفي: '+esc(data.job_title||'—')+'</p><p>تاريخ التعيين: '+esc(data.hire_date||'—')+'</p><form id="profileForm">'+formField('رقم الهاتف (اختياري)','pPhone','tel','value="'+esc(data.phone||'')+'"')+'<p>النبذة المهنية: '+esc(data.professional_bio||'لم تُضف نبذة مهنية بعد.')+'</p><label for="pVisible" class="check-line"><input id="pVisible" type="checkbox" '+(data.is_profile_visible?'checked':'')+'> السماح بعرض بياناتي الوظيفية للموظفين المصرح لهم</label><button class="primary" type="submit">حفظ إعدادات الخصوصية</button><p id="profileMsg" class="hint"></p></form><h3>سجل المراكز الصحية</h3>'+(h.data?.length?'<ul>'+h.data.map(x=>'<li>'+esc(x.health_centers?.center_name||'مركز')+' — '+esc(x.start_date)+' إلى '+esc(x.end_date||'حتى الآن')+'</li>').join('')+'</ul>':notice('لا توجد انتقالات مسجلة.'))+'</div>';
-      $('profileForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');try{const {error}=await db.rpc('mudamid_update_my_profile',{p_phone:$('pPhone').value.trim()||null,p_is_profile_visible:$('pVisible').checked});if(error)throw error;message('profileMsg','تم تحديث إعدادات الملف والخصوصية.');}catch(err){message('profileMsg',err.message||'تعذر التحديث.',true);}finally{busy(e.currentTarget,false);}};
-    }catch(e){$('profileContent').innerHTML=notice('تعذر تحميل الملف: '+e.message);}
+    panel(titles.profile,'<div id="profileContent">'+notice('جارٍ تحميل الملف...')+'</div><button id="printProfile" class="primary" type="button">طباعة / حفظ PDF</button>');
+    try{
+      const {data,error}=await db.from('employees').select('full_name,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible').eq('id',employee.id).single();
+      if(error)throw error;
+      const {data:cvData,error:cvError}=await db.rpc('mudamid_get_employee_cv',{p_employee_id:employee.id});
+      if(cvError)throw cvError;
+      const history=Array.isArray(cvData?.center_history)?cvData.center_history:[];
+      $('profileContent').innerHTML='<div class="cv-sheet"><h2>'+esc(data.full_name)+'</h2><p>'+esc(data.job_title||'مضمد')+'</p>'+
+        '<p>الرقم الوظيفي: '+esc(data.employee_number||'—')+'</p><p>البريد الإلكتروني: '+esc(data.email||'—')+'</p>'+
+        '<p>رقم الهاتف: '+esc(data.phone||'غير مسجل')+'</p><p>تاريخ التعيين: '+esc(data.hire_date||'—')+'</p>'+
+        '<h3>النبذة المهنية</h3><p>'+esc(data.professional_bio||'لم تُضف نبذة مهنية بعد.')+'</p>'+
+        '<form id="profileForm" class="data-form"><h3>إعدادات الملف والخصوصية</h3>'+
+        formField('رقم الهاتف (اختياري)','pPhone','tel','value="'+esc(data.phone||'')+'" maxlength="40"')+
+        '<label for="pVisible" class="check-line"><input id="pVisible" type="checkbox" '+(data.is_profile_visible?'checked':'')+'> السماح بعرض بياناتي الوظيفية للموظفين المصرح لهم</label>'+
+        '<button class="primary" type="submit">حفظ إعدادات الخصوصية</button><p id="profileMsg" class="hint"></p></form>'+
+        '<h3>السيرة الوظيفية والتنقلات بين المراكز</h3>'+
+        (history.length?'<ul>'+history.map(h=>'<li><b>'+esc(h.center_name||'مركز صحي')+'</b>'+(h.wilayat?' — '+esc(h.wilayat):'')+
+        ' — من '+esc(h.start_date||'—')+' إلى '+esc(h.end_date||'حتى الآن')+'</li>').join('')+'</ul>':notice('لا توجد انتقالات مسجلة بعد.'))+'</div>';
+      $('profileForm').onsubmit=async e=>{
+        e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');
+        try{const {error:saveError}=await db.rpc('mudamid_update_my_profile',{p_phone:$('pPhone').value.trim()||null,p_is_profile_visible:$('pVisible').checked});
+          if(saveError)throw saveError;message('profileMsg','تم تحديث إعدادات الملف والخصوصية.');
+        }catch(err){message('profileMsg',err.message||'تعذر التحديث.',true);}finally{busy(e.currentTarget,false);}
+      };
+      $('printProfile').onclick=()=>window.print();
+    }catch(err){$('profileContent').innerHTML=notice('تعذر تحميل الملف الوظيفي: '+(err.message||'حاول مرة أخرى.'));}
   }
   async function account(){
     panel(titles.account,'<form id="accountForm" class="data-form">'+formField('كلمة المرور الحالية','oldPass','password','autocomplete="current-password" required')+formField('كلمة المرور الجديدة','newPass','password','minlength="8" autocomplete="new-password" required')+formField('تأكيد كلمة المرور الجديدة','newPass2','password','minlength="8" autocomplete="new-password" required')+'<button class="primary" type="submit">تحديث كلمة المرور</button><p id="accountMsg" class="hint"></p></form>');
@@ -373,7 +388,7 @@
   async function management(){
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
-    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات الموظفين</button>'+(isSuper?'<button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button>':'')+'<button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات الموظفين</button>'+(isSuper?'<button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
     adminTab('requests');
     async function adminTab(tab){
@@ -453,7 +468,7 @@
             try{const {error}=await db.rpc('mudamid_revoke_center_admin_activation_code',{p_code_id:b.dataset.revokeCode});if(error)throw error;adminTab('activation-codes');}
             catch(err){alert(err.message||'تعذر إلغاء الرمز.');}
           });
-        }else if(tab==='employees'){
+        }else if(tab==='employees'&&!isSuper){
           let q=db.from('employees').select('id,full_name,employee_number,email,role,is_active,center_id').order('full_name');if(!isSuper)q=q.eq('center_id',employee.center_id);
           const {data,error}=await q;if(error)throw error;
           target.innerHTML=(data||[]).length?'<div class="table-wrap"><table><thead><tr><th>الموظف</th><th>الرقم الوظيفي</th><th>الدور</th><th>الحالة</th>'+(isSuper?'<th>تعديل الصلاحية</th>':'')+'</tr></thead><tbody>'+(data||[]).map(r=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+ (r.is_active?'نشط':'غير نشط')+'</td>'+(isSuper?'<td>'+(['super_admin','admin'].includes(r.role)?'محمي':('<select data-role-select="'+r.id+'"><option value="employee" '+(r.role==='employee'?'selected':'')+'>موظف</option><option value="center_admin" '+(r.role==='center_admin'?'selected':'')+'>مسؤول التمريض</option></select><button class="outline small-btn" data-save-role="'+r.id+'">حفظ</button>'))+'</td>':'')+'</tr>').join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بالمركز بعد.');
@@ -485,90 +500,82 @@
             '<div class="audit-diff"><div><b>قبل التغيير</b>'+details(log.before_data)+'</div><div><b>بعد التغيير</b>'+details(log.after_data)+'</div></div></article>'
           ).join(''):notice('لا توجد تغييرات إدارية مسجلة حتى الآن.');
 
+        }else if(tab.startsWith('center:')&&isSuper){
+          const centerId=tab.slice('center:'.length);
+          const [{data:center,error:centerError},{data:staff,error:staffError}]=await Promise.all([
+            db.from('health_centers').select('id,center_name,wilayat,governorate,status').eq('id',centerId).maybeSingle(),
+            db.from('employees').select('id,full_name,employee_number,email,phone,job_title,role,is_active,center_id').eq('center_id',centerId).order('full_name')
+          ]);
+          if(centerError)throw centerError;if(staffError)throw staffError;if(!center)throw new Error('المركز غير موجود أو لم يعد متاحاً.');
+          const destinations=await db.from('health_centers').select('id,center_name').eq('status','active').neq('id',centerId).order('center_name');
+          if(destinations.error)throw destinations.error;
+          target.innerHTML='<button class="outline" type="button" id="backToCenters">العودة إلى قائمة المراكز</button>'+
+            '<h3>'+esc(center.center_name)+'</h3><p>الحالة: <b>'+(center.status==='active'?'نشط':'موقوف مؤقتاً')+'</b> · الولاية: '+esc(center.wilayat||'—')+' · المحافظة: '+esc(center.governorate||'—')+'</p>'+
+            '<h3>موظفو المركز ومسؤولو التمريض</h3>'+
+            ((staff||[]).length?'<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th><th>المسمى</th><th>الدور</th><th>الحالة</th><th>الصلاحيات</th></tr></thead><tbody>'+
+              staff.map(r=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(r.email||'—')+'</td><td>'+esc(r.job_title||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+(r.is_active?'نشط':'غير نشط')+'</td><td>'+
+                (['super_admin','admin'].includes(r.role)||!r.is_active||r.id===employee.id?'محمي':('<select data-center-role="'+r.id+'"><option value="employee" '+(r.role==='employee'?'selected':'')+'>موظف</option><option value="center_admin" '+(r.role==='center_admin'?'selected':'')+'>مسؤول التمريض</option></select><button class="outline small-btn" data-center-save-role="'+r.id+'">حفظ</button>'))+
+              '</td></tr>').join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بهذا المركز حالياً.'))+
+            '<form id="centerTransferForm" class="data-form"><h3>نقل موظف إلى مركز آخر</h3><label for="centerTransferEmployee">الموظف</label><select id="centerTransferEmployee" required><option value="">اختر الموظف</option>'+
+            (staff||[]).filter(r=>r.is_active&&r.role==='employee').map(r=>'<option value="'+r.id+'">'+esc(r.full_name)+' — '+esc(r.employee_number||'')+'</option>').join('')+
+            '</select><label for="centerTransferTarget">المركز الجديد</label><select id="centerTransferTarget" required><option value="">اختر المركز</option>'+
+            (destinations.data||[]).map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('')+'</select>'+
+            formField('تاريخ بداية العمل في المركز الجديد','centerTransferDate','date','value="'+today()+'" required')+textArea('ملاحظات (اختياري)','centerTransferNotes')+
+            '<button class="primary" type="submit" '+(!(staff||[]).some(r=>r.is_active&&r.role==='employee')||!(destinations.data||[]).length?'disabled':'')+'>تنفيذ النقل وتحديث السجل الوظيفي</button><p id="centerTransferMsg" class="hint"></p></form>'+
+            '<form id="centerDetailEdit" class="data-form"><h3>بيانات المركز</h3>'+
+            formField('اسم المركز','detailCenterName','text','required maxlength="160" value="'+esc(center.center_name)+'"')+
+            formField('الولاية','detailCenterWilayat','text','value="'+esc(center.wilayat||'')+'"')+
+            formField('المحافظة','detailCenterGovernorate','text','value="'+esc(center.governorate||'')+'"')+
+            '<label for="detailCenterStatus">حالة المركز</label><select id="detailCenterStatus"><option value="active" '+(center.status==='active'?'selected':'')+'>نشط</option><option value="suspended" '+(center.status==='suspended'?'selected':'')+'>موقوف مؤقتاً</option></select>'+
+            '<button class="primary" type="submit">حفظ بيانات المركز</button><p id="detailCenterMsg" class="hint"></p></form><button class="outline" type="button" id="deleteCenterDetail">حذف المركز</button>';
+          $('backToCenters').onclick=()=>adminTab('centers');
+          document.querySelectorAll('[data-center-save-role]').forEach(button=>button.onclick=async()=>{
+            const id=button.dataset.centerSaveRole,select=document.querySelector('[data-center-role="'+id+'"]'),row=(staff||[]).find(r=>r.id===id);
+            if(!row||!select||['super_admin','admin'].includes(row.role)||!row.is_active||row.id===employee.id)return;
+            button.disabled=true;try{const {error}=await db.rpc('mudamid_set_employee_role',{p_employee_id:id,p_role:select.value});if(error)throw error;adminTab('center:'+centerId);}
+            catch(err){alert(err.message||'تعذر تحديث الصلاحية.');button.disabled=false;}
+          });
+          $('centerTransferForm').onsubmit=async e=>{
+            e.preventDefault();busy(e.currentTarget,true,'جارٍ تنفيذ النقل...');
+            try{const {error}=await db.rpc('mudamid_transfer_employee_center',{p_employee_id:$('centerTransferEmployee').value,p_new_center_id:$('centerTransferTarget').value,p_start_date:$('centerTransferDate').value,p_notes:$('centerTransferNotes').value.trim()||null});
+              if(error)throw error;message('centerTransferMsg','تم نقل الموظف وتحديث سجل انتقالاته.');adminTab('center:'+centerId);
+            }catch(err){message('centerTransferMsg',err.message||'تعذر تنفيذ النقل.',true);}finally{busy(e.currentTarget,false);}
+          };
+          $('centerDetailEdit').onsubmit=async e=>{
+            e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');
+            try{const {error}=await db.from('health_centers').update({center_name:$('detailCenterName').value.trim(),wilayat:$('detailCenterWilayat').value.trim()||null,governorate:$('detailCenterGovernorate').value.trim()||null,status:$('detailCenterStatus').value}).eq('id',centerId);
+              if(error)throw error;adminTab('center:'+centerId);
+            }catch(err){message('detailCenterMsg',err.message||'تعذر تحديث المركز.',true);}finally{busy(e.currentTarget,false);}
+          };
+          $('deleteCenterDetail').onclick=async()=>{
+            if(!confirm('هل تريد حذف هذا المركز نهائياً؟ لن يسمح النظام بحذفه إذا كانت هناك سجلات أو موظفون مرتبطون به.'))return;
+            const button=$('deleteCenterDetail');button.disabled=true;
+            try{const {error}=await db.rpc('mudamid_delete_health_center',{p_center_id:centerId});if(error)throw error;adminTab('centers');}
+            catch(err){alert(err.message||'تعذر حذف المركز. يمكنك إيقافه مؤقتاً بدلاً من حذف بيانات تاريخية.');button.disabled=false;}
+          };
         }else if(tab==='centers'&&isSuper){
           const {data,error}=await db.from('health_centers').select('id,center_name,wilayat,governorate,status').order('center_name');
           if(error)throw error;
-          target.innerHTML=
-            '<form id="centerForm" class="data-form"><h3>إضافة مركز صحي</h3>'+
-            formField('اسم المركز الصحي','centerName','text','required maxlength="160"')+
-            formField('الولاية','centerWilayat')+
-            formField('المحافظة','centerGov')+
-            '<button class="primary" type="submit">إضافة مركز صحي</button><p id="centerMsg" class="hint"></p></form>'+
-            '<h3>إدارة المراكز المسجلة</h3>'+
-            ((data||[]).length?(data||[]).map(c=>
-              '<article class="record" data-center-record="'+c.id+'">'+
-                '<form class="data-form center-edit-form" data-center-edit="'+c.id+'">'+
-                  formField('اسم المركز','center-name-'+c.id,'text','required maxlength="160" value="'+esc(c.center_name)+'"')+
-                  formField('الولاية','center-wilayat-'+c.id,'text','value="'+esc(c.wilayat||'')+'"')+
-                  formField('المحافظة','center-governorate-'+c.id,'text','value="'+esc(c.governorate||'')+'"')+
-                  '<label for="center-status-'+c.id+'">حالة المركز</label><select id="center-status-'+c.id+'" name="status">'+
-                    '<option value="active" '+(c.status==='active'?'selected':'')+'>نشط</option>'+
-                    '<option value="suspended" '+(c.status==='suspended'?'selected':'')+'>موقوف مؤقتاً</option>'+
-                  '</select>'+
-                  '<div class="inline-actions"><button class="primary small-btn" type="submit">حفظ التعديلات</button>'+
-                  '<button class="outline small-btn" type="button" data-center-delete="'+c.id+'">حذف المركز</button></div>'+
-                  '<p class="hint" id="center-msg-'+c.id+'"></p>'+
-                '</form>'+
-              '</article>'
-            ).join(''):notice('لم تتم إضافة مراكز بعد.'));
+          target.innerHTML='<form id="centerForm" class="data-form"><h3>إضافة مركز جديد</h3>'+
+            formField('اسم المركز الصحي','centerName','text','required maxlength="160"')+formField('الولاية','centerWilayat')+formField('المحافظة','centerGov')+
+            '<button class="primary" type="submit">إضافة مركز</button><p id="centerMsg" class="hint"></p></form>'+
+            '<h3>المراكز المسجلة ('+(data||[]).length+')</h3>'+
+            ((data||[]).length?(data||[]).map(c=>'<article class="record center-list-card"><b>'+esc(c.center_name)+'</b><small>'+esc(c.wilayat||'—')+' · '+esc(c.governorate||'—')+' · '+(c.status==='active'?'نشط':'موقوف مؤقتاً')+'</small><button class="outline small-btn" type="button" data-open-center="'+c.id+'">عرض تفاصيل المركز والموظفين</button></article>').join(''):notice('لم تتم إضافة مراكز بعد.'));
           $('centerForm').onsubmit=async e=>{
             e.preventDefault();busy(e.currentTarget,true,'جارٍ الإضافة...');
-            try{
-              const {error}=await db.from('health_centers').insert({
-                center_name:$('centerName').value.trim(),
-                wilayat:$('centerWilayat').value.trim()||null,
-                governorate:$('centerGov').value.trim()||null,
-                status:'active'
-              });
-              if(error)throw error;
-              adminTab('centers');
-            }catch(err){message('centerMsg',err.message||'تعذرت الإضافة.',true);}
-            finally{busy(e.currentTarget,false);}
+            try{const {error}=await db.from('health_centers').insert({center_name:$('centerName').value.trim(),wilayat:$('centerWilayat').value.trim()||null,governorate:$('centerGov').value.trim()||null,status:'active'});
+              if(error)throw error;adminTab('centers');
+            }catch(err){message('centerMsg',err.message||'تعذرت الإضافة.',true);}finally{busy(e.currentTarget,false);}
           };
-          document.querySelectorAll('[data-center-edit]').forEach(form=>{
-            form.onsubmit=async e=>{
-              e.preventDefault();
-              const id=form.dataset.centerEdit;
-              const save=form.querySelector('[type=submit]');
-              save.disabled=true;save.textContent='جارٍ الحفظ...';
-              try{
-                const {error}=await db.from('health_centers').update({
-                  center_name:$('center-name-'+id).value.trim(),
-                  wilayat:$('center-wilayat-'+id).value.trim()||null,
-                  governorate:$('center-governorate-'+id).value.trim()||null,
-                  status:$('center-status-'+id).value
-                }).eq('id',id);
-                if(error)throw error;
-                adminTab('centers');
-              }catch(err){message('center-msg-'+id,err.message||'تعذر تحديث المركز.',true);}
-              finally{save.disabled=false;save.textContent='حفظ التعديلات';}
-            };
-          });
-          document.querySelectorAll('[data-center-delete]').forEach(button=>{
-            button.onclick=async()=>{
-              const id=button.dataset.centerDelete;
-              if(!confirm('هل تريد حذف هذا المركز نهائياً؟ لن يسمح النظام بحذفه إذا كانت هناك سجلات أو موظفون مرتبطون به.'))return;
-              button.disabled=true;button.textContent='جارٍ التحقق...';
-              try{
-                const {error}=await db.rpc('mudamid_delete_health_center',{p_center_id:id});
-                if(error)throw error;
-                adminTab('centers');
-              }catch(err){
-                const text=err.message||'تعذر حذف المركز.';
-                alert(text.includes('Cannot delete a health center')
-                  ?'لا يمكن حذف المركز لوجود موظفين أو سجلات مرتبطة به. يمكنك إيقافه مؤقتاً بدلاً من حذف بيانات تاريخية.'
-                  :text);
-                button.disabled=false;button.textContent='حذف المركز';
-              }
-            };
-          });
+          document.querySelectorAll('[data-open-center]').forEach(button=>button.onclick=()=>adminTab('center:'+button.dataset.openCenter));
         }
+
       }catch(e){target.innerHTML=notice('تعذر تحميل هذا القسم: '+(e.message||'تحقق من صلاحيات الحساب.'));}
     }
   }
   async function openSection(id){
     if(!employee||!sections.includes(id))return;if(id==='management'&&!['super_admin','center_admin'].includes(employee.role))return;
-    const handlers={'daily-work':dailyWork,coverage,sterilization,reports,'external-tasks':externalTasks,initiatives,achievements,cv,profile,account,management};
+    const handlers={profile,'daily-work':dailyWork,coverage,sterilization,reports,'external-tasks':externalTasks,initiatives,achievements,account,management};
     await handlers[id]();
     $('contentPanel').scrollIntoView({behavior:'smooth',block:'start'});
   }
