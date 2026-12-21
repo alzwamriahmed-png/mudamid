@@ -232,7 +232,7 @@
       'external-tasks':{table:'external_tasks',date:'task_date',select:'id,employee_id,center_id,task_title,task_date,destination,task_description,notes,attachment_path'}
     }[kind];
     if(!config)return;
-    panel(titles[kind],'<p class="section-intro">عرض شامل للسجلات المسجلة في جميع المراكز. هذا العرض للقراءة والمتابعة من حساب المسؤول العام.</p><div id="superAdminRecords">'+notice('جارٍ تحميل السجلات...')+'</div>');
+    panel(titles[kind],'<p class="section-intro">عرض آخر 150 سجلاً من جميع المراكز. هذا العرض للقراءة والمتابعة من حساب المسؤول العام.</p><div id="superAdminRecords">'+notice('جارٍ تحميل السجلات...')+'</div>');
     try{
       const {data,error}=await db.from(config.table).select(config.select).order(config.date,{ascending:false}).limit(150);
       if(error)throw error;
@@ -271,7 +271,7 @@
     }catch(err){$('superAdminRecords').innerHTML=notice('تعذر تحميل سجلات المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
   }
   async function superAdminSterilization(){
-    panel(titles.sterilization,'<p class="section-intro">عرض دورات التعقيم المسجلة في جميع المراكز. كل دورة تظهر كسجل مستقل مع أدواتها وصورة الأوتوكليف المرتبطة بها.</p><div id="superSterRows">'+notice('جارٍ تحميل دورات التعقيم...')+'</div>');
+    panel(titles.sterilization,'<p class="section-intro">عرض آخر 500 صف تعقيم في جميع المراكز، مجمعة حسب دورة التعقيم. كل دورة تظهر مع أدواتها وصورتها المرتبطة بها.</p><div id="superSterRows">'+notice('جارٍ تحميل دورات التعقيم...')+'</div>');
     try{
       const {data,error}=await db.from('sterilization_log').select('batch_id,employee_id,item_name,quantity,sterilization_date,sterilization_method,result,notes,photo_path').order('sterilization_date',{ascending:false}).limit(500);
       if(error)throw error;
@@ -608,13 +608,18 @@
       let query=db.from('incident_reports').select('id,title,description,category,status,created_at,closing_reason,image_path,reporter_employee_id,center_id').order('created_at',{ascending:false}).limit(80);
       query=employee.role==='super_admin'?query:(employee.role==='center_admin'?query.eq('center_id',employee.center_id):query.eq('reporter_employee_id',employee.id));
       const {data,error}=await query;if(error)throw error;
-      let centerNames={};
+      let centerNames={},reporterNames={};
       if(employee.role==='super_admin'){
-        const centers=await db.from('health_centers').select('id,center_name');
-        if(centers.error)throw centers.error;
+        const reporterIds=[...new Set((data||[]).map(r=>r.reporter_employee_id).filter(Boolean))];
+        const [centers,reporters]=await Promise.all([
+          db.from('health_centers').select('id,center_name'),
+          reporterIds.length?db.from('employees').select('id,full_name').in('id',reporterIds):Promise.resolve({data:[],error:null})
+        ]);
+        if(centers.error)throw centers.error;if(reporters.error)throw reporters.error;
         (centers.data||[]).forEach(c=>centerNames[c.id]=c.center_name);
+        (reporters.data||[]).forEach(p=>reporterNames[p.id]=p.full_name);
       }
-      $('reportRows').innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.title)+'</b><span class="status">'+({'new':'جديد','in_progress':'قيد المعالجة','closed':'مغلق'}[r.status]||r.status)+'</span><small>'+esc(r.category)+(employee.role==='super_admin'?' · '+esc(centerNames[r.center_id]||'مركز غير معروف'):'')+' · '+new Date(r.created_at).toLocaleString('ar-OM')+'</small><p>'+esc(r.description)+'</p><div id="report-file-'+r.id+'"></div>'+(r.closing_reason?'<p>سبب الإغلاق: '+esc(r.closing_reason)+'</p>':'')+(manager?'<div class="admin-request"><label>تحديث حالة البلاغ</label><select id="report-status-'+r.id+'"><option value="new" '+(r.status==='new'?'selected':'')+'>جديد</option><option value="in_progress" '+(r.status==='in_progress'?'selected':'')+'>قيد المعالجة</option><option value="closed" '+(r.status==='closed'?'selected':'')+'>مغلق</option></select><input id="report-close-'+r.id+'" placeholder="سبب الإغلاق / ملاحظة المعالجة" value="'+esc(r.closing_reason||'')+'"><button class="outline small-btn" data-save-report="'+r.id+'">حفظ الحالة</button></div>':'')+'<div id="updates-'+r.id+'"></div><div class="inline-actions"><input id="comment-'+r.id+'" placeholder="إضافة رد أو متابعة" aria-label="إضافة رد"><button class="outline small-btn" data-comment="'+r.id+'">إرسال الرد</button></div></article>').join(''):notice('لا توجد بلاغات مسجلة.');
+      $('reportRows').innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.title)+'</b><span class="status">'+({'new':'جديد','in_progress':'قيد المعالجة','closed':'مغلق'}[r.status]||r.status)+'</span><small>'+esc(r.category)+(employee.role==='super_admin'?' · '+esc(centerNames[r.center_id]||'مركز غير معروف')+' · المبلّغ: '+esc(reporterNames[r.reporter_employee_id]||'غير معروف'):'')+' · '+new Date(r.created_at).toLocaleString('ar-OM')+'</small><p>'+esc(r.description)+'</p><div id="report-file-'+r.id+'"></div>'+(r.closing_reason?'<p>سبب الإغلاق: '+esc(r.closing_reason)+'</p>':'')+(manager?'<div class="admin-request"><label>تحديث حالة البلاغ</label><select id="report-status-'+r.id+'"><option value="new" '+(r.status==='new'?'selected':'')+'>جديد</option><option value="in_progress" '+(r.status==='in_progress'?'selected':'')+'>قيد المعالجة</option><option value="closed" '+(r.status==='closed'?'selected':'')+'>مغلق</option></select><input id="report-close-'+r.id+'" placeholder="سبب الإغلاق / ملاحظة المعالجة" value="'+esc(r.closing_reason||'')+'"><button class="outline small-btn" data-save-report="'+r.id+'">حفظ الحالة</button></div>':'')+'<div id="updates-'+r.id+'"></div><div class="inline-actions"><input id="comment-'+r.id+'" placeholder="إضافة رد أو متابعة" aria-label="إضافة رد"><button class="outline small-btn" data-comment="'+r.id+'">إرسال الرد</button></div></article>').join(''):notice('لا توجد بلاغات مسجلة.');
       for(const r of data||[]){
         if(r.image_path){const signed=await db.storage.from('mudamid-files').createSignedUrl(r.image_path,300);const fileEl=$('report-file-'+r.id);if(fileEl&&signed.data?.signedUrl)fileEl.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">عرض الصورة المرفقة (صالحة 5 دقائق)</a>';}
         const u=await db.from('incident_report_updates').select('body,created_at,update_type').eq('report_id',r.id).order('created_at');const el=$('updates-'+r.id);if(el&&u.data)el.innerHTML=u.data.map(x=>'<p class="small-note">'+esc(x.body)+' · '+new Date(x.created_at).toLocaleString('ar-OM')+'</p>').join('');
@@ -664,7 +669,7 @@
         const centerMap=Object.fromEntries((centers.data||[]).map(c=>[c.id,c.center_name]));
         const centerFor=(employeeId,date,explicit)=>{
           if(explicit)return explicit;
-          const day=String(date).slice(0,10);
+          const day=String(date).includes('T')?new Date(date).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'}):String(date).slice(0,10);
           const h=(history.data||[]).find(x=>x.employee_id===employeeId&&x.start_date<=day&&(!x.end_date||x.end_date>=day));
           return h?.center_id||employeeMap[employeeId]?.center_id||null;
         };
