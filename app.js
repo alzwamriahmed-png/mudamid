@@ -13,7 +13,7 @@
   const message = (id, text, error) => { const el=$(id); if(el){el.textContent=text||'';el.classList.toggle('error',!!error);} };
   const busy = (form, yes, label) => { const b=form.querySelector('[type=submit]'); if(!b)return; if(yes){b.dataset.old=b.textContent;b.disabled=true;b.textContent=label;}else{b.disabled=false;if(b.dataset.old){b.textContent=b.dataset.old;delete b.dataset.old;}} };
   function view(which){['login','register','resetPassword','dashboard'].forEach(id=>$(id).hidden=id!==which);$('logout').hidden=which!=='dashboard';}
-  function roleLabel(r){return ({super_admin:'المسؤول العام للمنصة',center_admin:'مسؤول المركز الصحي',employee:'موظف',admin:'حساب إداري قديم غير نشط'})[r]||'موظف';}
+  function roleLabel(r){return ({super_admin:'المسؤول العام للمنصة',center_admin:'مسؤول التمريض',employee:'موظف',admin:'حساب إداري قديم غير نشط'})[r]||'موظف';}
   function chooseMotivation(){let p=-1;try{const saved=localStorage.getItem('mudamid_last_motivation');p=saved===null?-1:Number(saved);}catch(e){}let n=Math.floor(Math.random()*motivation.length);if(n===p)n=(n+1)%motivation.length;try{localStorage.setItem('mudamid_last_motivation',String(n));}catch(e){}return motivation[n];}
   async function loadEmployee(user){
     const {data,error}=await db.from('employees').select('id,full_name,username,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible,role,center_id,is_active').eq('auth_user_id',user.id).eq('is_active',true).maybeSingle();
@@ -165,7 +165,7 @@
       if(data.session)await db.auth.signOut({scope:'local'});
       $('registerForm').reset();$('regType').value='employee';syncRegistrationType();view('register');
       message('registerMessage',requestType==='center_admin'
-        ?'تم إرسال طلب مسؤول المركز. ستصلك رسالة تأكيد البريد إن كانت مطلوبة، ولن يتفعل الحساب إلا بعد مراجعة وموافقة صاحب التطبيق.'
+        ?'تم إرسال طلب مسؤول التمريض. ستصلك رسالة تأكيد البريد إن كانت مطلوبة، ولن يتفعل الحساب إلا بعد مراجعة وموافقة صاحب التطبيق.'
         :'تم إنشاء طلب التسجيل. إذا طُلب تأكيد البريد، افتح رسالة التأكيد أولاً. لن تتمكن من الدخول حتى يراجع المسؤول طلبك ويعتمده.',false);
     }catch(err){message('registerMessage','تعذر إرسال الطلب: '+(err.message||'تحقق من البيانات وحاول مجدداً.'),true);}
     finally{signingUp=false;busy($('registerForm'),false);}
@@ -373,7 +373,7 @@
   async function management(){
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
-    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات الموظفين</button>'+(isSuper?'<button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي المراكز</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button>':'')+'<button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات الموظفين</button>'+(isSuper?'<button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button>':'')+'<button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
     adminTab('requests');
     async function adminTab(tab){
@@ -398,9 +398,9 @@
             '<small>تاريخ الطلب: '+esc(new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
             '<div class="admin-request" data-center-admin-request="'+r.id+'">'+
             '<input class="req-note" placeholder="ملاحظة للمراجعة (اختياري)">'+
-            '<div class="inline-actions"><button class="primary small-btn" data-center-admin-approve="'+r.id+'">الموافقة وتفعيل مسؤول المركز</button>'+
+            '<div class="inline-actions"><button class="primary small-btn" data-center-admin-approve="'+r.id+'">الموافقة وتفعيل مسؤول التمريض</button>'+
             '<button class="outline small-btn" data-center-admin-reject="'+r.id+'">رفض الطلب</button></div></div></article>'
-          ).join(''):notice('لا توجد طلبات مسؤول مركز معلقة.');
+          ).join(''):notice('لا توجد طلبات مسؤولي التمريض معلقة.');
           document.querySelectorAll('[data-center-admin-approve],[data-center-admin-reject]').forEach(b=>b.onclick=async()=>{
             const wrap=b.closest('.admin-request'),id=b.dataset.centerAdminApprove||b.dataset.centerAdminReject;
             const note=wrap.querySelector('.req-note').value.trim()||null;
@@ -420,7 +420,7 @@
           if(codesError)throw codesError;
           const statusLabels={active:'صالح وغير مستخدم',used:'مستخدم',expired:'منتهي الصلاحية',revoked:'ملغى'};
           target.innerHTML=
-            '<form id="activationCodeForm" class="data-form"><h3>إنشاء رمز تفعيل لمسؤول مركز</h3>'+
+            '<form id="activationCodeForm" class="data-form"><h3>إنشاء رمز تفعيل لمسؤول التمريض</h3>'+
             '<label for="codeCenter">المركز الصحي</label><select id="codeCenter" required><option value="">اختر المركز</option>'+(centers||[]).map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('')+'</select>'+
             '<label for="codeHours">مدة صلاحية الرمز</label><select id="codeHours" required><option value="24">24 ساعة</option><option value="72">3 أيام</option><option value="168">7 أيام</option><option value="720">30 يوماً</option></select>'+
             '<button class="primary" type="submit">إنشاء رمز جديد</button><p id="codeMsg" class="hint"></p><div id="newActivationCode"></div></form>'+
@@ -456,7 +456,7 @@
         }else if(tab==='employees'){
           let q=db.from('employees').select('id,full_name,employee_number,email,role,is_active,center_id').order('full_name');if(!isSuper)q=q.eq('center_id',employee.center_id);
           const {data,error}=await q;if(error)throw error;
-          target.innerHTML=(data||[]).length?'<div class="table-wrap"><table><thead><tr><th>الموظف</th><th>الرقم الوظيفي</th><th>الدور</th><th>الحالة</th>'+(isSuper?'<th>تعديل الصلاحية</th>':'')+'</tr></thead><tbody>'+(data||[]).map(r=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+ (r.is_active?'نشط':'غير نشط')+'</td>'+(isSuper?'<td>'+(['super_admin','admin'].includes(r.role)?'محمي':('<select data-role-select="'+r.id+'"><option value="employee" '+(r.role==='employee'?'selected':'')+'>موظف</option><option value="center_admin" '+(r.role==='center_admin'?'selected':'')+'>مسؤول مركز</option></select><button class="outline small-btn" data-save-role="'+r.id+'">حفظ</button>'))+'</td>':'')+'</tr>').join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بالمركز بعد.');
+          target.innerHTML=(data||[]).length?'<div class="table-wrap"><table><thead><tr><th>الموظف</th><th>الرقم الوظيفي</th><th>الدور</th><th>الحالة</th>'+(isSuper?'<th>تعديل الصلاحية</th>':'')+'</tr></thead><tbody>'+(data||[]).map(r=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+ (r.is_active?'نشط':'غير نشط')+'</td>'+(isSuper?'<td>'+(['super_admin','admin'].includes(r.role)?'محمي':('<select data-role-select="'+r.id+'"><option value="employee" '+(r.role==='employee'?'selected':'')+'>موظف</option><option value="center_admin" '+(r.role==='center_admin'?'selected':'')+'>مسؤول التمريض</option></select><button class="outline small-btn" data-save-role="'+r.id+'">حفظ</button>'))+'</td>':'')+'</tr>').join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بالمركز بعد.');
           if(isSuper){
             document.querySelectorAll('[data-save-role]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveRole,role=document.querySelector('[data-role-select="'+id+'"]').value;const targetEmployee=(data||[]).find(x=>x.id===id);if(!targetEmployee||['super_admin','admin'].includes(targetEmployee.role))return;try{const {error}=await db.rpc('mudamid_set_employee_role',{p_employee_id:id,p_role:role});if(error)throw error;adminTab('employees');}catch(e){alert(e.message||'تعذر تحديث الصلاحية.');}});
 
