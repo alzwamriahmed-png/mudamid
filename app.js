@@ -25,10 +25,30 @@
     $('employeeInfo').textContent=roleLabel(data.role)+(center?' · '+center:'');
     $('roleTag').textContent=roleLabel(data.role);$('motivationText').textContent=chooseMotivation();
     const adminTile=document.querySelector('[data-admin-only="true"]');
-    if(adminTile)adminTile.hidden=!['super_admin','center_admin'].includes(data.role);
+    const isSuperAdmin=data.role==='super_admin';
+    document.querySelectorAll('#dashboard [data-section]').forEach(tile=>{
+      if(isSuperAdmin) tile.hidden=tile.dataset.section!=='management';
+      else if(tile.dataset.adminOnly==='true') tile.hidden=!['super_admin','center_admin'].includes(data.role);
+    });
+    if(adminTile&&isSuperAdmin){
+      adminTile.querySelector('b').textContent='القسم التجميعي';
+      adminTile.querySelector('small').textContent='جميع أقسام التطبيق والتقارير الشاملة';
+    }else if(adminTile){
+      adminTile.querySelector('b').textContent='إدارة المنصة والمركز';
+      adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات';
+    }
     view('dashboard');homePanel();
   }
-  function homePanel(){ $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>'; renderWorkSummary('daily'); }
+  function homePanel(){
+    if(employee?.role==='super_admin'){
+      $('contentPanel').innerHTML='<div class="panel-head"><div><h2>لوحة المسؤول العام</h2><p>جميع أقسام المنصة والتقارير في مكان واحد.</p></div></div><div class="notice">افتح القسم التجميعي للوصول إلى أقسام التطبيق، وإدارة المراكز والتسجيلات، ومراجعة تقارير المنصة.</div>';
+      if($('workSummary'))$('workSummary').hidden=true;
+      return;
+    }
+    if($('workSummary'))$('workSummary').hidden=false;
+    $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>';
+    renderWorkSummary('daily');
+  }
   function updateSummaryClock(){
     const now=new Date(),dateEl=$('summaryDate'),timeEl=$('summaryTime');
     if(dateEl)dateEl.textContent=new Intl.DateTimeFormat('ar-OM',{timeZone:'Asia/Muscat',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now);
@@ -299,68 +319,143 @@
   }
   async function sterilization(){
     panel(titles.sterilization,
-      '<p class="section-intro">سجّل الأدوات وطريقة التعقيم وعدد القطع. ويمكنك إرفاق صورة شاشة الأوتوكليف بعد انتهاء الدورة لتوثيق بياناتها.</p>'+
+      '<p class="section-intro">كل سجل يمثل دفعة تعقيم مستقلة. اختر الأدوات التي عولجت في هذه الدفعة وحدد الطريقة والكمية لكل أداة.</p>'+
       '<form id="sterForm" class="data-form"><div id="sterItems">'+notice('جارٍ تحميل قائمة الأدوات...')+'</div>'+
-      dateField('تاريخ التعقيم','sDate')+
-      '<label for="sPhoto">صورة شاشة الأوتوكليف (اختياري)</label><input id="sPhoto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment">'+
-      '<p class="small-note">التقط صورة واضحة للشاشة بعد انتهاء الدورة، بحد أقصى 5 ميجابايت. تبقى الصورة خاصة بالمستخدمين المصرح لهم.</p>'+
+      dateField('تاريخ دورة التعقيم','sDate')+
+      '<div id="sterCameraWrap" class="ster-camera-wrap" hidden><div class="ster-camera-heading"><b>توثيق دورة الأوتوكليف</b><small>مطلوب عند اختيار التعقيم بواسطة الجهاز</small></div>'+
+      '<button type="button" class="outline" id="sterCameraOpen">تصوير شاشة الأوتوكليف بالكاميرا</button>'+
+      '<p id="sterCameraStatus" class="small-note">لن يقبل هذا السجل صورة من المعرض؛ افتح الكاميرا الخلفية من هنا.</p>'+
+      '<div id="sterCameraPanel" class="ster-camera-panel" hidden><video id="sterCameraVideo" autoplay playsinline muted></video><img id="sterCameraPreview" alt="معاينة صورة دورة الأوتوكليف" hidden>'+
+      '<div class="inline-actions"><button type="button" class="primary small-btn" id="sterCapture">التقاط الصورة</button><button type="button" class="outline small-btn" id="sterRetake" hidden>إعادة التصوير</button><button type="button" class="primary small-btn" id="sterUsePhoto" hidden>اعتماد الصورة</button><button type="button" class="outline small-btn" id="sterCameraClose">إغلاق</button></div></div>'+
+      '<div id="sterCameraThumb" class="ster-camera-thumb" hidden></div></div>'+
       '<label for="sResult">نتيجة دورة التعقيم</label><select id="sResult"><option value="">غير محدد</option><option value="نجاح">ناجح</option><option value="إعادة التعقيم">إعادة التعقيم</option><option value="مرفوض">غير صالح</option></select>'+
       textArea('ملاحظات (اختياري)','sNotes')+
-      '<button class="primary" type="submit">حفظ سجل التعقيم</button><p id="sterMsg" class="hint"></p></form>'+
-      '<div class="history-heading"><h3>السجلات السابقة</h3><small>عرض مختصر، اضغط على أي سجل للتفاصيل</small></div><div id="sterRows">'+notice('جارٍ تحميل السجلات...')+'</div>');
-    let catalog=[];
+      '<button class="primary" type="submit">حفظ دورة التعقيم</button><p id="sterMsg" class="hint"></p></form>'+
+      '<div class="history-heading"><h3>سجل دورات التعقيم السابقة</h3><small>كل بطاقة دورة مستقلة؛ افتحها لعرض الأدوات والصورة</small></div><div id="sterRows">'+notice('جارٍ تحميل السجلات...')+'</div>');
+    let catalog=[],capturedPhoto=null,capturedAt=null,photoConfirmed=false,cameraStream=null,previewUrl=null;
+    const stopCamera=()=>{if(cameraStream){cameraStream.getTracks().forEach(t=>t.stop());cameraStream=null;}const video=$('sterCameraVideo');if(video)video.srcObject=null;};
+    const clearCaptured=()=>{
+      capturedPhoto=null;capturedAt=null;photoConfirmed=false;
+      if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
+      const preview=$('sterCameraPreview');if(preview){preview.removeAttribute('src');preview.hidden=true;}
+      const thumb=$('sterCameraThumb');if(thumb){thumb.innerHTML='';thumb.hidden=true;}
+      const capture=$('sterCapture'),retake=$('sterRetake'),use=$('sterUsePhoto');
+      if(capture)capture.hidden=false;if(retake)retake.hidden=true;if(use)use.hidden=true;
+      const status=$('sterCameraStatus');if(status)status.textContent='لم يتم اعتماد صورة لهذه الدورة بعد.';
+    };
+    const openCamera=async()=>{
+      clearCaptured();
+      const panelEl=$('sterCameraPanel'),video=$('sterCameraVideo');
+      try{
+        if(!navigator.mediaDevices?.getUserMedia)throw new Error('المتصفح لا يدعم فتح الكاميرا مباشرة. افتح التطبيق في Safari محدث وعلى اتصال آمن.');
+        stopCamera();
+        cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+        video.srcObject=cameraStream;video.hidden=false;$('sterCameraPreview').hidden=true;
+        $('sterCapture').hidden=false;$('sterRetake').hidden=true;$('sterUsePhoto').hidden=true;
+        panelEl.hidden=false;await video.play();
+      }catch(err){
+        stopCamera();panelEl.hidden=true;
+        message('sterMsg',err.name==='NotAllowedError'?'يرجى السماح للمتصفح باستخدام الكاميرا الخلفية ثم المحاولة مجدداً.':(err.message||'تعذر فتح الكاميرا.'),true);
+      }
+    };
     try{
       const {data,error}=await db.from('sterilization_items').select('id,item_name,item_code,image_path').eq('is_active',true).order('sort_order');
       if(error)throw error;
       catalog=data||[];
       $('sterItems').innerHTML='<div class="ster-grid">'+catalog.map((i,index)=>{
         const x=(index%4)*100/3,y=Math.floor(index/4)*100/3;
-        return '<article class="ster-item"><label class="ster-item-head"><input type="checkbox" class="ster-check" value="'+esc(i.id)+'"><span class="ster-thumb" role="img" aria-label="'+esc(i.item_name)+'" style="background-position:'+x+'% '+y+'%"></span><b>'+esc(i.item_name)+'</b></label>'+
+        return '<article class="ster-item" data-ster-card="'+esc(i.id)+'"><label class="ster-item-head"><input type="checkbox" class="ster-check" value="'+esc(i.id)+'"><span class="ster-thumb" role="img" aria-label="'+esc(i.item_name)+'" style="background-position:'+x+'% '+y+'%"></span><b>'+esc(i.item_name)+'</b></label>'+
+          '<div class="ster-item-fields" hidden>'+
           (i.item_code==='other'?'<input class="ster-custom" data-custom="'+esc(i.id)+'" type="text" maxlength="120" placeholder="اكتب اسم الأداة">':'')+
           '<label class="ster-field-label" for="method-'+esc(i.id)+'">طريقة التعقيم</label><select class="ster-method" id="method-'+esc(i.id)+'" data-item="'+esc(i.id)+'"><option value="">اختر الطريقة</option><option value="يدوي">تعقيم يدوي</option><option value="بالجهاز">تعقيم بواسطة الجهاز</option></select>'+
-          '<label class="ster-field-label" for="qty-'+esc(i.id)+'">عدد القطع</label><input class="ster-qty" id="qty-'+esc(i.id)+'" data-item="'+esc(i.id)+'" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="عدد القطع من '+esc(i.item_name)+'"></article>';
+          '<label class="ster-field-label" for="qty-'+esc(i.id)+'">عدد القطع</label><input class="ster-qty" id="qty-'+esc(i.id)+'" data-item="'+esc(i.id)+'" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="عدد القطع من '+esc(i.item_name)+'"></div></article>';
       }).join('')+'</div>';
     }catch(err){$('sterItems').innerHTML=notice('تعذر تحميل قائمة الأدوات: '+(err.message||'حاول مرة أخرى.'));}
+    const updateSterSelection=()=>{
+      document.querySelectorAll('.ster-item').forEach(card=>{
+        const checked=card.querySelector('.ster-check')?.checked;
+        card.classList.toggle('selected',!!checked);
+        const fields=card.querySelector('.ster-item-fields');if(fields)fields.hidden=!checked;
+      });
+      const machine=[...document.querySelectorAll('.ster-check:checked')].some(c=>document.querySelector('.ster-method[data-item="'+c.value+'"]')?.value==='بالجهاز');
+      $('sterCameraWrap').hidden=!machine;
+      if(!machine){stopCamera();$('sterCameraPanel').hidden=true;clearCaptured();}
+    };
+    document.querySelectorAll('.ster-check').forEach(c=>c.addEventListener('change',()=>{clearCaptured();updateSterSelection();}));
+    document.querySelectorAll('.ster-method').forEach(s=>s.addEventListener('change',()=>{clearCaptured();updateSterSelection();}));
+    $('sterCameraOpen').onclick=openCamera;
+    $('sterRetake').onclick=openCamera;
+    $('sterCameraClose').onclick=()=>{stopCamera();$('sterCameraPanel').hidden=true;};
+    $('sterCapture').onclick=async()=>{
+      const video=$('sterCameraVideo');
+      if(!video.videoWidth||!video.videoHeight){message('sterMsg','انتظر حتى تظهر صورة الكاميرا بوضوح.',true);return;}
+      const canvas=document.createElement('canvas'),scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
+      canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
+      if(!blob){message('sterMsg','تعذر التقاط الصورة. حاول مرة أخرى.',true);return;}
+      capturedPhoto=new File([blob],'autoclave-cycle.jpg',{type:'image/jpeg',lastModified:Date.now()});
+      capturedAt=new Date().toISOString();previewUrl=URL.createObjectURL(blob);
+      $('sterCameraPreview').src=previewUrl;$('sterCameraPreview').hidden=false;video.hidden=true;
+      $('sterCapture').hidden=true;$('sterRetake').hidden=false;$('sterUsePhoto').hidden=false;
+      stopCamera();
+      $('sterCameraStatus').textContent='تم التقاط صورة مباشرة من الكاميرا. اضغط اعتماد الصورة قبل الحفظ.';
+    };
+    $('sterUsePhoto').onclick=()=>{
+      if(!capturedPhoto)return;
+      photoConfirmed=true;$('sterCameraPanel').hidden=true;
+      const thumb=$('sterCameraThumb');thumb.innerHTML='<img src="'+esc(previewUrl)+'" alt="صورة الدورة المعتمدة"><span>تم اعتماد صورة هذه الدورة</span>';thumb.hidden=false;
+      $('sterCameraStatus').textContent='الصورة معتمدة لهذه الدورة فقط. ستُحفظ مع تاريخ ووقت الالتقاط.';
+    };
     $('sterForm').onsubmit=async e=>{
       e.preventDefault();
       const chosen=[...document.querySelectorAll('.ster-check:checked')];
       if(!chosen.length){message('sterMsg','اختر أداة واحدة على الأقل.',true);return;}
+      let hasMachine=false;
       for(const c of chosen){
         const method=document.querySelector('.ster-method[data-item="'+c.value+'"]')?.value;
         const qty=document.querySelector('.ster-qty[data-item="'+c.value+'"]')?.value;
         const custom=document.querySelector('.ster-custom[data-custom="'+c.value+'"]');
         if(!method){message('sterMsg','اختر طريقة التعقيم لكل أداة محددة.',true);return;}
+        if(method==='بالجهاز')hasMachine=true;
         if(!Number.isInteger(Number(qty))||Number(qty)<1){message('sterMsg','أدخل عدداً صحيحاً لا يقل عن قطعة واحدة لكل أداة.',true);return;}
         if(custom&&!custom.value.trim()){message('sterMsg','اكتب اسم الأداة الأخرى قبل الحفظ.',true);return;}
       }
-      const photo=$('sPhoto').files[0]||null;
-      busy(e.currentTarget,true,'جارٍ حفظ السجل والصورة...');
+      if(hasMachine&&(!capturedPhoto||!photoConfirmed)){message('sterMsg','يجب فتح الكاميرا والتقاط صورة شاشة الأوتوكليف واعتمادها لهذه الدورة قبل الحفظ.',true);return;}
+      busy(e.currentTarget,true,'جارٍ حفظ دورة التعقيم...');
       let photoPath=null;
       try{
-        if(photo)photoPath=await uploadWorkAttachment(photo,'sterilization',true);
+        let photoHash=null;
+        if(hasMachine){
+          const digest=await crypto.subtle.digest('SHA-256',await capturedPhoto.arrayBuffer());
+          photoHash=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+          photoPath=await uploadWorkAttachment(capturedPhoto,'sterilization',true);
+        }
         const items=chosen.map(c=>{
-          const item=catalog.find(x=>x.id===c.value);
-          const custom=document.querySelector('.ster-custom[data-custom="'+c.value+'"]');
+          const item=catalog.find(x=>x.id===c.value),custom=document.querySelector('.ster-custom[data-custom="'+c.value+'"]');
           return {
             item_id:c.value,
             item_name:item.item_code==='other'?(custom?.value.trim()||''):item.item_name,
             quantity:Number(document.querySelector('.ster-qty[data-item="'+c.value+'"]').value),
             sterilization_method:document.querySelector('.ster-method[data-item="'+c.value+'"]').value,
-            photo_path:photoPath
+            photo_path:hasMachine?photoPath:null
           };
         });
         const {error}=await db.rpc('mudamid_create_sterilization_batch',{
           p_items:items,
           p_sterilization_date:new Date($('sDate').value+'T12:00:00+04:00').toISOString(),
           p_result:$('sResult').value||null,
-          p_notes:$('sNotes').value.trim()||null
+          p_notes:$('sNotes').value.trim()||null,
+          p_photo_sha256:photoHash,
+          p_photo_captured_at:hasMachine?capturedAt:null
         });
         if(error)throw error;
-        message('sterMsg','تم حفظ السجل والأدوات والصورة المرفقة بنجاح.');
+        stopCamera();
         await sterilization();
+        message('sterMsg','تم حفظ دورة التعقيم والأدوات والصورة المرتبطة بها بنجاح.');
       }catch(err){
         if(photoPath)await db.storage.from('mudamid-files').remove([photoPath]).catch(()=>{});
-        message('sterMsg',err.message||'تعذر حفظ سجل التعقيم.',true);
+        message('sterMsg',err.message||'تعذر حفظ دورة التعقيم.',true);
       }finally{busy(e.currentTarget,false);}
     };
     try{
@@ -374,21 +469,25 @@
         batches.get(row.batch_id).items.push(row);
       }
       const entries=[...batches.entries()];
+      const evidenceResult=entries.length?await db.from('sterilization_cycle_evidence').select('batch_id,photo_path,captured_at').in('batch_id',entries.map(x=>x[0])):{data:[]};
+      const evidence=new Map((evidenceResult.data||[]).map(x=>[x.batch_id,x]));
       $('sterRows').innerHTML=entries.length?entries.map(([id,batch],index)=>{
+        const ev=evidence.get(id),photo=ev?.photo_path||batch.photo;
         const total=batch.items.reduce((sum,item)=>sum+Number(item.quantity||0),0);
         const methods=[...new Set(batch.items.map(item=>item.sterilization_method))];
         const date=new Date(batch.date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
+        const captured=ev?.captured_at?'<small class="ster-history-captured">التقاط الصورة: '+esc(new Date(ev.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'';
         return '<details class="ster-history"><summary><span class="ster-history-date">'+esc(date)+'</span><span class="ster-history-meta">'+batch.items.length+' أدوات · '+total+' قطعة</span><span class="ster-history-arrow">⌄</span></summary>'+
           '<div class="ster-history-body"><div class="ster-history-tags">'+methods.map(m=>'<span class="status">'+(m==='بالجهاز'?'بالجهاز':'يدوي')+'</span>').join('')+
           (batch.result?'<span class="status">'+esc(batch.result)+'</span>':'')+'</div><ul class="ster-history-items">'+batch.items.map(item=>'<li><span>'+esc(item.item_name)+'</span><b>'+Number(item.quantity)+' قطعة</b><small>'+esc(item.sterilization_method)+'</small></li>').join('')+'</ul>'+
-          (batch.notes?'<p class="ster-history-notes">'+esc(batch.notes)+'</p>':'')+'<div id="ster-photo-'+index+'" class="ster-photo-link"></div></div></details>';
-      }).join(''):notice('لا توجد سجلات تعقيم مسجلة حتى الآن.');
+          (batch.notes?'<p class="ster-history-notes">'+esc(batch.notes)+'</p>':'')+captured+'<div id="ster-photo-'+index+'" class="ster-photo-link" data-photo="'+esc(photo||'')+'"></div></div></details>';
+      }).join(''):notice('لا توجد دورات تعقيم مسجلة حتى الآن.');
       for(let i=0;i<entries.length;i++){
-        const batch=entries[i][1],target=$('ster-photo-'+i);
-        if(!target||!batch.photo)continue;
-        const signed=await db.storage.from('mudamid-files').createSignedUrl(batch.photo,600);
+        const target=$('ster-photo-'+i),path=target?.dataset.photo;
+        if(!target||!path)continue;
+        const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
         if(signed.error)continue;
-        target.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة شاشة الأوتوكليف" loading="lazy"><span>عرض صورة شاشة الأوتوكليف</span></a>';
+        target.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة شاشة الأوتوكليف" loading="lazy"><span>عرض صورة شاشة دورة الأوتوكليف</span></a>';
       }
     }catch(err){$('sterRows').innerHTML=notice('تعذر تحميل سجلات التعقيم: '+(err.message||'تحقق من الصلاحيات.'));}
   }
@@ -476,11 +575,70 @@
     panel(titles.account,'<form id="accountForm" class="data-form">'+formField('كلمة المرور الحالية','oldPass','password','autocomplete="current-password" required')+formField('كلمة المرور الجديدة','newPass','password','minlength="8" autocomplete="new-password" required')+formField('تأكيد كلمة المرور الجديدة','newPass2','password','minlength="8" autocomplete="new-password" required')+'<button class="primary" type="submit">تحديث كلمة المرور</button><p id="accountMsg" class="hint"></p></form>');
     $('accountForm').onsubmit=async e=>{e.preventDefault();if($('newPass').value.length<8||$('newPass').value!==$('newPass2').value){message('accountMsg','تأكد من أن كلمة المرور 8 أحرف على الأقل وأن التأكيد مطابق.',true);return;}busy(e.currentTarget,true,'جارٍ التحديث...');try{const {error:verifyError}=await db.auth.signInWithPassword({email:employee.email,password:$('oldPass').value});if(verifyError)throw new Error('كلمة المرور الحالية غير صحيحة.');const {error}=await db.auth.updateUser({password:$('newPass').value});if(error)throw error;message('accountMsg','تم تحديث كلمة المرور بنجاح.');$('accountForm').reset();}catch(err){message('accountMsg',err.message||'تعذر تحديث كلمة المرور.',true);}finally{busy(e.currentTarget,false);}};
   }
+  async function renderSuperAdminOverview(){
+    const target=$('superAdminOverview');if(!target||employee?.role!=='super_admin')return;
+    target.innerHTML=notice('جارٍ تحديث بيانات التطبيق...');
+    try{
+      const {data,error}=await db.rpc('mudamid_super_admin_overview');if(error)throw error;
+      const d=Array.isArray(data)?data[0]:data;if(!d)throw new Error('لم تصل بيانات التقرير.');
+      const n=v=>Number(v||0),fmtBytes=v=>{const b=n(v);if(b<1024)return b+' بايت';if(b<1024*1024)return (b/1024).toFixed(1)+' كيلوبايت';if(b<1024**3)return (b/1024**2).toFixed(2)+' ميجابايت';return (b/1024**3).toFixed(2)+' جيجابايت';};
+      const statuses=(arr,key)=>Object.fromEntries((arr||[]).map(x=>[x[key],n(x.count)]));
+      const reg=statuses(d.registrations,'type'),report=statuses(d.reports,'status'),work=d.work||{},storage=d.storage||{},dbSize=d.database||{},security=d.security||{};
+      const registrations=(d.registrations||[]).reduce((s,x)=>s+n(x.count),0);
+      const pending=(d.registrations||[]).filter(x=>x.status==='pending').reduce((s,x)=>s+n(x.count),0);
+      const openReports=n(report.new)+n(report.in_progress),totalWork=Object.values(work).reduce((s,v)=>s+n(v),0);
+      const storageQuota=1024**3,storageUsed=n(storage.bytes),storagePct=Math.min(100,storageUsed/storageQuota*100),storageLeft=Math.max(0,storageQuota-storageUsed);
+      const databaseQuota=500*1024**2,databaseUsed=n(dbSize.bytes),databasePct=Math.min(100,databaseUsed/databaseQuota*100);
+      const centers=(d.centers_breakdown||[]);
+      const centerCards=centers.map(c=>'<article class="super-center-card"><div class="super-center-title"><b>'+esc(c.name)+'</b><span class="status">'+(c.status==='active'?'نشط':'موقوف')+'</span></div><div class="super-center-stats"><span><b>'+n(c.active_employees)+'</b><small>موظفون نشطون</small></span><span><b>'+n(c.daily_tasks)+'</b><small>أعمال يومية</small></span><span><b>'+n(c.sterilization_cycles)+'</b><small>دورات تعقيم</small></span><span><b>'+n(c.coverage)+'</b><small>تغطيات</small></span><span><b>'+n(c.reports)+'</b><small>بلاغات</small></span></div></article>').join('');
+      const reportLabel={new:'جديد',in_progress:'قيد المعالجة',closed:'مغلق'};
+      const regLabel={employee:'طلبات الموظفين',center_admin:'طلبات مسؤولي التمريض'};
+      target.innerHTML=
+        '<div class="super-kpi-grid">'+
+        '<article class="super-kpi"><small>المراكز</small><b>'+n(d.centers?.total)+'</b><span>'+n(d.centers?.active)+' نشط · '+n(d.centers?.suspended)+' موقوف</span></article>'+
+        '<article class="super-kpi"><small>الموظفون</small><b>'+n(d.employees?.total)+'</b><span>'+n(d.employees?.active)+' نشط · '+n(d.employees?.inactive)+' غير نشط</span></article>'+
+        '<article class="super-kpi"><small>طلبات التسجيل</small><b>'+registrations+'</b><span>'+pending+' طلب معلق</span></article>'+
+        '<article class="super-kpi"><small>البلاغات المفتوحة</small><b>'+openReports+'</b><span>'+n(report.closed)+' بلاغ مغلق</span></article>'+
+        '<article class="super-kpi"><small>سجلات الأعمال</small><b>'+totalWork+'</b><span>'+n(work.sterilization_cycles)+' دورة تعقيم مستقلة</span></article>'+
+        '<article class="super-kpi"><small>سجل التعديلات</small><b>'+n(security.audit_events_total)+'</b><span>'+n(security.audit_events)+' خلال 30 يوماً</span></article></div>'+
+        '<section class="super-report-block"><h4>مؤشرات المراكز</h4><div class="super-center-grid">'+(centerCards||notice('لا توجد مراكز مسجلة.'))+'</div></section>'+
+        '<div class="super-report-columns"><section class="super-report-block"><h4>عمليات التسجيل</h4><div class="super-status-list">'+(d.registrations||[]).map(x=>'<div><span>'+esc(regLabel[x.type]||x.type)+' · '+esc(x.status)+'</span><b>'+n(x.count)+'</b></div>').join('')+'</div></section>'+
+        '<section class="super-report-block"><h4>حالة البلاغات</h4><div class="super-status-list">'+Object.keys(reportLabel).map(k=>'<div><span>'+reportLabel[k]+'</span><b>'+n(report[k])+'</b></div>').join('')+'</div></section></div>'+
+        '<section class="super-report-block"><h4>الصور والمرفقات والمساحة</h4><div class="super-storage-grid">'+
+        '<div><small>الملفات في مخزن MUDAMID</small><b>'+n(storage.objects)+' ملف</b><span>'+n(storage.images)+' صورة · '+n(storage.pdfs)+' PDF</span></div>'+
+        '<div><small>المساحة المستخدمة في هذا المشروع</small><b>'+fmtBytes(storageUsed)+'</b><span>'+storagePct.toFixed(2)+'٪ من حصة Free البالغة 1 جيجابايت</span></div>'+
+        '<div><small>المتبقي التقديري</small><b>'+fmtBytes(storageLeft)+'</b><span>تقدير قبل احتساب المشروع الآخر في المنظمة</span></div></div>'+
+        '<div class="super-progress"><span style="width:'+storagePct.toFixed(3)+'%"></span></div>'+
+        '<p class="small-note">حصة التخزين البالغة 1 جيجابايت مشتركة على مستوى منظمة Supabase، والمنظمة تضم مشروعاً آخر؛ لذلك المساحة المتبقية هنا تقديرية وليست الرصيد الفعلي للمنظمة.</p>'+
+        '<div class="super-db-usage"><div><b>قاعدة البيانات</b><span>'+fmtBytes(databaseUsed)+' مستخدم من 500 ميجابايت · '+databasePct.toFixed(1)+'٪</span></div><div class="super-progress"><span style="width:'+databasePct.toFixed(2)+'%"></span></div></div></section>'+
+        '<div class="super-report-columns"><section class="super-report-block"><h4>الأمان والمراجعة</h4><div class="super-security-line"><b>'+n(security.audit_events)+'</b><span>تغيير إداري مسجل خلال آخر 30 يوماً</span></div><p class="small-note">محاولات تسجيل الدخول الفاشلة والناجحة ليست مسجلة حالياً في سجل التطبيق؛ المعروض هنا هو سجل التغييرات الإدارية فقط.</p><p class="small-note">آخر تعديل مسجل: '+(d.audit?.last_at?esc(new Date(d.audit.last_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})):'لا يوجد')+'</p></section>'+
+        '<section class="super-report-block"><h4>حجم النشاط المسجل</h4><div class="super-status-list"><div><span>الأعمال اليومية</span><b>'+n(work.daily_tasks)+'</b></div><div><span>تغطية غرفة المعاينة</span><b>'+n(work.coverage)+'</b></div><div><span>صفوف التعقيم</span><b>'+n(work.sterilization_rows)+'</b></div><div><span>قطع معقمة</span><b>'+n(work.sterilized_pieces)+'</b></div><div><span>المهام الخارجية</span><b>'+n(work.external_tasks)+'</b></div><div><span>المبادرات</span><b>'+n(work.initiatives)+'</b></div><div><span>سجلات الحضور</span><b>'+n(work.attendance)+'</b></div></div></section></div>'+
+        '<p class="super-generated">آخر تحديث للتقرير: '+esc(new Date(d.generated_at||Date.now()).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</p>';
+    }catch(err){target.innerHTML=notice('تعذر تحميل التقرير الشامل: '+(err.message||'تحقق من صلاحيات المسؤول العام.'));}
+  }
   async function management(){
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
-    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات الموظفين</button>'+(isSuper?'<button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    const sectionShortcuts=[
+      ['profile','الملف الوظيفي','بيانات الموظف والسيرة والتنقلات','◉'],
+      ['daily-work','الأعمال اليومية','الأعمال والكميات المنجزة','✓'],
+      ['coverage','تغطية غرفة المعاينة','أوقات التغطية والمرضى','◷'],
+      ['sterilization','التعقيم','دورات التعقيم والأدوات والصور','✚'],
+      ['reports','البلاغات','المشكلات والأعطال والنواقص','!'],
+      ['external-tasks','المهام الخارجية','التكليفات خارج المركز','➜'],
+      ['initiatives','المبادرات','مبادرات وإنجازات المراكز','★'],
+      ['achievements','منجز والتقارير','استعراض السجلات والتقارير','▤'],
+      ['account','إعدادات الحساب','إعدادات الحساب وكلمة المرور','⚙']
+    ];
+    const shortcutHtml=isSuper?'<section class="super-aggregate"><div class="super-section-heading"><div><h3>الأقسام</h3><p>جميع أقسام التطبيق مجمّعة هنا. اختر القسم لفتحه.</p></div><span class="status">قسم واحد · '+sectionShortcuts.length+' أقسام فرعية</span></div><div class="super-section-grid">'+sectionShortcuts.map(x=>'<button type="button" class="super-section-tile" data-super-section="'+x[0]+'"><span class="super-section-icon">'+x[3]+'</span><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span><span class="super-section-arrow">‹</span></button>').join('')+'</div></section>':'';
+    const overviewHtml=isSuper?'<section class="super-overview"><div class="super-overview-head"><div><h3>التقرير الشامل للتطبيق</h3><p>مؤشرات المراكز والموظفين والتسجيلات والأمان والملفات.</p></div><button type="button" class="outline small-btn" id="refreshSuperOverview">تحديث</button></div><div id="superAdminOverview">'+notice('جارٍ جمع مؤشرات التطبيق...')+'</div></section>':'';
+    panel(titles.management,overviewHtml+shortcutHtml+'<div class="admin-tabs">'+(isSuper?'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
+    if(isSuper){
+      document.querySelectorAll('[data-super-section]').forEach(b=>b.onclick=()=>openSection(b.dataset.superSection).catch(e=>alert(e.message||'تعذر فتح القسم.')));
+      $('refreshSuperOverview').onclick=renderSuperAdminOverview;
+      renderSuperAdminOverview();
+    }
     adminTab('requests');
     async function adminTab(tab){
       const target=$('adminContent');target.innerHTML=notice('جارٍ التحميل...');
