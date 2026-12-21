@@ -434,17 +434,19 @@
             ).join(''):notice('لا توجد رموز تفعيل سابقة.'))+
             '<p class="small-note">لا يُعرض الرمز الكامل في السجل بعد إنشائه؛ احتفظ بنسخته عند ظهوره لأنه لن يُعرض مرة أخرى.</p>';
           $('activationCodeForm').onsubmit=async e=>{
-            e.preventDefault();busy(e.currentTarget,true,'جارٍ إنشاء الرمز...');
+            e.preventDefault();const form=e.currentTarget;busy(form,true,'جارٍ إنشاء الرمز...');
             try{
               const {data,error}=await db.rpc('mudamid_create_center_admin_activation_code',{p_center_id:$('codeCenter').value,p_valid_for_hours:Number($('codeHours').value)});
               if(error)throw error;
               const created=Array.isArray(data)?data[0]:data;
               if(!created?.activation_code)throw new Error('لم يتم استلام رمز التفعيل.');
-              $('newActivationCode').innerHTML='<div class="notice"><b>احفظ هذا الرمز الآن؛ سيظهر مرة واحدة فقط.</b><p id="generatedActivationCode" dir="ltr" style="overflow-wrap:anywhere;font-weight:700;letter-spacing:1px">'+esc(created.activation_code)+'</p><button type="button" class="outline small-btn" id="copyActivationCode">نسخ الرمز</button><small>تنتهي صلاحيته: '+esc(new Date(created.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small></div>';
-              $('copyActivationCode').onclick=async()=>{try{await navigator.clipboard.writeText(created.activation_code);message('codeMsg','تم نسخ الرمز.');}catch(_){window.prompt('انسخ رمز التفعيل:',created.activation_code);}};
-              message('codeMsg','تم إنشاء الرمز بنجاح. شاركه مع مسؤول المركز المقصود فقط.');
+              await adminTab('activation-codes');
+              const note=document.createElement('div');note.className='notice';
+              note.innerHTML='<b>رمز التفعيل الجديد — احفظه الآن؛ سيظهر مرة واحدة فقط</b><p dir="ltr" style="overflow-wrap:anywhere;font-weight:700;letter-spacing:1px">'+esc(created.activation_code)+'</p><small>تنتهي صلاحيته: '+esc(new Date(created.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small><button type="button" class="outline small-btn" id="copyActivationCode">نسخ الرمز</button>';
+              $('adminContent').insertBefore(note,$('adminContent').firstChild);
+              $('copyActivationCode').onclick=async()=>{try{await navigator.clipboard.writeText(created.activation_code);alert('تم نسخ الرمز.');}catch(_){window.prompt('انسخ رمز التفعيل:',created.activation_code);}};
             }catch(err){message('codeMsg',err.message||'تعذر إنشاء الرمز.',true);}
-            finally{busy(e.currentTarget,false);}
+            finally{busy(form,false);}
           };
           document.querySelectorAll('[data-revoke-code]').forEach(b=>b.onclick=async()=>{
             if(!confirm('هل تريد إلغاء هذا الرمز؟ لن يمكن استخدامه بعد ذلك.'))return;
