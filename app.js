@@ -351,7 +351,7 @@
   async function management(){
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
-    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات التسجيل</button><button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات التسجيل</button><button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
     adminTab('requests');
     async function adminTab(tab){
@@ -374,6 +374,27 @@
             target.innerHTML+='<form id="transferForm" class="data-form"><h3>نقل موظف إلى مركز آخر</h3><label for="transferEmployee">الموظف</label><select id="transferEmployee" required><option value="">اختر الموظف</option>'+(data||[]).filter(r=>r.is_active&&r.role==='employee').map(r=>'<option value="'+r.id+'">'+esc(r.full_name)+' — '+esc(r.employee_number||'')+'</option>').join('')+'</select><label for="transferCenter">المركز الجديد</label><select id="transferCenter" required><option value="">اختر المركز</option>'+(centers.data||[]).map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('')+'</select>'+formField('تاريخ بداية العمل في المركز الجديد','transferDate','date','value="'+today()+'" required')+textArea('ملاحظات (اختياري)','transferNotes')+'<button class="primary" type="submit">تنفيذ النقل وتحديث السجل الوظيفي</button><p id="transferMsg" class="hint"></p></form>';
             $('transferForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ تنفيذ النقل...');try{const {error}=await db.rpc('mudamid_transfer_employee_center',{p_employee_id:$('transferEmployee').value,p_new_center_id:$('transferCenter').value,p_start_date:$('transferDate').value,p_notes:$('transferNotes').value.trim()||null});if(error)throw error;message('transferMsg','تم نقل الموظف وتحديث سجل انتقالاته.');adminTab('employees');}catch(err){message('transferMsg',err.message||'تعذر تنفيذ النقل.',true);}finally{busy(e.currentTarget,false);}};
           }
+        }else if(tab==='audit'&&isSuper){
+          const {data:logs,error}=await db.from('admin_audit_log')
+            .select('id,actor_employee_id,action,entity_table,entity_id,before_data,after_data,created_at')
+            .order('created_at',{ascending:false}).limit(100);
+          if(error)throw error;
+          const actorIds=[...new Set((logs||[]).map(x=>x.actor_employee_id).filter(Boolean))];
+          let actors={};
+          if(actorIds.length){
+            const {data:people,error:peopleError}=await db.from('employees').select('id,full_name').in('id',actorIds);
+            if(peopleError)throw peopleError;
+            (people||[]).forEach(p=>actors[p.id]=p.full_name);
+          }
+          const actionNames={INSERT:'إضافة',UPDATE:'تعديل',DELETE:'حذف'};
+          const details=value=>value?'<details><summary>عرض التفاصيل</summary><pre class="audit-json">'+esc(JSON.stringify(value,null,2))+'</pre></details>':'—';
+          target.innerHTML=(logs||[]).length?(logs||[]).map(log=>
+            '<article class="record"><div class="inline-actions"><b>'+esc(actionNames[log.action]||log.action)+'</b><span class="status">'+esc(log.entity_table)+'</span></div>'+
+            '<small>'+esc(new Date(log.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+' · المنفذ: '+esc(actors[log.actor_employee_id]||'حساب غير معروف')+'</small>'+
+            '<small>معرّف السجل: '+esc(log.entity_id||'—')+'</small>'+
+            '<div class="audit-diff"><div><b>قبل التغيير</b>'+details(log.before_data)+'</div><div><b>بعد التغيير</b>'+details(log.after_data)+'</div></div></article>'
+          ).join(''):notice('لا توجد تغييرات إدارية مسجلة حتى الآن.');
+
         }else if(tab==='centers'&&isSuper){
           const {data,error}=await db.from('health_centers').select('id,center_name,wilayat,governorate,status').order('center_name');
           if(error)throw error;
