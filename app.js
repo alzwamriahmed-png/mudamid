@@ -1007,5 +1007,50 @@
   db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;view('login');}});
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
+
+  // تثبيت التطبيق وإرشادات الإضافة للشاشة الرئيسية
+  let installPromptEvent = null;
+  const installButton = $('installApp');
+  const installHelp = $('installHelp');
+  const closeInstallHelp = () => { if(installHelp)installHelp.hidden=true; };
+  const isAppInstalled = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  function refreshInstallButton(){
+    if(!installButton)return;
+    if(isAppInstalled()){
+      installButton.textContent='✓ التطبيق مثبت';
+      installButton.disabled=true;
+      installButton.setAttribute('aria-label','تطبيق MUDAMID مثبت بالفعل');
+    }else{
+      installButton.textContent='＋ تثبيت التطبيق';
+      installButton.disabled=false;
+    }
+  }
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    installPromptEvent=event;
+    refreshInstallButton();
+  });
+  window.addEventListener('appinstalled',()=>{
+    installPromptEvent=null;
+    refreshInstallButton();
+    closeInstallHelp();
+  });
+  if(installButton)installButton.addEventListener('click',async()=>{
+    if(isAppInstalled()){refreshInstallButton();return;}
+    if(installPromptEvent){
+      const promptEvent=installPromptEvent;
+      installPromptEvent=null;
+      await promptEvent.prompt();
+      await promptEvent.userChoice.catch(()=>null);
+      refreshInstallButton();
+      return;
+    }
+    if(installHelp)installHelp.hidden=false;
+  });
+  if($('closeInstallHelp'))$('closeInstallHelp').addEventListener('click',closeInstallHelp);
+  if($('installHelpDone'))$('installHelpDone').addEventListener('click',closeInstallHelp);
+  if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
+  refreshInstallButton();
+
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 })();
