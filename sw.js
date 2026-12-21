@@ -1,5 +1,5 @@
-const CACHE_NAME = "mudamid-shell-20261221-v24";
-const ASSETS = ["./","./index.html","./styles.css?v=20261221-v13","./app.js?v=20261221-v22","./manifest.webmanifest"];
+const CACHE_NAME = "mudamid-shell-20261221-v25";
+const ASSETS = ["./","./index.html","./styles.css?v=20261221-v13","./app.js?v=20261221-v23","./manifest.webmanifest"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith("mudamid-")&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{const req=event.request;if(req.method!=="GET")return;const url=new URL(req.url);if(url.origin!==self.location.origin)return;event.respondWith((async()=>{try{const res=await fetch(req);if(res&&res.ok){const cache=await caches.open(CACHE_NAME);cache.put(req,res.clone());}return res;}catch(e){const cached=await caches.match(req);if(cached)return cached;if(req.mode==="navigate"){const fallback=await caches.match("./index.html");if(fallback)return fallback;}return new Response("لا يوجد اتصال بالإنترنت حالياً.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8"}});}})());});
