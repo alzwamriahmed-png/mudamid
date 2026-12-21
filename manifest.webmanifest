@@ -2,9 +2,18 @@
   "name": "MUDAMID - منصة المضمدين",
   "short_name": "MUDAMID",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#f5f8fa",
   "theme_color": "#125b86",
   "lang": "ar",
-  "dir": "rtl"
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./assets/mudamid-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
