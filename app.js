@@ -131,20 +131,42 @@
     }catch(err){await db.auth.signOut({scope:'local'}).catch(()=>{});employee=null;view('login');message('loginMessage',err.message||'حدث خطأ أثناء الدخول.',true);}
     finally{busy($('loginForm'),false);}
   }
+  function syncRegistrationType(){
+    const isAdmin=$('regType')?.value==='center_admin';
+    $('employeeRegFields').hidden=isAdmin;
+    $('centerAdminRegFields').hidden=!isAdmin;
+    $('regCenter').required=!isAdmin;
+    $('regAdminCenter').required=isAdmin;
+    $('regActivationCode').required=isAdmin;
+  }
+  async function loadRegistrationCenters(){
+    const select=$('regAdminCenter');if(!select)return;
+    try{
+      const {data,error}=await db.from('health_centers').select('id,center_name').eq('status','active').order('center_name');
+      if(error)throw error;
+      select.innerHTML='<option value="">اختر المركز الصحي</option>'+(data||[]).map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('');
+      if(!(data||[]).length)select.innerHTML='<option value="">لا توجد مراكز نشطة حالياً</option>';
+    }catch(err){select.innerHTML='<option value="">تعذر تحميل المراكز</option>';message('registerMessage','تعذر تحميل المراكز الصحية. حاول تحديث الصفحة.',true);}
+  }
   async function signUp(e){
     e.preventDefault();message('registerMessage','');
-    const full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_name=$('regCenter').value.trim(),password=$('regPassword').value,confirm=$('regConfirm').value;
-    if(full_name.length<3||employee_number.length<2||!email||center_name.length<2){message('registerMessage','أكمل جميع البيانات بشكل صحيح.',true);return;}
+    const requestType=$('regType').value,full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_name=requestType==='employee'?$('regCenter').value.trim():'',center_id=requestType==='center_admin'?$('regAdminCenter').value:'',activation_code=requestType==='center_admin'?$ ('regActivationCode').value.trim():'',phone=$('regPhone').value.trim()||null,password=$('regPassword').value,confirm=$('regConfirm').value;
+    if(full_name.length<3||employee_number.length<2||!email||(requestType==='employee'&&center_name.length<2)||(requestType==='center_admin'&&(!center_id||!activation_code))){message('registerMessage','أكمل البيانات المطلوبة بشكل صحيح.',true);return;}
     if(password.length<8){message('registerMessage','كلمة المرور يجب أن تكون 8 أحرف على الأقل.',true);return;}
     if(password!==confirm){message('registerMessage','كلمتا المرور غير متطابقتين.',true);return;}
     busy($('registerForm'),true,'جارٍ إرسال الطلب...');
     try{
-      signingUp=true;const {data,error}=await db.auth.signUp({email,password,options:{data:{signup_source:'mudamid',full_name,employee_number,center_name},emailRedirectTo:location.origin+location.pathname}});
+      const metadata=requestType==='center_admin'
+        ?{signup_source:'mudamid_center_admin',full_name,employee_number,phone,center_id,activation_code}
+        :{signup_source:'mudamid',full_name,employee_number,phone,center_name};
+      signingUp=true;const {data,error}=await db.auth.signUp({email,password,options:{data:metadata,emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
       if(!data.user)throw new Error('لم نستلم تأكيد إنشاء الحساب. أعد المحاولة لاحقاً.');
       if(data.session)await db.auth.signOut({scope:'local'});
-      $('registerForm').reset();view('register');
-      message('registerMessage','تم إنشاء طلب التسجيل. إذا طُلب تأكيد البريد، افتح رسالة التأكيد أولاً. لن تتمكن من الدخول حتى يراجع المسؤول طلبك ويعتمده.',false);
+      $('registerForm').reset();$('regType').value='employee';syncRegistrationType();view('register');
+      message('registerMessage',requestType==='center_admin'
+        ?'تم إرسال طلب مسؤول المركز. ستصلك رسالة تأكيد البريد إن كانت مطلوبة، ولن يتفعل الحساب إلا بعد مراجعة وموافقة صاحب التطبيق.'
+        :'تم إنشاء طلب التسجيل. إذا طُلب تأكيد البريد، افتح رسالة التأكيد أولاً. لن تتمكن من الدخول حتى يراجع المسؤول طلبك ويعتمده.',false);
     }catch(err){message('registerMessage','تعذر إرسال الطلب: '+(err.message||'تحقق من البيانات وحاول مجدداً.'),true);}
     finally{signingUp=false;busy($('registerForm'),false);}
   }
@@ -351,18 +373,90 @@
   async function management(){
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
-    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات التسجيل</button><button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    panel(titles.management,'<div class="admin-tabs"><button class="outline" data-admin-tab="requests">طلبات الموظفين</button>'+(isSuper?'<button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي المراكز</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button>':'')+'<button class="outline" data-admin-tab="employees">الموظفون</button>'+(isSuper?'<button class="outline" data-admin-tab="centers">المراكز الصحية</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
     adminTab('requests');
     async function adminTab(tab){
       const target=$('adminContent');target.innerHTML=notice('جارٍ التحميل...');
       try{
         if(tab==='requests'){
-          let q=db.from('registration_requests').select('id,full_name,email,employee_number,requested_center_name,center_id,status,created_at').eq('status','pending').order('created_at',{ascending:true});
+          let q=db.from('registration_requests').select('id,full_name,email,employee_number,requested_center_name,center_id,status,created_at,phone').eq('request_type','employee').eq('status','pending').order('created_at',{ascending:true});
           const {data,error}=await q;if(error)throw error;
           const centers=isSuper?await db.from('health_centers').select('id,center_name').eq('status','active').order('center_name'):{data:[]};
           target.innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.full_name)+'</b><small>الرقم الوظيفي: '+esc(r.employee_number)+' · '+esc(r.email)+'</small><p>المركز المطلوب: '+esc(r.requested_center_name||'غير محدد')+'</p><div class="admin-request" data-request="'+r.id+'">'+(isSuper?'<select class="req-center"><option value="">اختر المركز المعتمد</option>'+(centers.data||[]).map(c=>'<option value="'+c.id+'" '+(r.center_id===c.id?'selected':'')+'>'+esc(c.center_name)+'</option>').join('')+'</select>':'<p class="small-note">مراجعة الطلب ضمن المركز الصحي المسجل.</p>')+'<input class="req-note" placeholder="ملاحظة للمراجعة (اختياري)"><div class="inline-actions"><button class="primary small-btn" data-approve="'+r.id+'">اعتماد</button><button class="outline small-btn" data-reject="'+r.id+'">رفض</button></div></div></article>').join(''):notice('لا توجد طلبات معلقة.');
           document.querySelectorAll('[data-approve],[data-reject]').forEach(b=>b.onclick=async()=>{const wrap=b.closest('.admin-request'),id=b.dataset.approve||b.dataset.reject,centerSelect=wrap.querySelector('.req-center'),note=wrap.querySelector('.req-note').value.trim()||null;try{if(b.dataset.approve&&isSuper){const center=centerSelect?.value;if(!center)throw new Error('اختر المركز الصحي أولاً.');const {error:assignError}=await db.rpc('mudamid_assign_registration_center',{p_request_id:id,p_center_id:center});if(assignError)throw assignError;}const {error}=await db.rpc('mudamid_review_registration',{p_request_id:id,p_decision:b.dataset.approve?'approved':'rejected',p_note:note});if(error)throw error;adminTab('requests');}catch(e){alert(e.message||'تعذر تنفيذ الإجراء.');}});
+        }else if(tab==='center-admin-requests'&&isSuper){
+          const {data,error}=await db.from('registration_requests')
+            .select('id,full_name,email,employee_number,phone,requested_center_name,center_id,created_at,activation_code_id')
+            .eq('request_type','center_admin').eq('status','pending').order('created_at',{ascending:true});
+          if(error)throw error;
+          target.innerHTML=(data||[]).length?(data||[]).map(r=>
+            '<article class="record"><b>'+esc(r.full_name)+'</b>'+
+            '<small>الرقم الوظيفي: '+esc(r.employee_number)+' · '+esc(r.email)+'</small>'+
+            '<small>الهاتف: '+esc(r.phone||'غير مسجل')+'</small>'+
+            '<p>المركز المطلوب إدارته: <b>'+esc(r.requested_center_name||'غير محدد')+'</b></p>'+
+            '<small>تاريخ الطلب: '+esc(new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
+            '<div class="admin-request" data-center-admin-request="'+r.id+'">'+
+            '<input class="req-note" placeholder="ملاحظة للمراجعة (اختياري)">'+
+            '<div class="inline-actions"><button class="primary small-btn" data-center-admin-approve="'+r.id+'">الموافقة وتفعيل مسؤول المركز</button>'+
+            '<button class="outline small-btn" data-center-admin-reject="'+r.id+'">رفض الطلب</button></div></div></article>'
+          ).join(''):notice('لا توجد طلبات مسؤول مركز معلقة.');
+          document.querySelectorAll('[data-center-admin-approve],[data-center-admin-reject]').forEach(b=>b.onclick=async()=>{
+            const wrap=b.closest('.admin-request'),id=b.dataset.centerAdminApprove||b.dataset.centerAdminReject;
+            const note=wrap.querySelector('.req-note').value.trim()||null;
+            const approve=!!b.dataset.centerAdminApprove;
+            if(approve&&!confirm('هل راجعت بيانات مقدم الطلب وتريد تفعيل حسابه كمسؤول لهذا المركز؟'))return;
+            b.disabled=true;
+            try{
+              const {error}=await db.rpc('mudamid_review_registration',{p_request_id:id,p_decision:approve?'approved':'rejected',p_note:note});
+              if(error)throw error;
+              adminTab('center-admin-requests');
+            }catch(err){alert(err.message||'تعذر مراجعة الطلب.');b.disabled=false;}
+          });
+        }else if(tab==='activation-codes'&&isSuper){
+          const {data:centers,error:centersError}=await db.from('health_centers').select('id,center_name').eq('status','active').order('center_name');
+          if(centersError)throw centersError;
+          const {data:codes,error:codesError}=await db.rpc('mudamid_list_center_admin_activation_codes');
+          if(codesError)throw codesError;
+          const statusLabels={active:'صالح وغير مستخدم',used:'مستخدم',expired:'منتهي الصلاحية',revoked:'ملغى'};
+          target.innerHTML=
+            '<form id="activationCodeForm" class="data-form"><h3>إنشاء رمز تفعيل لمسؤول مركز</h3>'+
+            '<label for="codeCenter">المركز الصحي</label><select id="codeCenter" required><option value="">اختر المركز</option>'+(centers||[]).map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('')+'</select>'+
+            '<label for="codeHours">مدة صلاحية الرمز</label><select id="codeHours" required><option value="24">24 ساعة</option><option value="72">3 أيام</option><option value="168">7 أيام</option><option value="720">30 يوماً</option></select>'+
+            '<button class="primary" type="submit">إنشاء رمز جديد</button><p id="codeMsg" class="hint"></p><div id="newActivationCode"></div></form>'+
+            '<h3>سجل رموز التفعيل</h3>'+
+            ((codes||[]).length?(codes||[]).map(c=>
+              '<article class="record"><b>'+esc(c.center_name)+'</b><span class="status">'+esc(statusLabels[c.status]||c.status)+'</span>'+
+              '<small>أُنشئ: '+esc(new Date(c.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+
+              ' · ينتهي: '+esc(new Date(c.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
+              (c.used_at?'<small>استُخدم: '+esc(new Date(c.used_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'')+
+              (c.status==='active'?'<button class="outline small-btn" data-revoke-code="'+c.id+'">إلغاء الرمز</button>':'')+'</article>'
+            ).join(''):notice('لا توجد رموز تفعيل سابقة.'))+
+            '<p class="small-note">لا يُعرض الرمز الكامل في السجل بعد إنشائه؛ احتفظ بنسخته عند ظهوره لأنه لن يُعرض مرة أخرى.</p>';
+          $('activationCodeForm').onsubmit=async e=>{
+            e.preventDefault();busy(e.currentTarget,true,'جارٍ إنشاء الرمز...');
+            try{
+              const {data,error}=await db.rpc('mudamid_create_center_admin_activation_code',{p_center_id:$('codeCenter').value,p_valid_for_hours:Number($('codeHours').value)});
+              if(error)throw error;
+              const created=Array.isArray(data)?data[0]:data;
+              if(!created?.activation_code)throw new Error('لم يتم استلام رمز التفعيل.');
+              $('newActivationCode').innerHTML='<div class="notice"><b>احفظ هذا الرمز الآن؛ سيظهر مرة واحدة فقط.</b><p id="generatedActivationCode" dir="ltr" style="overflow-wrap:anywhere;font-weight:700;letter-spacing:1px">'+esc(created.activation_code)+'</p><button type="button" class="outline small-btn" id="copyActivationCode">نسخ الرمز</button><small>تنتهي صلاحيته: '+esc(new Date(created.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small></div>';
+              $('copyActivationCode').onclick=async()=>{try{await navigator.clipboard.writeText(created.activation_code);message('codeMsg','تم نسخ الرمز.');}catch(_){window.prompt('انسخ رمز التفعيل:',created.activation_code);}};
+              message('codeMsg','تم إنشاء الرمز بنجاح. شاركه مع مسؤول المركز المقصود فقط.');
+              adminTab('activation-codes');
+              // Preserve the one-time secret in the freshly rendered panel after refreshing metadata.
+              const current=$('adminContent');
+              const note=document.createElement('div');note.className='notice';note.innerHTML='<b>رمز التفعيل الجديد — احفظه الآن</b><p dir="ltr" style="overflow-wrap:anywhere;font-weight:700">'+esc(created.activation_code)+'</p><button type="button" class="outline small-btn" id="copyActivationCodeAgain">نسخ الرمز</button>';
+              current.insertBefore(note,current.firstChild);
+              $('copyActivationCodeAgain').onclick=async()=>{try{await navigator.clipboard.writeText(created.activation_code);alert('تم نسخ الرمز.');}catch(_){window.prompt('انسخ رمز التفعيل:',created.activation_code);}};
+            }catch(err){message('codeMsg',err.message||'تعذر إنشاء الرمز.',true);}
+            finally{busy(e.currentTarget,false);}
+          };
+          document.querySelectorAll('[data-revoke-code]').forEach(b=>b.onclick=async()=>{
+            if(!confirm('هل تريد إلغاء هذا الرمز؟ لن يمكن استخدامه بعد ذلك.'))return;
+            try{const {error}=await db.rpc('mudamid_revoke_center_admin_activation_code',{p_code_id:b.dataset.revokeCode});if(error)throw error;adminTab('activation-codes');}
+            catch(err){alert(err.message||'تعذر إلغاء الرمز.');}
+          });
         }else if(tab==='employees'){
           let q=db.from('employees').select('id,full_name,employee_number,email,role,is_active,center_id').order('full_name');if(!isSuper)q=q.eq('center_id',employee.center_id);
           const {data,error}=await q;if(error)throw error;
@@ -483,7 +577,8 @@
     $('contentPanel').scrollIntoView({behavior:'smooth',block:'start'});
   }
   $('loginForm').addEventListener('submit',signIn);$('registerForm').addEventListener('submit',signUp);$('resetPasswordForm').addEventListener('submit',resetPassword);$('logout').addEventListener('click',logout);
-  $('showRegister').onclick=()=>{view('register');message('registerMessage','');};$('showLogin').onclick=()=>view('login');$('forgotPassword').onclick=forgotPassword;
+  $('regType').addEventListener('change',syncRegistrationType);syncRegistrationType();
+  $('showRegister').onclick=()=>{view('register');message('registerMessage','');syncRegistrationType();loadRegistrationCenters();};$('showLogin').onclick=()=>view('login');$('forgotPassword').onclick=forgotPassword;
   document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>openSection(b.dataset.section).catch(e=>alert(e.message||'حدث خطأ.'))));
   document.querySelectorAll('[data-summary-period]').forEach(b=>b.addEventListener('click',()=>renderWorkSummary(b.dataset.summaryPeriod)));
   db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;view('login');}});
