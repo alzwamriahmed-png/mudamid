@@ -1,9 +1,9 @@
 -- MUDAMID password recovery workflow.
--- Prepared for review only. Do not apply until the project owner approves it.
+-- MUDAMID password recovery workflow. Keep this migration and its Edge Function in sync.
 
 create table if not exists public.password_recovery_requests (
   id uuid primary key default gen_random_uuid(),
-  employee_id uuid not null references public.employees(id) on delete cascade,
+  employee_id uuid not null references public.employees(id) on delete restrict,
   center_id uuid not null references public.health_centers(id),
   ticket_hash bytea not null unique,
   status text not null default 'pending'
@@ -20,6 +20,7 @@ create table if not exists public.password_recovery_requests (
   processing_token uuid,
   processing_at timestamptz,
   created_at timestamptz not null default now(),
+  request_expires_at timestamptz not null default (now() + interval '30 minutes'),
   updated_at timestamptz not null default now(),
   constraint password_recovery_code_state_check check (
     (status in ('issued','processing') and code_hash is not null and code_expires_at is not null)
@@ -73,6 +74,7 @@ declare
   v_ticket uuid:=gen_random_uuid();
   v_request_id uuid;
 begin
+  if (select auth.uid()) is not null then raise exception 'Sign out before requesting password recovery'; end if;
   if p_identifier is null or length(btrim(p_identifier))<2 or length(btrim(p_identifier))>254 then
     return jsonb_build_object('ticket',v_ticket);
   end if;
@@ -88,6 +90,7 @@ begin
   order by e.created_at desc limit 1;
 
   if found then
+    perform pg_advisory_xact_lock(hashtextextended(v_employee.id::text, 0));
     update public.password_recovery_requests
        set status='superseded',code_hash=null,processing_token=null,updated_at=now()
      where employee_id=v_employee.id and status in ('pending','confirmed','issued','processing');
@@ -115,6 +118,7 @@ begin
      set status='confirmed',confirmed_at=now(),updated_at=now()
    where ticket_hash=extensions.digest(convert_to(p_ticket::text,'UTF8'),'sha256')
      and status='pending'
+     and request_expires_at>now()
   returning * into v_request;
 
   if found then
@@ -144,7 +148,7 @@ begin
   from public.password_recovery_requests r
   join public.employees e on e.id=r.employee_id
   join public.health_centers c on c.id=r.center_id
-  where r.status='confirmed' and (v_role='super_admin' or r.center_id=v_center)
+  where r.status='confirmed' and r.request_expires_at>now() and (v_role='super_admin' or r.center_id=v_center)
   order by r.confirmed_at asc;
 end;
 $function$;
@@ -168,7 +172,7 @@ begin
 
   select * into v_request
   from public.password_recovery_requests
-  where id=p_request_id and status='confirmed'
+  where id=p_request_id and status='confirmed' and request_expires_at>now()
     and (v_role='super_admin' or center_id=v_center)
   for update;
   if not found then raise exception 'Recovery request is unavailable'; end if;
@@ -211,7 +215,7 @@ begin
   update public.password_recovery_requests
      set status='rejected',rejected_at=now(),rejection_reason=btrim(p_reason),
          code_hash=null,processing_token=null,updated_at=now()
-   where id=p_request_id and status='confirmed'
+   where id=p_request_id and status='confirmed' and request_expires_at>now()
      and (v_role='super_admin' or center_id=v_center)
   returning * into v_request;
   if not found then raise exception 'Recovery request is unavailable'; end if;
@@ -289,9 +293,11 @@ begin
   update public.password_recovery_requests
      set status='used',used_at=now(),code_hash=null,processing_token=null,processing_at=null,updated_at=now()
    where id=p_request_id and status='processing'
-     and processing_token=p_processing_token and code_expires_at>now()
+     and processing_token=p_processing_token
   returning * into v_request;
-  if not found then return false; end if;
+  if not found then
+    return exists(select 1 from public.password_recovery_requests where id=p_request_id and status='used' and used_at is not null);
+  end if;
 
   insert into public.password_recovery_events(request_id,employee_id,center_id,event_type)
   values(v_request.id,v_request.employee_id,v_request.center_id,'password_changed');
@@ -324,3 +330,10 @@ grant execute on function public.mudamid_reject_password_recovery_request(uuid,t
 grant execute on function public.mudamid_validate_password_recovery_code(text,text,uuid) to service_role;
 grant execute on function public.mudamid_complete_password_recovery(uuid,uuid) to service_role;
 grant execute on function public.mudamid_release_password_recovery_code(uuid,uuid) to service_role;
+
+
+-- Cover the two foreign keys reported by the database performance advisor.
+create index if not exists sterilization_cycle_evidence_center_id_idx
+  on public.sterilization_cycle_evidence(center_id);
+create index if not exists sterilization_cycle_evidence_employee_id_idx
+  on public.sterilization_cycle_evidence(employee_id);
