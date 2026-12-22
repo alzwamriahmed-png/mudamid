@@ -1088,3 +1088,49 @@ th{background:#edf3ed;color:var(--primary-dark)}
 .test-lab-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.test-lab-actions button{padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--background);color:var(--text);font:inherit;font-size:11px}
 .test-lab-form{display:grid;gap:8px;margin-top:10px}.test-lab-form input,.test-lab-form textarea,.test-lab-form select{width:100%}.test-lab-form textarea{min-height:75px}.test-lab-log{max-height:230px;overflow:auto}.test-lab-log li{margin:7px 0;font-size:11px;line-height:1.6}.test-lab-empty{padding:15px;border-radius:12px;background:var(--background);color:var(--muted);font-size:12px}
 @media(max-width:600px){.test-lab-controls{grid-template-columns:1fr}.test-lab-role-grid,.test-lab-nav{grid-template-columns:1fr 1fr}.test-lab-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* تحسين الواجهة الرئيسية للموظف */
+#dashboard .welcome{padding:12px 0 5px}
+#dashboard .welcome h1{font-size:clamp(19px,3vw,24px)}
+#dashboard .welcome .muted{font-size:11px}
+#dashboard .motivation{margin:6px 0 10px;padding:10px 13px;border-radius:13px}
+#dashboard .motivation small{font-size:10px}
+#dashboard .motivation p{font-size:12px;line-height:1.65}
+#dashboard .work-summary{margin:8px 0 15px;padding:11px 12px;border-radius:14px}
+#dashboard .summary-clock{margin-bottom:7px;padding:5px 8px;font-size:10px}
+#dashboard .summary-heading h2{font-size:16px}
+#dashboard .summary-heading p{font-size:10px}
+#dashboard .summary-mark{width:27px;height:27px}
+#dashboard .summary-periods{margin:8px 0;padding:3px}
+#dashboard .summary-period{min-height:31px;font-size:11px}
+#dashboard .summary-values{grid-template-columns:1fr;gap:5px}
+#dashboard .summary-total{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:7px}
+#dashboard .summary-total b{font-size:21px}
+#dashboard .summary-total small,#dashboard .summary-total span{font-size:9px}
+#dashboard .summary-categories{margin-top:7px}
+#dashboard .summary-chart{gap:9px;padding:7px;border-radius:11px}
+#dashboard .summary-donut{width:82px;height:82px;flex-basis:82px}
+#dashboard .summary-donut-hole{width:51px;height:51px}
+#dashboard .summary-legend{grid-template-columns:1fr 1fr;gap:6px}
+#dashboard .summary-legend-item{font-size:9px;min-height:22px}
+#dashboard .summary-legend-value{font-size:9px}
+#dashboard .summary-note{font-size:9px;line-height:1.5;margin-top:7px}
+#dashboard .section-head{margin:13px 0 8px}
+#dashboard .section-head h2{font-size:16px}
+#dashboard .section-head p{font-size:10px}
+#dashboard .tiles{gap:8px}
+#dashboard .tile{min-height:82px;padding:9px;gap:9px;border-radius:12px}
+#dashboard .tile-icon{width:36px;height:36px;flex-basis:36px;font-size:18px;border-radius:10px}
+#dashboard .tile b{font-size:11px}
+#dashboard .tile small{font-size:9px;line-height:1.4}
+#dashboard #contentPanel{margin-top:12px;padding:13px}
+@media(max-width:600px){
+ #dashboard .summary-chart{align-items:center}
+ #dashboard .summary-donut{width:74px;height:74px;flex-basis:74px}
+ #dashboard .summary-donut-hole{width:46px;height:46px}
+ #dashboard .summary-legend{grid-template-columns:1fr 1fr;gap:5px}
+ #dashboard .summary-legend-item{font-size:8px;gap:4px}
+ #dashboard .summary-legend-value{font-size:8px}
+ #dashboard .tile{min-height:91px;padding:8px 6px}
+}
