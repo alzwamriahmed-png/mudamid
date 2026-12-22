@@ -924,7 +924,7 @@
     if(!employee||employee.role!=='center_admin'||!$('managerKpis'))return;
     const center=employee.center_id,day=today();
     try{
-      const staff=await db.from('employees').select('id').eq('center_id',center).eq('is_active',true);
+      const staff=await db.from('employees').select('id').eq('center_id',center).eq('role','employee').eq('is_active',true);
       if(staff.error)throw staff.error;
       const staffIds=(staff.data||[]).map(x=>x.id);
       const tomorrow=new Date(Date.parse(day+'T00:00:00+04:00')+86400000).toISOString();
@@ -963,7 +963,7 @@
         target.innerHTML='<section class="manager-welcome"><h3>مرحباً '+esc(employee.full_name)+'</h3><p>من هنا تتابع الموظفين وجودة الأعمال والبلاغات والطلبات، وتوثّق إنجازاتك الإدارية.</p><div class="manager-quick-grid"><button data-manager-tab="employees">ملفات الموظفين</button><button data-manager-tab="reports">متابعة البلاغات</button><button data-manager-tab="messages">إرسال رسالة للموظفين</button><button data-manager-tab="manager-report">تقرير إنجازاتي</button></div></section>';
         target.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.managerTab));
       }else if(tab==='employees'){
-        const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).order('full_name');
+        const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
         if(error)throw error;
         const ids=(data||[]).map(x=>x.id);
         const [daily,coverage,ster]=await Promise.all([
@@ -992,9 +992,32 @@
       }else if(tab==='manager-report'){
         await centerAdminPerformanceReport();
       }else if(tab==='requests'){
-        const {data,error}=await db.from('registration_requests').select('id,full_name,email,employee_number,requested_center_name,created_at,phone').eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending').order('created_at',{ascending:true});
+        const {data,error}=await db.from('registration_requests')
+          .select('id,full_name,email,employee_number,requested_center_name,created_at,phone')
+          .eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending')
+          .order('created_at',{ascending:true});
         if(error)throw error;
-        target.innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.full_name)+'</b><small>'+esc(r.employee_number||'—')+' · '+esc(r.email)+'</small><small>تاريخ الطلب: '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>راجع الطلب من إجراءات التسجيل المعتمدة.</p></article>').join(''):notice('لا توجد طلبات تسجيل معلقة لهذا المركز.');
+        target.innerHTML=(data||[]).length?(data||[]).map(r=>
+          '<article class="record"><b>'+esc(r.full_name)+'</b>'+
+          '<small>'+esc(r.employee_number||'—')+' · '+esc(r.email)+'</small>'+
+          '<small>تاريخ الطلب: '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
+          '<div class="admin-request" data-center-registration="'+r.id+'">'+
+          '<input class="center-registration-note" placeholder="ملاحظة للمراجعة (اختياري)">'+
+          '<div class="inline-actions"><button class="primary small-btn" data-center-registration-approve="'+r.id+'">اعتماد</button>'+
+          '<button class="outline small-btn" data-center-registration-reject="'+r.id+'">رفض</button></div></div></article>'
+        ).join(''):notice('لا توجد طلبات تسجيل معلقة لهذا المركز.');
+        target.querySelectorAll('[data-center-registration-approve],[data-center-registration-reject]').forEach(b=>b.onclick=async()=>{
+          const id=b.dataset.centerRegistrationApprove||b.dataset.centerRegistrationReject;
+          const approve=!!b.dataset.centerRegistrationApprove;
+          const wrap=b.closest('[data-center-registration]'),note=wrap.querySelector('.center-registration-note').value.trim()||null;
+          if(approve&&!confirm('هل راجعت بيانات الموظف وتريد اعتماد طلب التسجيل؟'))return;
+          b.disabled=true;
+          try{
+            const {error}=await db.rpc('mudamid_review_registration',{p_request_id:id,p_decision:approve?'approved':'rejected',p_note:note});
+            if(error)throw error;
+            await centerAdminTab('requests');
+          }catch(err){alert(err.message||'تعذر مراجعة طلب التسجيل.');b.disabled=false;}
+        });
       }
     }catch(err){target.innerHTML=notice('تعذر تحميل القسم: '+(err.message||'تحقق من صلاحيات الحساب.'));}
   }
@@ -1293,7 +1316,6 @@
       ['external-tasks','المهام الخارجية','التكليفات خارج المركز','➜'],
       ['initiatives','المبادرات','مبادرات وإنجازات المراكز','★'],
       ['achievements','منجز والتقارير','استعراض السجلات والتقارير','▤'],
-      ['work-reviews','ملاحظات مسؤول التمريض','مراجعة الملاحظات والردود والتصحيحات','✎'],
       ['account','إعدادات الحساب','إعدادات الحساب وكلمة المرور','⚙']
     ];
     const shortcutHtml=isSuper?'<section class="super-aggregate"><div class="super-section-heading"><div><h3>الأقسام</h3><p>جميع أقسام التطبيق مجمّعة هنا. اختر القسم لفتحه.</p></div><span class="status">قسم واحد · '+sectionShortcuts.length+' أقسام فرعية</span></div><div class="super-section-grid">'+sectionShortcuts.map(x=>'<button type="button" class="super-section-tile" data-super-section="'+x[0]+'"><span class="super-section-icon">'+x[3]+'</span><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span><span class="super-section-arrow">‹</span></button>').join('')+'</div></section>':'';
