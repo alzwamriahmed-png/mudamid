@@ -1367,7 +1367,7 @@
             }catch(err){alert(err.message||'تعذر مراجعة الطلب.');b.disabled=false;}
           });
         }else if(tab==='password-recovery'){
-          const {data:requests,error}=await db.rpc('mudamid_list_center_password_recovery_requests');
+          const {data:requests,error}=await db.rpc('mudamid_list_password_recovery_requests');
           if(error)throw error;
           target.innerHTML=(requests||[]).length?(requests||[]).map(r=>
             '<article class="record"><b>'+esc(r.employee_name)+'</b>'+
