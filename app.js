@@ -898,7 +898,7 @@
 
   function centerAdminManagement(){
     if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}
-    const managerTitle=employee.job_title||'مسؤول التمريض';
+    const managerTitle='مسؤول التمريض'+(employee.job_title?' · '+employee.job_title:'');
     panel('لوحة مسؤول التمريض',
       '<section class="manager-hero"><div><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p></div><span class="manager-fingerprint">◉</span></section>'+
       '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
