@@ -1037,7 +1037,12 @@
       if(r.image_path){const signed=await db.storage.from('mudamid-files').createSignedUrl(r.image_path,600);if(signed.data?.signedUrl&&$('manager-report-photo-'+r.id))$('manager-report-photo-'+r.id).innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة البلاغ"></a>';}
       const u=await db.from('incident_report_updates').select('body,created_at,author_employee_id').eq('report_id',r.id).order('created_at');
       if(u.error)throw u.error;
-      const el=$('mgr-report-updates-'+r.id);if(el)el.innerHTML=(u.data||[]).map(x=>'<p class="small-note">'+esc(x.body)+' · '+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>').join('');
+      const authorIds=[...new Set((u.data||[]).map(x=>x.author_employee_id).filter(Boolean))];
+      const authors=authorIds.length?await db.from('employees').select('id,full_name,job_title').in('id',authorIds):{data:[],error:null};
+      if(authors.error)throw authors.error;
+      const authorNames=Object.fromEntries((authors.data||[]).map(x=>[x.id,x.full_name]));
+      const el=$('mgr-report-updates-'+r.id);
+      if(el)el.innerHTML=(u.data||[]).map(x=>'<p class="small-note">'+esc(x.body)+' · بواسطة '+esc(authorNames[x.author_employee_id]||'موظف')+' · '+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>').join('');
     }
     target.querySelectorAll('[data-manager-save-report]').forEach(b=>b.onclick=async()=>{
       const id=b.dataset.managerSaveReport,status=$('mgr-report-status-'+id).value,reason=$('mgr-report-reason-'+id).value.trim();
