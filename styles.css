@@ -1004,3 +1004,75 @@ th{background:#edf3ed;color:var(--primary-dark)}
 .recovery-card [hidden]{display:none!important}
 .recovery-code-result{margin-bottom:14px}
 .recovery-code-value{font-size:1.7rem;font-weight:800;letter-spacing:.18em;text-align:center;margin:12px 0;direction:ltr}
+
+
+/* Nursing manager workspace */
+.manager-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:20px;margin:10px 0 16px;border-radius:20px;background:linear-gradient(120deg,#123e50,#176d73);color:#fff;box-shadow:0 10px 28px rgba(18,62,80,.14)}
+.manager-hero small{display:block;color:#c8e5e5;font-size:11px;font-weight:700}
+.manager-hero h2{margin:5px 0 2px;color:#fff;font-size:22px}
+.manager-hero p{margin:0;color:#d7eeee;font-size:13px}
+.manager-fingerprint{display:grid;place-items:center;width:54px;height:54px;border:1px solid rgba(255,255,255,.28);border-radius:17px;background:rgba(255,255,255,.1);font-size:30px}
+.manager-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.manager-kpi{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:15px;background:var(--surface);box-shadow:0 4px 15px rgba(20,50,60,.035)}
+.manager-kpi small{color:var(--muted);font-size:11px;line-height:1.5}
+.manager-kpi b{font-size:25px;line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
+.manager-kpi span{font-size:10px;color:var(--muted)}
+.manager-kpi .danger-text,.danger-text{color:#c62828!important}
+.manager-updated{grid-column:1/-1;margin:0;color:var(--muted);font-size:10px;text-align:left}
+.manager-tabs{display:flex;gap:7px;overflow-x:auto;padding:5px 1px 12px;margin:14px 0;border-bottom:1px solid var(--border);scrollbar-width:thin}
+.manager-tabs button{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:700}
+.manager-tabs button.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+.manager-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#c62828;color:#fff;font-size:10px;font-weight:800}
+.manager-badge[hidden]{display:none}
+.manager-welcome{padding:16px;border:1px solid var(--border);border-radius:17px;background:var(--surface)}
+.manager-welcome h3,.manager-list-head h3{margin:0 0 5px}
+.manager-welcome p,.manager-list-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.8}
+.manager-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
+.manager-quick-grid button{padding:13px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-secondary);color:var(--text);font:inherit;font-size:12px;font-weight:700}
+.manager-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
+.manager-list-head input{max-width:230px;min-width:130px}
+.manager-employee-card{display:flex;align-items:center;gap:12px;width:100%;padding:13px;margin:8px 0;border:1px solid var(--border);border-radius:15px;background:var(--surface);color:var(--text);text-align:right;font:inherit;cursor:pointer}
+.manager-employee-card:hover{border-color:var(--primary)}
+.manager-avatar{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:14px;background:var(--primary-light);color:var(--primary-dark);font-size:23px}
+.manager-avatar.large{width:58px;height:58px;font-size:29px}
+.manager-employee-info{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+.manager-employee-info b{font-size:14px}
+.manager-employee-info small{color:var(--muted);font-size:10px;line-height:1.5}
+.manager-card-arrow{font-size:25px;color:var(--muted)}
+.manager-employee-profile{display:flex;align-items:center;gap:13px;padding:15px;margin:12px 0;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.manager-employee-profile h3{margin:0 0 4px}
+.manager-employee-profile p,.manager-employee-profile small{margin:2px 0;color:var(--muted);font-size:11px}
+.manager-work-record{margin:10px 0;padding:15px}
+.manager-work-record> b{display:block;margin-bottom:9px}
+.manager-attachments{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.manager-attachments a,.manager-photo{display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border);border-radius:10px;color:var(--primary);font-size:11px}
+.manager-attachments img,.manager-photo img{display:block;width:112px;height:92px;object-fit:cover}
+.manager-review-form{display:grid;gap:8px;margin-top:13px;padding:12px;border:1px dashed var(--border);border-radius:13px;background:var(--surface-secondary)}
+.manager-review-form label,.manager-report-actions label{font-size:11px;font-weight:700}
+.manager-review-form textarea{min-height:75px}
+.manager-review-history{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:12px;background:var(--surface-secondary)}
+.manager-review-history> b{font-size:12px}
+.manager-review-history article{padding:9px;border-radius:10px;background:var(--surface)}
+.manager-review-history article p{margin:6px 0;font-size:12px;line-height:1.7}
+.manager-review-history article small,.manager-review-reply small{display:block;color:var(--muted);font-size:10px}
+.manager-review-reply{margin:8px 0;padding:9px;border-right:3px solid var(--primary);border-radius:8px;background:var(--surface-secondary)}
+.manager-review-reply p{margin:5px 0;font-size:12px}
+.manager-report-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.manager-report-title b{flex:1}
+.manager-report-actions{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-secondary)}
+.manager-report-actions input,.manager-report-actions select{width:100%}
+.status-open{background:#fff0ef;color:#b42318;border-color:#ffd2ce}
+.status-closed{background:#eaf7ef;color:#167343;border-color:#c9ebd5}
+.center-message-banner{margin:10px 0 16px;padding:16px 18px;border:1px solid #e7d29c;border-radius:16px;background:linear-gradient(120deg,#fff8e7,#fffdf7);color:#493d22;box-shadow:0 8px 22px rgba(119,92,31,.08)}
+.center-message-banner[hidden]{display:none!important}
+.center-message-head{display:flex;justify-content:space-between;gap:10px;color:#8b6a2c;font-size:10px;font-weight:800}
+.center-message-banner h3{margin:7px 0;color:#59431c;font-size:16px}
+.center-message-banner p{margin:0 0 8px;color:#51472f;font-size:13px;line-height:1.9;white-space:pre-wrap}
+.center-message-banner small{color:#8b6a2c;font-size:10px}
+.employee-review-card{padding:15px;margin:10px 0}
+.employee-review-card> b{display:block;margin-bottom:6px}
+.employee-review-reply-form{display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-secondary)}
+.employee-review-reply-form textarea{min-height:72px}
+.manager-report-kpis{margin-top:14px}
+@media(max-width:700px){.manager-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-list-head{align-items:stretch;flex-direction:column}.manager-list-head input{max-width:none;width:100%}.manager-hero{padding:16px}.manager-hero h2{font-size:19px}.manager-tabs button{padding:9px 11px}.manager-quick-grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){.manager-employee-card{transition:none}}
