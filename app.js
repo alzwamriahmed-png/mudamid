@@ -6,6 +6,9 @@
   const $ = (id) => document.getElementById(id);
   let centerAdminRefreshTimer = null;
   let centerMessageTimer = null;
+  let workSummaryChannel = null;
+  let workSummaryRefreshTimer = null;
+  let activeSummaryPeriod = 'all';
   const sections = ['profile','daily-work','coverage','sterilization','reports','external-tasks','initiatives','achievements','work-reviews','account','management'];
   const titles = {'daily-work':'سجل الأعمال اليومية','coverage':'غرفة المعاينة','sterilization':'سجل التعقيم','reports':'البلاغات','external-tasks':'المهام الخارجية','initiatives':'مبادرات وإنجازات المركز','achievements':'منجز والتقارير','work-reviews':'ملاحظات مسؤول التمريض','profile':'الملف الوظيفي','account':'إعدادات الحساب','management':'إدارة المنصة والمركز'};
   const motivation = ['عملك الإنساني رسالة، وأثرك الطيب يبقى.','كل مريض يجد منك اهتماماً يستحق رعايتك.','إخلاصك في التفاصيل يصنع فرقاً كبيراً.','أنت جزء مهم من نجاح المنظومة الصحية.','ابتسامتك واهتمامك قد يخففان عن مريض الكثير.','العطاء في العمل الصحي مسؤولية وشرف.','كل يوم فرصة جديدة لتقديم الأفضل.','جهدك اليوم يصنع فرقاً في حياة الآخرين.','كن فخوراً برسالتك وبما تقدمه لمجتمعك.','العمل المتقن يبدأ بالاهتمام بأبسط التفاصيل.','وراء كل خدمة صحية ناجحة فريق مخلص مثلك.','رحمتك بالمريض قيمة لا تقاس بالأرقام.','الالتزام والإتقان طريقك للتميز.','أعمالك الصغيرة قد تصنع أثراً كبيراً.','استمر في التعلم، فخبرتك تنمو كل يوم.','المضمد المتميز يجمع بين المهارة والإنسانية.','أمانة العمل الصحي تبدأ منك.','تعاونك مع زملائك يقوي الفريق بأكمله.','كل جهد صادق يستحق التقدير.','شكراً لكونك جزءاً من خدمة صحة المجتمع.','خدمة المريض بإتقان تبدأ من حرصك اليومي.','كل غرفة تجهزها بعناية تهيئ بيئة أفضل للرعاية.','دقتك في العمل تحمي المريض وتدعم زملاءك.','أنت تصنع فرقاً حين تؤدي واجبك بإخلاص.','العمل بروح الفريق يجعل التحديات أسهل.','تعاملُك الراقي يترك أثراً لا يُنسى.','اجعل السلامة والجودة رفيقتيك في كل مهمة.','كل يوم تتعلم فيه شيئاً جديداً هو يوم نجاح.','جهدك خلف الكواليس جزء أساسي من نجاح الرعاية.','كن قدوة في الالتزام والنظام وحسن التعامل.','اهتمامك بنظافة وتجهيز المكان يعكس مهنيتك.','المسؤولية أمانة، وإتقانك لها مصدر فخر.','لا تستهن بعمل صغير؛ فقد يكون سبباً في راحة مريض.','التعاون الصادق يرفع جودة الخدمة للجميع.','خبرتك تكبر بالممارسة والتعلم والانضباط.','ابتسامتك واحترامك يصنعان بيئة عمل أفضل.','كل مهمة تنجزها بعناية تقرّب الفريق من التميز.','حافظ على شغفك، فالمهنة الإنسانية تستحق.','أمانة التفاصيل عنوان الموظف المحترف.','وجودك الفاعل يدعم زملاءك ويخدم مجتمعك.','ابدأ يومك بعزيمة، وأنهه برضا عن عطائك.','التميز ليس صدفة؛ إنه نتيجة عناية مستمرة.','سلامة الأدوات والمكان مسؤولية يشاركك فيها الجميع.','كن حريصاً على التطور، فكل خبرة تضيف قيمة.','العمل المنظم يوفر الوقت ويرفع جودة الخدمة.','احترامك للمريض يبدأ بالإنصات والاهتمام.','ما تقدمه بإخلاص اليوم يظل أثراً طيباً غداً.','اجعل الجودة عادة في كل عمل تؤديه.','روح المبادرة تجعل مكان العمل أفضل.','أنت عنصر مهم في رحلة المريض نحو الرعاية.','التزامك بالمواعيد يعكس احترامك للمهنة والفريق.','التفاني في العمل الصحي قيمة تستحق الاعتزاز.','كل سجل توثقه بدقة يساعد على تحسين العمل.','التعلم المستمر يمنحك ثقة ومهارة أكبر.','قوة الفريق تبدأ من تعاون كل فرد فيه.','العناية بالمكان والأدوات جزء من رعاية المريض.','كن هادئاً ومنظماً؛ فذلك يعينك على أداء أفضل.','تقديرك لزملائك يعزز بيئة عمل إيجابية.','إنجازك اليومي مهما بدا بسيطاً له قيمة.','واصل العطاء، فالمجتمع يحتاج إلى مهنيين مخلصين.'];
@@ -77,7 +80,9 @@
     }
     if($('workSummary'))$('workSummary').hidden=false;
     $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>';
-    renderWorkSummary('daily');
+    activeSummaryPeriod='all';
+    renderWorkSummary('all');
+    subscribeWorkSummaryRealtime();
   }
   function updateSummaryClock(){
     const now=new Date(),dateEl=$('summaryDate'),timeEl=$('summaryTime');
@@ -90,17 +95,20 @@
     const target=$('workSummary');if(!target||!employee)return;
     const now=today(),year=Number(now.slice(0,4)),month=Number(now.slice(5,7));
     const periods={
+      all:{label:'جميع الأعمال المسجلة',start:null,end:null},
       daily:{label:'اليومية',start:now,end:now},
       monthly:{label:'الشهرية',start:now.slice(0,7)+'-01',end:new Date(Date.UTC(year,month,0)).toISOString().slice(0,10)},
       yearly:{label:'السنوية',start:year+'-01-01',end:year+'-12-31'}
     };
-    const selected=periods[period]?period:'daily',range=periods[selected];
+    const selected=periods[period]?period:'all',range=periods[selected];
+    activeSummaryPeriod=selected;
     target.querySelectorAll('[data-summary-period]').forEach(b=>{const active=b.dataset.summaryPeriod===selected;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
-    target.querySelector('[data-summary-range]').textContent=range.start===range.end?range.start:(range.start+' — '+range.end);
+    target.querySelector('[data-summary-range]').textContent=range.start?(range.start===range.end?range.start:(range.start+' — '+range.end)):'منذ بداية استخدامك للمنصة';
     target.querySelector('[data-summary-values]').innerHTML='<div class="summary-loading">جارٍ تحديث أرقام جميع أقسامك...</div>';
     target.querySelector('[data-summary-categories]').innerHTML='';
     try{
-      const startAt=range.start+'T00:00:00+04:00',endAt=range.end+'T23:59:59.999+04:00';
+      const startAt=range.start?range.start+'T00:00:00+04:00':null,endAt=range.end?range.end+'T23:59:59.999+04:00':null;
+      const dateFilter=(query,column)=>selected==='all'?query:query.gte(column,column==='sterilization_date'||column==='created_at'?startAt:range.start).lte(column,column==='sterilization_date'||column==='created_at'?endAt:range.end);
       async function collect(build){
         let all=[],offset=0,batch=[];
         do{
@@ -111,12 +119,12 @@
         return all;
       }
       const [daily,sterilization,coverage,external,initiatives,reports]=await Promise.all([
-        collect(()=>db.from('daily_tasks').select('task_date,room_preparation_count,cotton_quantity,gauze_quantity').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true})),
-        collect(()=>db.from('sterilization_log').select('quantity,sterilization_method,sterilization_date').eq('employee_id',employee.id).gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date',{ascending:true})),
-        collect(()=>db.from('coverage_records').select('coverage_date,patients_range,patients_count').eq('employee_id',employee.id).gte('coverage_date',range.start).lte('coverage_date',range.end).order('coverage_date',{ascending:true})),
-        collect(()=>db.from('external_tasks').select('task_date').eq('employee_id',employee.id).gte('task_date',range.start).lte('task_date',range.end).order('task_date',{ascending:true})),
-        collect(()=>db.from('center_initiatives').select('initiative_date,status').eq('created_by',employee.id).gte('initiative_date',range.start).lte('initiative_date',range.end).order('initiative_date',{ascending:true})),
-        collect(()=>db.from('incident_reports').select('created_at,status').eq('reporter_employee_id',employee.id).gte('created_at',startAt).lte('created_at',endAt).order('created_at',{ascending:true}))
+        collect(()=>dateFilter(db.from('daily_tasks').select('task_date,room_preparation_count,cotton_quantity,gauze_quantity').eq('employee_id',employee.id),'task_date').order('task_date',{ascending:true})),
+        collect(()=>dateFilter(db.from('sterilization_log').select('quantity,sterilization_method,sterilization_date').eq('employee_id',employee.id),'sterilization_date').order('sterilization_date',{ascending:true})),
+        collect(()=>dateFilter(db.from('coverage_records').select('coverage_date,patients_range,patients_count').eq('employee_id',employee.id),'coverage_date').order('coverage_date',{ascending:true})),
+        collect(()=>dateFilter(db.from('external_tasks').select('task_date').eq('employee_id',employee.id),'task_date').order('task_date',{ascending:true})),
+        collect(()=>dateFilter(db.from('center_initiatives').select('initiative_date,status').eq('created_by',employee.id),'initiative_date').order('initiative_date',{ascending:true})),
+        collect(()=>dateFilter(db.from('incident_reports').select('created_at,status').eq('reporter_employee_id',employee.id),'created_at').order('created_at',{ascending:true}))
       ]);
       const totals={
         rooms:daily.reduce((s,r)=>s+Number(r.room_preparation_count||0),0),
@@ -137,14 +145,7 @@
       ];
       const totalRecords=categories.reduce((s,c)=>s+c.count,0);
       target.querySelector('[data-summary-values]').innerHTML=
-        '<div class="summary-stat summary-total"><b>'+totalRecords+'</b><small>إجمالي سجلات الأعمال في جميع الأقسام</small></div>'+
-        '<div class="summary-stat"><b>'+totals.rooms+'</b><small>غرف مجهزة</small></div>'+
-        '<div class="summary-stat"><b>'+totals.cotton+'</b><small>كمية القطن</small></div>'+
-        '<div class="summary-stat"><b>'+totals.gauze+'</b><small>كمية الشاش</small></div>'+
-        '<div class="summary-stat"><b>'+totals.pieces+'</b><small>قطع معقمة</small></div>'+
-        '<div class="summary-stat"><b>'+totals.manual+'</b><small>قطع بالتعقيم اليدوي</small></div>'+
-        '<div class="summary-stat"><b>'+totals.machine+'</b><small>قطع بالتعقيم بالجهاز</small></div>'+
-        '<div class="summary-stat"><b>'+totals.patients+'</b><small>إجمالي الأعداد الفعلية المسجلة فقط</small></div>';
+        '<div class="summary-stat summary-total"><b>'+totalRecords+'</b><small>إجمالي السجلات في الأقسام الستة</small><span> · '+totals.pieces+' قطعة معقمة · '+totals.patients+' مراجع مسجل</span></div>';
       const chartColors=['#167a91','#36a6a0','#6c91c5','#8d79bd','#d19b50','#c87979'];
       let angle=0;
       const segments=categories.map((c,i)=>{
@@ -160,13 +161,26 @@
           '<div class="summary-donut" style="background:'+gradient+'"><div class="summary-donut-hole"><b>'+totalRecords+'</b><small>سجل</small></div></div>'+
           '<div class="summary-legend">'+segments.map(s=>'<div class="summary-legend-item"><span class="summary-dot" style="background:'+s.color+'"></span><b>'+s.name+'</b><span class="summary-legend-value">'+s.count+' · '+s.pct+'٪</span></div>').join('')+'</div>'+
         '</div>';
-      target.querySelector('[data-summary-note]').textContent=totalRecords?'النسب توضح حصة كل قسم من إجمالي سجلات الأعمال الموثقة خلال الفترة. الكميات والمرضى والغرف معروضة كأعداد مستقلة.':'لا توجد أعمال موثقة خلال هذه الفترة حتى الآن. عدم وجود سجلات لا يعني عدم الحضور إلى الدوام.';
+      target.querySelector('[data-summary-note]').textContent=totalRecords?'النسب تمثل حصة كل قسم من إجمالي سجلاتك الموثقة، وليست تقييماً للأداء أو للحضور.':'لا توجد أعمال موثقة خلال هذه الفترة حتى الآن. عدم وجود سجلات لا يعني عدم الحضور إلى الدوام.';
     }catch(err){
       target.querySelector('[data-summary-values]').innerHTML='<div class="summary-error">تعذر تحميل ملخص جميع الأقسام حالياً. حاول تحديث الصفحة لاحقاً.</div>';
       target.querySelector('[data-summary-categories]').innerHTML='';
       target.querySelector('[data-summary-note]').textContent='';
       console.error('MUDAMID work summary:',err);
     }
+  }
+  function subscribeWorkSummaryRealtime(){
+    if(workSummaryChannel){db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}
+    if(!employee||employee.role!=='employee')return;
+    const refresh=()=>{if(workSummaryRefreshTimer)clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=setTimeout(()=>{workSummaryRefreshTimer=null;if(employee?.role==='employee')renderWorkSummary(activeSummaryPeriod);},650);};
+    workSummaryChannel=db.channel('mudamid-employee-summary-'+employee.id)
+      .on('postgres_changes',{event:'*',schema:'public',table:'daily_tasks',filter:'employee_id=eq.'+employee.id},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'sterilization_log',filter:'employee_id=eq.'+employee.id},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'coverage_records',filter:'employee_id=eq.'+employee.id},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'external_tasks',filter:'employee_id=eq.'+employee.id},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'center_initiatives',filter:'created_by=eq.'+employee.id},refresh)
+      .on('postgres_changes',{event:'*',schema:'public',table:'incident_reports',filter:'reporter_employee_id=eq.'+employee.id},refresh)
+      .subscribe();
   }
   async function signIn(e){
     e.preventDefault();message('loginMessage','');const login=$('loginName').value.trim(),password=$('loginPassword').value;
@@ -291,7 +305,7 @@
     try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;recoveryMode=false;await db.auth.signOut({scope:'local'});history.replaceState(null,'',location.pathname);view('login');message('loginMessage','تم تغيير كلمة المرور. سجل الدخول الآن.');}
     catch(err){message('resetMessage',err.message||'تعذر تغيير كلمة المرور.',true);}finally{busy($('resetPasswordForm'),false);}
   }
-  async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}employee=null;view('login');message('loginMessage','تم تسجيل الخروج.');}
+  async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}if(workSummaryRefreshTimer){clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=null;}if(workSummaryChannel){await db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}employee=null;view('login');message('loginMessage','تم تسجيل الخروج.');}
   function panel(title,body){$('contentPanel').innerHTML='<div class="panel-head"><div><h2>'+esc(title)+'</h2><p>تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.</p></div><button class="outline" id="backHome" type="button">الرئيسية</button></div>'+body;$('backHome').addEventListener('click',homePanel);}
   function formField(label,id,type='text',attrs=''){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+attrs+'>';}
   function textArea(label,id,attrs=''){return '<label for="'+id+'">'+label+'</label><textarea id="'+id+'" '+attrs+'></textarea>';}
