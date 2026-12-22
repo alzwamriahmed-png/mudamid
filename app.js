@@ -962,8 +962,9 @@
   function centerAdminManagement(){
     if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}
     const managerTitle='مسؤول التمريض'+(employee.job_title?' · '+employee.job_title:'');
+    const managerMotivation=employee.centerAdminMotivation||(employee.centerAdminMotivation=chooseCenterAdminMotivation());
     panel('لوحة مسؤول التمريض',
-      '<section class="manager-hero"><div class="manager-hero-copy"><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p><div class="manager-motivation"><span aria-hidden="true">✦</span><p>'+esc(chooseCenterAdminMotivation())+'</p></div></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
+      '<section class="manager-hero"><div class="manager-hero-copy"><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p><div class="manager-motivation"><span aria-hidden="true">✦</span><p>'+esc(managerMotivation)+'</p></div></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
       '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
