@@ -75,6 +75,12 @@
   }
   function homePanel(){
     const content=$('contentPanel');
+    const welcome=$('dashboard').querySelector('.welcome'),motivationCard=$('dashboard').querySelector('.motivation'),summary=$('workSummary'),sectionHead=$('dashboard').querySelector('.section-head'),tiles=$('dashboard').querySelector('.tiles');
+    if(employee?.role==='center_admin'){
+      if(welcome)welcome.hidden=true;if(motivationCard)motivationCard.hidden=true;if(summary)summary.hidden=true;if(sectionHead)sectionHead.hidden=true;if(tiles)tiles.hidden=true;
+      centerAdminManagement();return;
+    }
+    if(welcome)welcome.hidden=false;if(motivationCard)motivationCard.hidden=false;if(sectionHead)sectionHead.hidden=false;if(tiles)tiles.hidden=false;
     if(employee?.role==='super_admin'){
       content.hidden=false;
       content.innerHTML='<div class="panel-head"><div><h2>لوحة المسؤول العام</h2><p>جميع أقسام المنصة والتقارير في مكان واحد.</p></div></div><div class="notice">افتح القسم التجميعي للوصول إلى أقسام التطبيق، وإدارة المراكز والتسجيلات، ومراجعة تقارير المنصة.</div>';
@@ -309,7 +315,7 @@
     catch(err){message('resetMessage',err.message||'تعذر تغيير كلمة المرور.',true);}finally{busy($('resetPasswordForm'),false);}
   }
   async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}if(workSummaryRefreshTimer){clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=null;}if(workSummaryChannel){await db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}employee=null;$('dashboard').removeAttribute('data-role');view('login');message('loginMessage','تم تسجيل الخروج.');}
-  function panel(title,body){const target=$('contentPanel');target.hidden=false;target.innerHTML='<div class="panel-head"><div><span class="panel-eyebrow">مساحة العمل</span><h2>'+esc(title)+'</h2><p>تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.</p></div><button class="outline" id="backHome" type="button">العودة للرئيسية</button></div><div class="panel-body">'+body+'</div>';$('backHome').addEventListener('click',homePanel);}
+  function panel(title,body){const target=$('contentPanel');target.hidden=false;const showBack=!(employee?.role==='center_admin'&&title==='لوحة مسؤول التمريض');target.innerHTML='<div class="panel-head"><div><span class="panel-eyebrow">مساحة العمل</span><h2>'+esc(title)+'</h2><p>تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.</p></div>'+(showBack?'<button class="outline" id="backHome" type="button">العودة للرئيسية</button>':'')+'</div><div class="panel-body">'+body+'</div>'+(showBack?'':'' );if(showBack)$('backHome').addEventListener('click',homePanel);}
   function formField(label,id,type='text',attrs=''){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+attrs+'>';}
   function textArea(label,id,attrs=''){return '<label for="'+id+'">'+label+'</label><textarea id="'+id+'" '+attrs+'></textarea>';}
   function dateField(label,id,value=today()){return formField(label,id,'date','value="'+value+'" required');}
@@ -913,11 +919,51 @@
     }catch(e){console.warn('Center message could not be loaded:',e.message||e);}
   }
 
+  const centerAdminMotivations=[
+    'قيادتك الهادئة تصنع بيئة عمل أكثر أماناً وطمأنينة.',
+    'كل متابعة دقيقة اليوم تساعد فريقك على تقديم رعاية أفضل.',
+    'القائد الناجح لا يكتفي بإدارة العمل؛ بل يفتح الطريق لنجاح فريقه.',
+    'تقدير جهود الموظفين يعزز الانتماء ويصنع فرقاً.',
+    'الإنصات لفريقك أول خطوة نحو تحسين بيئة العمل.',
+    'وضوح التوجيهات يمنح الفريق ثقة وقدرة على الإنجاز.',
+    'العدالة في المتابعة أساس الثقة بينك وبين فريقك.',
+    'اهتمامك بالتفاصيل يحمي جودة العمل وسلامة المراجعين.',
+    'خلف كل فريق متميز قائد يؤمن بقدرات أفراده.',
+    'التواصل الهادئ يحول التحديات اليومية إلى فرص للتحسين.',
+    'امنح فريقك الدعم، وسترى أثره في جودة الخدمة.',
+    'القيادة ليست أوامر؛ إنها مسؤولية وقدوة ودعم.',
+    'متابعتك المنصفة تحفظ الحقوق وتدعم التطور.',
+    'كل ملاحظة بناءة فرصة للتعلم وليست موضع لوم.',
+    'نجاح المركز ثمرة تعاونك مع كل فرد في الفريق.',
+    'ابدأ يومك بالأولويات، وامنح فريقك مساحة للنجاح.',
+    'القرار المتزن اليوم يصنع أثراً إيجابياً مستمراً.',
+    'احرص على أن يشعر كل موظف أن جهده مرئي ومقدّر.',
+    'جودة الرعاية تبدأ من بيئة عمل منظمة ومحفزة.',
+    'القائد المتميز يوازن بين جودة الأداء والاهتمام بالإنسان.',
+    'استمرار التحسين يبدأ بسؤال بسيط: كيف نجعل العمل أفضل؟',
+    'ثق بفريقك، وسانده، وكن قريباً عندما يحتاج إليك.',
+    'البلاغ الذي تتابعه باهتمام قد يمنع تكرار مشكلة.',
+    'الشفافية والاحترام يصنعان فريقاً أقوى.',
+    'كل إنجاز للفريق هو نجاح تشارك في صناعته.',
+    'اجعل السلامة والجودة بوصلة قراراتك اليومية.',
+    'الهدوء في الإدارة يمنح الآخرين وضوحاً وثقة.',
+    'استثمر في قدرات فريقك؛ فنجاحهم امتداد لنجاحك.',
+    'الإنصاف في التقدير يحفز العطاء الحقيقي.',
+    'شكراً لجهودك في دعم فريق يقدم خدمة إنسانية مهمة.'
+  ];
+  function chooseCenterAdminMotivation(){
+    const key='mudamid_center_admin_last_motivation_'+employee.id;let previous=-1;
+    try{previous=Number(localStorage.getItem(key)??-1);}catch(e){}
+    let next=Math.floor(Math.random()*centerAdminMotivations.length);
+    if(next===previous)next=(next+1)%centerAdminMotivations.length;
+    try{localStorage.setItem(key,String(next));}catch(e){}
+    return centerAdminMotivations[next];
+  }
   function centerAdminManagement(){
     if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}
     const managerTitle='مسؤول التمريض'+(employee.job_title?' · '+employee.job_title:'');
     panel('لوحة مسؤول التمريض',
-      '<section class="manager-hero"><div><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p></div><span class="manager-fingerprint">◉</span></section>'+
+      '<section class="manager-hero"><div class="manager-hero-copy"><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p><div class="manager-motivation"><span aria-hidden="true">✦</span><p>'+esc(chooseCenterAdminMotivation())+'</p></div></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
       '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
@@ -977,7 +1023,7 @@
     target.innerHTML=notice('جارٍ تحميل القسم...');
     try{
       if(tab==='overview'){
-        target.innerHTML='<section class="manager-welcome"><h3>مرحباً '+esc(employee.full_name)+'</h3><p>من هنا تتابع الموظفين وجودة الأعمال والبلاغات والطلبات، وتوثّق إنجازاتك الإدارية.</p><div class="manager-quick-grid"><button data-manager-tab="employees">ملفات الموظفين</button><button data-manager-tab="reports">متابعة البلاغات</button><button data-manager-tab="messages">إرسال رسالة للموظفين</button><button data-manager-tab="manager-report">تقرير إنجازاتي</button></div></section>';
+        target.innerHTML='<section class="manager-welcome"><div class="manager-welcome-heading"><span>مساحة إدارة المركز</span><h3>نظرة عامة</h3><p>تابع احتياجات المركز وادعم فريقك من مكان واحد.</p></div><div class="manager-quick-grid"><button data-manager-tab="employees">ملفات الموظفين</button><button data-manager-tab="reports">متابعة البلاغات</button><button data-manager-tab="messages">إرسال رسالة للموظفين</button><button data-manager-tab="manager-report">تقارير إنجازاتي</button></div></section>';
         target.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.managerTab));
       }else if(tab==='employees'){
         const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
