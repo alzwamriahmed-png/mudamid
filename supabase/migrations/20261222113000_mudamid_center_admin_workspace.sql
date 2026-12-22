@@ -351,3 +351,42 @@ end;
 $function$;
 revoke all on function public.mudamid_list_center_password_recovery_requests() from public, anon;
 grant execute on function public.mudamid_list_center_password_recovery_requests() to authenticated;
+
+
+-- Allow the center manager to close a submitted request even if the employee has not confirmed it yet.
+create or replace function public.mudamid_reject_password_recovery_request(p_request_id uuid, p_reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_role text := (select private.mudamid_my_role());
+  v_actor uuid := (select private.mudamid_my_employee_id());
+  v_center uuid := (select private.mudamid_my_center_id());
+  v_request public.password_recovery_requests%rowtype;
+begin
+  if (select auth.uid()) is null or v_role not in ('center_admin','super_admin') or v_actor is null then
+    raise exception 'Not authorized';
+  end if;
+  if p_reason is null or length(btrim(p_reason)) < 3 or length(p_reason) > 500 then
+    raise exception 'A rejection reason of 3 to 500 characters is required';
+  end if;
+
+  update public.password_recovery_requests
+     set status='rejected', rejected_at=now(), rejection_reason=btrim(p_reason),
+         code_hash=null, processing_token=null, updated_at=now()
+   where id=p_request_id and status in ('pending','confirmed')
+     and request_expires_at>now()
+     and (v_role='super_admin' or center_id=v_center)
+  returning * into v_request;
+  if not found then raise exception 'Recovery request is unavailable'; end if;
+
+  insert into public.password_recovery_events(
+    request_id,employee_id,center_id,actor_employee_id,event_type,details
+  ) values(
+    v_request.id,v_request.employee_id,v_request.center_id,v_actor,'rejected',
+    jsonb_build_object('reason',btrim(p_reason))
+  );
+end;
+$function$;
