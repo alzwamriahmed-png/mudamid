@@ -1644,11 +1644,10 @@
   }catch(e){}
   const refreshAppButton=$('refreshApp');
   if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
+    if(refreshAppButton.disabled)return;
     refreshAppButton.disabled=true;
     refreshAppButton.textContent='جارٍ فحص التحديث...';
-    let reloading=false;
-    let updateDetected=false;
-    let registration=null;
+    let reloading=false,controllerChanged=false;
     const reloadAfterUpdate=()=>{
       if(reloading)return;
       reloading=true;
@@ -1658,9 +1657,9 @@
       location.replace(target.href);
     };
     const onControllerChange=()=>{
-      updateDetected=true;
-      showUpdateNotice('تم تنزيل التحديث، جارٍ تشغيل النسخة الجديدة...');
-      setTimeout(reloadAfterUpdate,250);
+      controllerChanged=true;
+      showUpdateNotice('✓ اكتمل تنزيل التحديث، جارٍ تشغيله...');
+      setTimeout(reloadAfterUpdate,80);
     };
     try{
       if(!('serviceWorker' in navigator)){
@@ -1668,50 +1667,49 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      registration=await navigator.serviceWorker.getRegistration(new URL('./',location.href).href);
+      const scope=new URL('./',location.href).href;
+      let registration=await navigator.serviceWorker.getRegistration(scope);
       if(!registration)registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
       if(registration.waiting){
-        showUpdateNotice('يوجد تحديث جديد، جارٍ تشغيله...');
         registration.waiting.postMessage({type:'SKIP_WAITING'});
-        setTimeout(()=>{if(!reloading&&!navigator.serviceWorker.controller)reloadAfterUpdate();},1200);
+        showUpdateNotice('يوجد تحديث جاهز، جارٍ تشغيله...');
         return;
       }
-      const onUpdate=()=>{
-        updateDetected=true;
-        const worker=registration.installing;
-        if(!worker)return;
-        worker.addEventListener('statechange',()=>{
-          if(worker.state==='installed'){
-            if(navigator.serviceWorker.controller){
-              showUpdateNotice('يوجد تحديث جديد، جارٍ تثبيته...');
-              // sw.js activates new versions immediately; controllerchange triggers reload.
-            }else{
-              showUpdateNotice('تم تجهيز التطبيق لأول تشغيل.');
-              refreshAppButton.disabled=false;
-              refreshAppButton.textContent='↻ تحديث';
-            }
-          }
-          if(worker.state==='redundant'&&!reloading){
-            refreshAppButton.disabled=false;
-            refreshAppButton.textContent='↻ تحديث';
+      let installing=registration.installing;
+      const found=()=>{
+        installing=registration.installing;
+        if(installing)installing.addEventListener('statechange',()=>{
+          if(installing.state==='installed'&&navigator.serviceWorker.controller){
+            showUpdateNotice('تم تنزيل التحديث، جارٍ تشغيله...');
           }
         });
       };
-      registration.addEventListener('updatefound',onUpdate,{once:true});
+      registration.addEventListener('updatefound',found,{once:true});
       await registration.update();
-      // Allow the asynchronous updatefound/statechange events to arrive before reporting no update.
-      await new Promise(resolve=>setTimeout(resolve,1800));
-      if(reloading||updateDetected)return;
+      if(!installing&&registration.installing)installing=registration.installing;
+      if(installing){
+        await Promise.race([
+          new Promise(resolve=>{
+            const check=()=>{
+              if(['installed','activated','redundant'].includes(installing.state))resolve();
+            };
+            installing.addEventListener('statechange',check);
+            check();
+          }),
+          new Promise(resolve=>setTimeout(resolve,10000))
+        ]);
+      }
+      if(reloading||controllerChanged)return;
       if(registration.waiting){
-        showUpdateNotice('يوجد تحديث جديد، جارٍ تشغيله...');
         registration.waiting.postMessage({type:'SKIP_WAITING'});
+        showUpdateNotice('تم تنزيل التحديث، جارٍ تشغيله...');
         return;
       }
-      if(registration.installing)return;
+      if(controllerChanged)return;
       showUpdateNotice('التطبيق محدّث بالفعل');
     }catch(error){
       console.warn('MUDAMID update check:',error);
-      showUpdateNotice(navigator.onLine===false?'لا يوجد اتصال بالإنترنت حالياً.':'تعذر الوصول إلى خادم التحديث. أعد المحاولة بعد قليل.');
+      showUpdateNotice(navigator.onLine===false?'لا يوجد اتصال بالإنترنت حالياً. تعذّر فحص التحديث.':'تعذّر فحص التحديث الآن؛ سيُعاد التحقق تلقائياً عند فتح التطبيق.');
     }finally{
       if(!reloading){
         refreshAppButton.disabled=false;
@@ -1719,11 +1717,6 @@
       }
     }
   });
-  if(new URLSearchParams(location.search).has('mudamid_refresh')){
-    const cleanUrl=new URL(location.href);
-    cleanUrl.searchParams.delete('mudamid_refresh');
-    history.replaceState(null,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
-  }
 
   // تثبيت التطبيق مع إرشادات تختلف حسب الجهاز والمتصفح
   let installPromptEvent = null;
