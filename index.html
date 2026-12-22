@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=20261222-v19">
+<link rel="stylesheet" href="styles.css?v=20261222-v20">
 <title>MUDAMID | بصمة مضمد</title>
 </head>
 <body>
@@ -109,6 +109,7 @@
 
 <section id="dashboard" hidden>
  <div class="welcome"><div><p class="muted">لوحة التحكم</p><h1 id="welcomeTitle">مرحباً بك</h1><p id="employeeInfo" class="muted"></p></div></div>
+ <section id="centerMessageBanner" class="center-message-banner" hidden aria-live="polite"></section>
  <section class="motivation"><small>رسالة تحفيزية</small><p id="motivationText"></p></section>
  <section id="workSummary" class="work-summary" aria-label="ملخص أعمالي">
   <div class="summary-clock"><span class="summary-clock-date" id="summaryDate"></span><span class="summary-clock-time" id="summaryTime"></span></div>
@@ -132,6 +133,7 @@
   <button class="tile" data-section="external-tasks"><span class="tile-icon">➜</span><span><b>المهام الخارجية</b><small>التكليفات خارج المركز</small></span></button>
   <button class="tile" data-section="initiatives"><span class="tile-icon">★</span><span><b>مبادرات وإنجازات المركز</b><small>التوثيق والمراجعة</small></span></button>
   <button class="tile" data-section="achievements"><span class="tile-icon">▧</span><span><b>منجز والتقارير</b><small>استعراض السجلات حسب الفترة</small></span></button>
+  <button class="tile" data-section="work-reviews" data-employee-only="true" hidden><span class="tile-icon">✎</span><span><b>ملاحظات مسؤول التمريض</b><small>الملاحظات والردود والتصحيحات</small></span></button>
   <button class="tile" data-section="account"><span class="tile-icon">⚙</span><span><b>إعدادات الحساب</b><small>تغيير كلمة المرور</small></span></button>
   <button class="tile" data-section="management" data-admin-only="true" hidden><span class="tile-icon">⌂</span><span><b>إدارة المنصة والمركز</b><small>المراكز والموظفون والطلبات</small></span></button>
  </nav>
@@ -140,5 +142,5 @@
 </main>
 <section id="installHelp" class="install-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="install-card"><button type="button" id="closeInstallHelp" class="install-close" aria-label="إغلاق">×</button><div class="install-symbol" aria-hidden="true">＋</div><h2 id="installHelpTitle">تثبيت MUDAMID على جهازك</h2><p id="installHelpIntro">أضف التطبيق إلى الشاشة الرئيسية للوصول إليه بسرعة.</p><ol id="installSteps"><li>اضغط زر المشاركة في Safari <span class="share-symbol" aria-hidden="true">□↑</span>.</li><li>مرّر الخيارات واختر <b>إضافة إلى الشاشة الرئيسية</b>.</li><li>اضغط <b>إضافة</b>، وستظهر أيقونة MUDAMID على الشاشة.</li></ol><p class="install-note">إذا لم يظهر خيار «إضافة إلى الشاشة الرئيسية»، تأكد أنك تفتح الرابط في Safari وليس داخل متصفح تطبيق آخر.</p><button type="button" id="installHelpDone" class="primary">حسناً</button></div></section><footer>© MUDAMID — بصمة مضمد</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=20261222-v40"></script>
+<script src="app.js?v=20261222-v41"></script>
 </body></html>
