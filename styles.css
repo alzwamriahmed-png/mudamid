@@ -1598,3 +1598,32 @@ body{background:var(--background);color:var(--text)}
  }
  #dashboard #contentPanel:has(.manager-hero) .manager-tabs button{scroll-snap-align:start}
 }
+
+/* دليل موظفي المركز: بحث وتصفية واضحة على الهاتف */
+.manager-directory-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:4px 0 13px}
+.manager-directory-heading h3{margin:0 0 5px;font-size:18px}
+.manager-directory-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.7}
+.manager-directory-total{flex:none;padding:6px 10px;border-radius:20px;background:var(--primary-light);color:var(--primary-dark);font-size:11px;font-weight:800}
+.manager-directory-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.manager-directory-stats article{min-width:0;padding:12px 8px;border:1px solid var(--border);border-radius:13px;background:var(--surface);text-align:center}
+.manager-directory-stats b{display:block;color:var(--primary);font-size:22px;line-height:1.3}
+.manager-directory-stats small{display:block;color:var(--muted);font-size:10px;line-height:1.5}
+.manager-directory-tools{display:grid;gap:10px;margin:14px 0 8px}
+.manager-directory-search{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 12px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--muted)}
+.manager-directory-search span{font-size:22px}
+.manager-directory-search input{width:100%;min-width:0;min-height:42px;padding:7px 0;border:0;background:transparent;outline:none;box-shadow:none}
+.manager-directory-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.manager-directory-filters button{min-width:0;min-height:39px;padding:7px 5px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--muted);font:inherit;font-size:10px;font-weight:700}
+.manager-directory-filters button.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary-dark)}
+.manager-directory-results{margin:8px 2px;color:var(--muted);font-size:10px}
+.manager-employee-list{display:grid;gap:8px}
+.manager-employee-card{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-width:0;margin:0;padding:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);text-align:right}
+.manager-employee-card[hidden]{display:none!important}
+.manager-employee-info{flex:1;min-width:0;display:grid;gap:3px}
+.manager-employee-info b{font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.manager-employee-info small{font-size:10px;line-height:1.55;color:var(--muted)}
+.manager-employee-status{flex:none;padding:4px 7px;border-radius:20px;font-size:9px;font-weight:800}
+.manager-employee-status.is-active{background:#eaf7ef;color:#167343}
+.manager-employee-status.is-inactive{background:#f2f2f2;color:#666}
+.manager-directory-empty{padding:18px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);text-align:center;font-size:12px}
+@media(max-width:600px){.manager-directory-heading h3{font-size:16px}.manager-directory-stats{gap:6px}.manager-directory-stats article{padding:10px 4px}.manager-directory-stats b{font-size:20px}.manager-directory-stats small{font-size:9px}.manager-directory-filters button{font-size:9px}.manager-employee-card{padding:11px 9px;gap:7px}.manager-employee-status{font-size:8px;padding:4px 5px}}
