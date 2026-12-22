@@ -1028,7 +1028,7 @@ th{background:#edf3ed;color:var(--primary-dark)}
 .manager-welcome h3,.manager-list-head h3{margin:0 0 5px}
 .manager-welcome p,.manager-list-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.8}
 .manager-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}
-.manager-quick-grid button{padding:13px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface-secondary);color:var(--text);font:inherit;font-size:12px;font-weight:700}
+.manager-quick-grid button{padding:13px 10px;border:1px solid var(--border);border-radius:12px;background:var(--background);color:var(--text);font:inherit;font-size:12px;font-weight:700}
 .manager-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 14px}
 .manager-list-head input{max-width:230px;min-width:130px}
 .manager-employee-card{display:flex;align-items:center;gap:12px;width:100%;padding:13px;margin:8px 0;border:1px solid var(--border);border-radius:15px;background:var(--surface);color:var(--text);text-align:right;font:inherit;cursor:pointer}
@@ -1047,19 +1047,19 @@ th{background:#edf3ed;color:var(--primary-dark)}
 .manager-attachments{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .manager-attachments a,.manager-photo{display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--border);border-radius:10px;color:var(--primary);font-size:11px}
 .manager-attachments img,.manager-photo img{display:block;width:112px;height:92px;object-fit:cover}
-.manager-review-form{display:grid;gap:8px;margin-top:13px;padding:12px;border:1px dashed var(--border);border-radius:13px;background:var(--surface-secondary)}
+.manager-review-form{display:grid;gap:8px;margin-top:13px;padding:12px;border:1px dashed var(--border);border-radius:13px;background:var(--background)}
 .manager-review-form label,.manager-report-actions label{font-size:11px;font-weight:700}
 .manager-review-form textarea{min-height:75px}
-.manager-review-history{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:12px;background:var(--surface-secondary)}
+.manager-review-history{display:grid;gap:8px;margin:12px 0;padding:12px;border-radius:12px;background:var(--background)}
 .manager-review-history> b{font-size:12px}
 .manager-review-history article{padding:9px;border-radius:10px;background:var(--surface)}
 .manager-review-history article p{margin:6px 0;font-size:12px;line-height:1.7}
 .manager-review-history article small,.manager-review-reply small{display:block;color:var(--muted);font-size:10px}
-.manager-review-reply{margin:8px 0;padding:9px;border-right:3px solid var(--primary);border-radius:8px;background:var(--surface-secondary)}
+.manager-review-reply{margin:8px 0;padding:9px;border-right:3px solid var(--primary);border-radius:8px;background:var(--background)}
 .manager-review-reply p{margin:5px 0;font-size:12px}
 .manager-report-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .manager-report-title b{flex:1}
-.manager-report-actions{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-secondary)}
+.manager-report-actions{display:grid;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:var(--background)}
 .manager-report-actions input,.manager-report-actions select{width:100%}
 .status-open{background:#fff0ef;color:#b42318;border-color:#ffd2ce}
 .status-closed{background:#eaf7ef;color:#167343;border-color:#c9ebd5}
@@ -1071,7 +1071,7 @@ th{background:#edf3ed;color:var(--primary-dark)}
 .center-message-banner small{color:#8b6a2c;font-size:10px}
 .employee-review-card{padding:15px;margin:10px 0}
 .employee-review-card> b{display:block;margin-bottom:6px}
-.employee-review-reply-form{display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-secondary)}
+.employee-review-reply-form{display:grid;gap:8px;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--background)}
 .employee-review-reply-form textarea{min-height:72px}
 .manager-report-kpis{margin-top:14px}
 @media(max-width:700px){.manager-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-list-head{align-items:stretch;flex-direction:column}.manager-list-head input{max-width:none;width:100%}.manager-hero{padding:16px}.manager-hero h2{font-size:19px}.manager-tabs button{padding:9px 11px}.manager-quick-grid{gap:7px}}
