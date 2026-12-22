@@ -215,7 +215,7 @@ begin
     raise exception 'Only the employee who owns this work can reply';
   end if;
   foreach v_path in array coalesce(p_attachment_paths,'{}'::text[]) loop
-    if v_path not like v_review.center_id::text || '/' || v_actor::text || '/review-replies/%' then
+    if v_path not like '%/' || v_actor::text || '/review-replies/%' then
       raise exception 'Invalid attachment path';
     end if;
   end loop;
