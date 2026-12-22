@@ -10,10 +10,10 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "./assets/mudamid-icon.svg?v=20261222-fingerprint",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "./assets/apple-touch-icon.png?v=20261222-png1",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
