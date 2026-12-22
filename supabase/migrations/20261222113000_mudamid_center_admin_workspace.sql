@@ -319,3 +319,35 @@ grant execute on function public.mudamid_add_employee_work_review_reply(uuid,tex
 grant execute on function public.mudamid_send_center_message(uuid,text,text,text) to authenticated;
 grant execute on function public.mudamid_get_pending_center_message() to authenticated;
 grant execute on function public.mudamid_mark_center_message_delivered(uuid) to authenticated;
+
+
+-- Include submitted-but-not-yet-confirmed requests in the manager's red badge.
+create or replace function public.mudamid_list_center_password_recovery_requests()
+returns table(
+  request_id uuid, employee_name text, employee_number text, employee_username text,
+  center_name text, requested_at timestamptz, confirmed_at timestamptz, request_status text
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_role text := (select private.mudamid_my_role());
+  v_center uuid := (select private.mudamid_my_center_id());
+begin
+  if (select auth.uid()) is null or v_role not in ('center_admin','super_admin') then
+    raise exception 'Not authorized';
+  end if;
+  return query
+  select r.id,e.full_name,e.employee_number,e.username,c.center_name,r.created_at,r.confirmed_at,r.status
+  from public.password_recovery_requests r
+  join public.employees e on e.id=r.employee_id
+  join public.health_centers c on c.id=r.center_id
+  where r.status in ('pending','confirmed')
+    and r.request_expires_at > now()
+    and (v_role='super_admin' or r.center_id=v_center)
+  order by r.created_at asc;
+end;
+$function$;
+revoke all on function public.mudamid_list_center_password_recovery_requests() from public, anon;
+grant execute on function public.mudamid_list_center_password_recovery_requests() to authenticated;
