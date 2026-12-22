@@ -1150,7 +1150,7 @@
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
 
-  // إشعار موحد لتحديث التطبيق
+  // إشعارات وتحديث موثوق للتطبيق المثبّت والمتصفح
   function showUpdateNotice(text){
     let notice=$('mudamidUpdateNotice');
     if(!notice){
@@ -1164,7 +1164,7 @@
     notice.textContent=text;
     notice.hidden=false;
     clearTimeout(notice._timer);
-    notice._timer=setTimeout(()=>{notice.hidden=true;},4500);
+    notice._timer=setTimeout(()=>{notice.hidden=true;},5000);
   }
   try{
     if(sessionStorage.getItem('mudamid_update_completed')==='1'){
@@ -1175,52 +1175,78 @@
   const refreshAppButton=$('refreshApp');
   if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
     refreshAppButton.disabled=true;
-    refreshAppButton.textContent='جارٍ التحقق...';
-    let updateFound=false;
+    refreshAppButton.textContent='جارٍ فحص التحديث...';
+    let reloading=false;
+    let updateDetected=false;
     let registration=null;
     const reloadAfterUpdate=()=>{
+      if(reloading)return;
+      reloading=true;
       try{sessionStorage.setItem('mudamid_update_completed','1');}catch(e){}
       const target=new URL(location.href);
       target.searchParams.set('mudamid_refresh',String(Date.now()));
       location.replace(target.href);
     };
+    const onControllerChange=()=>{
+      updateDetected=true;
+      showUpdateNotice('تم تنزيل التحديث، جارٍ تشغيل النسخة الجديدة...');
+      setTimeout(reloadAfterUpdate,250);
+    };
     try{
       if(!('serviceWorker' in navigator)){
-        showUpdateNotice('تعذر فحص التحديث في هذا المتصفح');
+        showUpdateNotice('تحديث التطبيق غير مدعوم في هذا المتصفح.');
         return;
       }
-      registration=await navigator.serviceWorker.getRegistration();
-      if(!registration){
-        showUpdateNotice('التطبيق محدّث بالفعل');
+      navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
+      registration=await navigator.serviceWorker.getRegistration(new URL('./',location.href).href);
+      if(!registration)registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      if(registration.waiting){
+        showUpdateNotice('يوجد تحديث جديد، جارٍ تشغيله...');
+        registration.waiting.postMessage({type:'SKIP_WAITING'});
+        setTimeout(()=>{if(!reloading&&!navigator.serviceWorker.controller)reloadAfterUpdate();},1200);
         return;
       }
       const onUpdate=()=>{
-        updateFound=true;
+        updateDetected=true;
         const worker=registration.installing;
-        if(worker)worker.addEventListener('statechange',()=>{
-          if(worker.state==='installed'&&navigator.serviceWorker.controller){
-            showUpdateNotice('يوجد تحديث جديد، جارٍ تحديث التطبيق...');
-            setTimeout(reloadAfterUpdate,350);
+        if(!worker)return;
+        worker.addEventListener('statechange',()=>{
+          if(worker.state==='installed'){
+            if(navigator.serviceWorker.controller){
+              showUpdateNotice('يوجد تحديث جديد، جارٍ تثبيته...');
+              // sw.js activates new versions immediately; controllerchange triggers reload.
+            }else{
+              showUpdateNotice('تم تجهيز التطبيق لأول تشغيل.');
+              refreshAppButton.disabled=false;
+              refreshAppButton.textContent='↻ تحديث';
+            }
+          }
+          if(worker.state==='redundant'&&!reloading){
+            refreshAppButton.disabled=false;
+            refreshAppButton.textContent='↻ تحديث';
           }
         });
       };
       registration.addEventListener('updatefound',onUpdate,{once:true});
-      await Promise.race([registration.update(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),5000))]);
+      await registration.update();
+      // Allow the asynchronous updatefound/statechange events to arrive before reporting no update.
+      await new Promise(resolve=>setTimeout(resolve,1800));
+      if(reloading||updateDetected)return;
       if(registration.waiting){
-        showUpdateNotice('يوجد تحديث جديد، جارٍ تحديث التطبيق...');
-        setTimeout(reloadAfterUpdate,350);
+        showUpdateNotice('يوجد تحديث جديد، جارٍ تشغيله...');
+        registration.waiting.postMessage({type:'SKIP_WAITING'});
         return;
       }
-      if(!updateFound){
-        showUpdateNotice('التطبيق محدّث بالفعل');
+      if(registration.installing)return;
+      showUpdateNotice('التطبيق محدّث بالفعل');
+    }catch(error){
+      console.warn('MUDAMID update check:',error);
+      showUpdateNotice(navigator.onLine===false?'لا يوجد اتصال بالإنترنت حالياً.':'تعذر الوصول إلى خادم التحديث. أعد المحاولة بعد قليل.');
+    }finally{
+      if(!reloading){
         refreshAppButton.disabled=false;
         refreshAppButton.textContent='↻ تحديث';
       }
-    }catch(error){
-      console.warn('MUDAMID update check:',error);
-      showUpdateNotice('تعذر التحقق من التحديث. حاول مرة أخرى.');
-      refreshAppButton.disabled=false;
-      refreshAppButton.textContent='↻ تحديث';
     }
   });
   if(new URLSearchParams(location.search).has('mudamid_refresh')){
@@ -1329,5 +1355,5 @@
   if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
   refreshInstallButton();
 
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 })();
