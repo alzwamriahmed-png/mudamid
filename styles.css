@@ -1464,7 +1464,7 @@ body{background:var(--background);color:var(--text)}
 #dashboard #contentPanel:has(.manager-hero) .manager-priority-card{gap:7px;padding:7px 8px}
 #dashboard #contentPanel:has(.manager-hero) .manager-priority-icon{flex-basis:24px;width:24px;height:24px;font-size:11px}
 #dashboard #contentPanel:has(.manager-hero) .manager-priority-copy b{font-size:10px}
-#dashboard #contentPanel:has(.manager-hero) .manager-priority-copy small{font-size:8px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-copy small{font-size:9px}
 #dashboard #contentPanel:has(.manager-hero) .manager-priority-count{min-width:21px;height:21px;font-size:10px}
 .manager-report-actions>select[id^="mgr-report-template-"]{border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px;color:var(--text);font:inherit;width:100%;min-height:42px}
 .manager-report-actions>label{display:block;margin:8px 0 5px;font-size:11px;color:var(--muted)}
