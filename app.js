@@ -1163,7 +1163,7 @@
       const from=$('managerReportFrom').value,to=$('managerReportTo').value;
       if(!from||!to||from>to){$('managerPerformanceRows').innerHTML=notice('الفترة المحددة غير صحيحة.');return;}
       const [closed,reviews,updates,recovery,messages]=await Promise.all([
-        db.from('incident_reports').select('id,title,closing_reason,closed_at').eq('center_id',employee.center_id).eq('closed_by',employee.id).gte('closed_at',from+'T00:00:00+04:00').lte('closed_at',to+'T23:59:59+04:00').order('closed_at',{ascending:false}),
+        db.from('incident_report_updates').select('id,report_id,body,created_at').eq('author_employee_id',employee.id).eq('update_type','status_change').eq('new_status','closed').gte('created_at',from+'T00:00:00+04:00').lte('created_at',to+'T23:59:59+04:00').order('created_at',{ascending:false}),
         db.from('employee_work_reviews').select('id,work_type,work_id,employee_id,review_status,note,created_at').eq('reviewer_employee_id',employee.id).gte('created_at',from+'T00:00:00+04:00').lte('created_at',to+'T23:59:59+04:00').order('created_at',{ascending:false}),
         db.from('incident_report_updates').select('id,report_id,body,created_at').eq('author_employee_id',employee.id).gte('created_at',from+'T00:00:00+04:00').lte('created_at',to+'T23:59:59+04:00').order('created_at',{ascending:false}),
         db.from('password_recovery_events').select('id,event_type,employee_id,created_at').eq('actor_employee_id',employee.id).in('event_type',['code_issued','rejected']).gte('created_at',from+'T00:00:00+04:00').lte('created_at',to+'T23:59:59+04:00').order('created_at',{ascending:false}),
@@ -1171,15 +1171,21 @@
       ]);
       for(const r of [closed,reviews,updates,recovery,messages])if(r.error)throw r.error;
       const uniqueReviews=new Set((reviews.data||[]).map(r=>r.work_type+':'+r.work_id)).size;
+      const uniqueClosedReports=new Set((closed.data||[]).map(r=>r.report_id)).size;
+      const closedReportIds=[...new Set((closed.data||[]).map(r=>r.report_id).filter(Boolean))];
+      const closedReportRows=closedReportIds.length?await db.from('incident_reports').select('id,title').in('id',closedReportIds):{data:[],error:null};
+      if(closedReportRows.error)throw closedReportRows.error;
+      const closedReportTitles=Object.fromEntries((closedReportRows.data||[]).map(r=>[r.id,r.title]));
       const stats=[
-        ['بلاغات أغلقتها',closed.data.length],
+        ['عمليات إغلاق البلاغات',closed.data.length],
+        ['بلاغات فريدة أغلقتها',uniqueClosedReports],
         ['مراجعات أعمال',reviews.data.length],
         ['أعمال فريدة تمت مراجعتها',uniqueReviews],
         ['متابعات وردود على البلاغات',updates.data.length],
         ['طلبات استعادة عولجت',recovery.data.length],
         ['رسائل أرسلتها',messages.data.length]
       ];
-      $('managerPerformanceRows').innerHTML='<div class="manager-kpis manager-report-kpis">'+stats.map(x=>'<article class="manager-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></article>').join('')+'</div><h4>البلاغات التي أغلقتها</h4>'+((closed.data||[]).length?(closed.data||[]).map(x=>'<article class="record"><b>'+esc(x.title)+'</b><small>'+new Date(x.closed_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(x.closing_reason||'—')+'</p></article>').join(''):notice('لا توجد بلاغات مغلقة بواسطتك خلال الفترة.'))+'<h4>مراجعات أعمال الموظفين</h4>'+((reviews.data||[]).length?(reviews.data||[]).map(x=>'<article class="record"><b>'+esc(({daily_task:'عمل يومي',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'}[x.work_type]||x.work_type))+'</b><small>'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[x.review_status]||x.review_status))+' · '+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(x.note)+'</p></article>').join(''):notice('لا توجد مراجعات خلال الفترة.'))+'<h4>إجراءات أخرى</h4><p>متابعات البلاغات: '+updates.data.length+' · طلبات الاستعادة المعالجة: '+recovery.data.length+' · الرسائل المرسلة: '+messages.data.length+'</p>';
+      $('managerPerformanceRows').innerHTML='<div class="manager-kpis manager-report-kpis">'+stats.map(x=>'<article class="manager-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></article>').join('')+'</div><h4>البلاغات التي أغلقتها</h4>'+((closed.data||[]).length?(closed.data||[]).map(x=>'<article class="record"><b>'+esc(closedReportTitles[x.report_id]||'بلاغ')+'</b><small>'+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(x.body||'تم إغلاق البلاغ.')+'</p></article>').join(''):notice('لا توجد عمليات إغلاق بلاغات بواسطتك خلال الفترة.'))+'<h4>مراجعات أعمال الموظفين</h4>'+((reviews.data||[]).length?(reviews.data||[]).map(x=>'<article class="record"><b>'+esc(({daily_task:'عمل يومي',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'}[x.work_type]||x.work_type))+'</b><small>'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[x.review_status]||x.review_status))+' · '+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(x.note)+'</p></article>').join(''):notice('لا توجد مراجعات خلال الفترة.'))+'<h4>إجراءات أخرى</h4><p>متابعات البلاغات: '+updates.data.length+' · طلبات الاستعادة المعالجة: '+recovery.data.length+' · الرسائل المرسلة: '+messages.data.length+'</p>';
     }
     $('managerLoadReport').onclick=()=>load().catch(e=>$('managerPerformanceRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message));
     $('managerPrintReport').onclick=()=>window.print();
