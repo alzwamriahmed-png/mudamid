@@ -1767,6 +1767,16 @@
     }
   }catch(e){}
   const refreshAppButton=$('refreshApp');
+  // عند تفعيل عامل خدمة جديد، أعد تحميل الواجهة مرة واحدة لتشغيل الملفات المحدّثة.
+  let automaticControllerReload=false;
+  if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(automaticControllerReload||(refreshAppButton&&refreshAppButton.disabled))return;
+    automaticControllerReload=true;
+    try{sessionStorage.setItem('mudamid_update_completed','1');}catch(e){}
+    const target=new URL(location.href);
+    target.searchParams.set('mudamid_refresh',String(Date.now()));
+    location.replace(target.href);
+  });
   if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
     if(refreshAppButton.disabled)return;
     refreshAppButton.disabled=true;
