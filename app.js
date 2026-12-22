@@ -261,9 +261,10 @@
   }
   async function requestRecovery(e){
     e.preventDefault();
+    const form=e.currentTarget;
     const identifier=$('recoveryIdentifier').value.trim();
     if(identifier.length<2){message('recoveryRequestMessage','أدخل اسم المستخدم أو الرقم الوظيفي أو البريد الإلكتروني.',true);return;}
-    busy(e.currentTarget,true,'جارٍ إرسال الطلب...');
+    busy(form,true,'جارٍ إرسال الطلب...');
     try{
       const {data,error}=await db.rpc('mudamid_request_password_recovery',{p_identifier:identifier});
       if(error)throw error;
@@ -272,7 +273,7 @@
       $('recoveryConfirmRequest').hidden=false;
     }catch(err){
       message('recoveryRequestMessage','تعذر إرسال الطلب حالياً. حاول لاحقاً.',true);
-    }finally{busy(e.currentTarget,false);}
+    }finally{busy(form,false);}
   }
   async function confirmRecoveryRequest(){
     if(!recoveryTicket){message('recoveryRequestMessage','انتهت جلسة الطلب. أعد إرسال الطلب.',true);return;}
@@ -289,22 +290,23 @@
   }
   async function submitRecoveryCode(e){
     e.preventDefault();
+    const form=e.currentTarget;
     const identifier=$('recoveryCodeIdentifier').value.trim();
     const code=$('recoveryCode').value.trim();
     const password=$('recoveryNewPassword').value;
     const confirm=$('recoveryConfirmPassword').value;
     if(password.length<8||password.length>128){message('recoveryCodeMessage','كلمة المرور يجب أن تكون بين 8 و128 حرفاً.',true);return;}
     if(password!==confirm){message('recoveryCodeMessage','كلمتا المرور غير متطابقتين.',true);return;}
-    busy(e.currentTarget,true,'جارٍ التحقق والتحديث...');
+    busy(form,true,'جارٍ التحقق والتحديث...');
     try{
       const {data,error}=await db.functions.invoke('mudamid-password-recovery',{body:{identifier,code,password}});
       if(error||!data?.success)throw new Error('رمز الاستعادة غير صحيح أو منتهي الصلاحية، أو تعذر تحديث كلمة المرور.');
-      e.currentTarget.reset();
+      form.reset();
       message('loginMessage','تم تغيير كلمة المرور بنجاح. يمكنك تسجيل الدخول الآن.');
       closeRecoveryPanel();
     }catch(err){
       message('recoveryCodeMessage',err.message||'تعذر تغيير كلمة المرور. تحقق من الرمز وحاول مجدداً.',true);
-    }finally{busy(e.currentTarget,false);}
+    }finally{busy(form,false);}
   }
   function forgotPassword(){openRecoveryPanel();}
   async function resetPassword(e){
