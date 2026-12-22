@@ -1788,6 +1788,32 @@
     }
   }catch(e){}
   const refreshAppButton=$('refreshApp');
+  const updateAppBadge=$('updateAppBadge');
+  function setUpdateAvailable(available){
+    if(!updateAppBadge)return;
+    updateAppBadge.hidden=!available;
+    if(refreshAppButton)refreshAppButton.classList.toggle('has-update',!!available);
+    if(available&&refreshAppButton)refreshAppButton.setAttribute('aria-label','يتوفر تحديث جديد للتطبيق');
+    else if(refreshAppButton)refreshAppButton.setAttribute('aria-label','تحديث التطبيق');
+  }
+  function watchUpdateRegistration(registration){
+    if(!registration)return;
+    setUpdateAvailable(!!registration.waiting);
+    registration.addEventListener('updatefound',()=>{
+      const worker=registration.installing;
+      if(!worker)return;
+      worker.addEventListener('statechange',()=>{
+        if(worker.state==='installed'&&navigator.serviceWorker.controller)setUpdateAvailable(true);
+      });
+    });
+    if(registration.waiting)setUpdateAvailable(true);
+    registration.update().catch(()=>{});
+  }
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.getRegistration(new URL('./',location.href).href)
+      .then(watchUpdateRegistration).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
+  }
   // عند تفعيل عامل خدمة جديد، أعد تحميل الواجهة مرة واحدة لتشغيل الملفات المحدّثة.
   let automaticControllerReload=false;
   if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('controllerchange',()=>{
@@ -1826,7 +1852,9 @@
       let registration=await navigator.serviceWorker.getRegistration(scope);
       if(!registration)registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
       if(registration.waiting){
+        setUpdateAvailable(true);
         registration.waiting.postMessage({type:'SKIP_WAITING'});
+        setUpdateAvailable(true);
         showUpdateNotice('يوجد تحديث جاهز، جارٍ تشغيله...');
         return;
       }
@@ -1861,6 +1889,7 @@
         return;
       }
       if(controllerChanged)return;
+      setUpdateAvailable(false);
       showUpdateNotice('التطبيق محدّث بالفعل');
     }catch(error){
       console.error('MUDAMID update check failed:',error);
