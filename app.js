@@ -1154,20 +1154,19 @@
   const refreshAppButton = $('refreshApp');
   if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
     refreshAppButton.disabled=true;
-    refreshAppButton.textContent='جارٍ التحديث...';
-    try{
-      if('serviceWorker' in navigator){
+    refreshAppButton.textContent='جارٍ إعادة التحميل...';
+    // تحديث تسجيل Service Worker إن أمكن؛ فشل هذه الخطوة لا يمنع إعادة التحميل.
+    if('serviceWorker' in navigator){
+      try{
         const registration=await navigator.serviceWorker.getRegistration();
-        if(registration)await registration.update().catch(()=>{});
+        if(registration)await registration.update();
+      }catch(error){
+        console.warn('MUDAMID: تعذر فحص تحديث Service Worker، ستتم إعادة تحميل الصفحة على أي حال.',error);
       }
-      const url=new URL(location.href);
-      url.searchParams.set('mudamid_refresh',String(Date.now()));
-      location.replace(url.toString());
-    }catch(error){
-      refreshAppButton.disabled=false;
-      refreshAppButton.textContent='↻ تحديث';
-      alert('تعذر تحديث التطبيق. تحقق من اتصال الإنترنت وحاول مجدداً.');
     }
+    const target=new URL(window.location.href);
+    target.searchParams.set('mudamid_refresh',String(Date.now()));
+    window.location.assign(target.href);
   });
   if(new URLSearchParams(location.search).has('mudamid_refresh')){
     const cleanUrl=new URL(location.href);
