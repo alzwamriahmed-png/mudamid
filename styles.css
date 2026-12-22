@@ -1454,3 +1454,22 @@ body{background:var(--background);color:var(--text)}
 #dashboard #contentPanel:has(.manager-hero) .notice{
  background:#f7fafb;border-color:#e4ebee;color:#596d77
 }
+
+
+/* Manager dashboard: slightly smaller figures and priority cards */
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi b{font-size:19px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities{padding:10px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities-head{margin-bottom:7px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities-head h3{font-size:12px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-card{gap:7px;padding:7px 8px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-icon{flex-basis:24px;width:24px;height:24px;font-size:11px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-copy b{font-size:10px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-copy small{font-size:8px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-count{min-width:21px;height:21px;font-size:10px}
+.manager-report-actions>select[id^="mgr-report-template-"]{border:1px solid var(--border);border-radius:10px;background:#fff;padding:10px;color:var(--text);font:inherit;width:100%;min-height:42px}
+.manager-report-actions>label{display:block;margin:8px 0 5px;font-size:11px;color:var(--muted)}
+@media(max-width:700px){
+ #dashboard #contentPanel:has(.manager-hero) .manager-kpi b{font-size:18px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-priorities{padding:9px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-priority-card{padding:6px 7px}
+}
