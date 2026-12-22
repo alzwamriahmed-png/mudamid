@@ -1390,3 +1390,67 @@ body{background:var(--background);color:var(--text)}
  .manager-quick-grid button{min-height:40px;padding:9px 7px;font-size:10px}
 }
 @media(min-width:701px) and (max-width:980px){.manager-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Restore the original center-admin teal/navy palette; keep compact layout */
+#dashboard #contentPanel:has(.manager-hero) .manager-hero{
+ background:linear-gradient(118deg,#173e4d 0%,#205c63 58%,#2a716d 100%);
+ border:1px solid rgba(255,255,255,.08);color:#fff;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-hero small{color:#b9d7d9}
+#dashboard #contentPanel:has(.manager-hero) .manager-hero h2{color:#fff}
+#dashboard #contentPanel:has(.manager-hero) .manager-hero p{color:#d0e1e5}
+#dashboard #contentPanel:has(.manager-hero) .manager-fingerprint{
+ background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.2);color:#fff
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-motivation{
+ background:rgba(255,255,255,.075);border:1px solid rgba(255,255,255,.17)
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-motivation span{color:#d5e9c5}
+#dashboard #contentPanel:has(.manager-hero) .manager-motivation p{color:#edf7f5}
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi{
+ background:#fff;border-color:var(--border);color:var(--text)
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi small,
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi span{color:var(--muted)}
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi b{color:#176b67}
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities{
+ background:var(--surface);border-color:var(--border)
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities-head h3{color:#294754}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-total{
+ background:var(--primary-light);color:var(--primary-dark)
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-card{
+ background:var(--background);border-color:var(--border);color:var(--text)
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-icon{
+ background:var(--primary-light);color:var(--primary-dark)
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-card.is-overdue{
+ background:#fff7f6;border-color:#efb5b0
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-card.is-overdue .manager-priority-icon,
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-card.is-overdue .manager-priority-count{
+ background:#c62828;color:#fff
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-tabs button{
+ background:#fff;border-color:#e1e8ec;color:#60747e
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-tabs button.active{
+ background:#e8f2f1;border-color:#c9ddda;color:#176b67
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-welcome{
+ background:#fff;border-color:#e6edef
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-welcome-heading h3{color:#294754}
+#dashboard #contentPanel:has(.manager-hero) .manager-welcome-heading>span{color:#28736e}
+#dashboard #contentPanel:has(.manager-hero) .manager-quick-grid button{
+ background:#f8fafb;border-color:#e7edef;color:var(--text)
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-quick-grid button:active{
+ background:#edf5f3;border-color:#c9ddda
+}
+#dashboard #contentPanel:has(.manager-hero) .notice{
+ background:#f7fafb;border-color:#e4ebee;color:#596d77
+}
