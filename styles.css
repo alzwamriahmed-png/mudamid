@@ -1319,3 +1319,74 @@ body{background:var(--background);color:var(--text)}
 .manager-priority-card.is-overdue .manager-priority-count{background:#c62828;color:#fff}
 .manager-priorities-clear{margin:0;padding:12px;border-radius:11px;background:var(--background);color:var(--muted);font-size:12px;text-align:center}
 .manager-priority-note{margin:9px 0 0;color:var(--muted);font-size:9px;line-height:1.6}
+
+
+/* Center-admin: minimal modern mobile-first refinement */
+#dashboard #contentPanel:has(.manager-hero){margin:0 auto;background:transparent;border:0;box-shadow:none}
+#dashboard #contentPanel:has(.manager-hero)>.panel-body{padding:4px 0 18px}
+.manager-hero{min-height:0;display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:17px 16px;border:1px solid #e2ebe8;border-radius:16px;background:#fff;box-shadow:none;color:var(--text)}
+.manager-hero-copy{min-width:0;flex:1}
+.manager-hero small{display:block;margin-bottom:4px;color:#71817b;font-size:10px;font-weight:700;letter-spacing:.15px}
+.manager-hero h2{margin:0;color:#203b37;font-size:21px;font-weight:750;line-height:1.4}
+.manager-hero p{margin:3px 0 0;color:#74837e;font-size:11px}
+.manager-fingerprint{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:0;border-radius:13px;background:#eaf3ef;color:#287365;font-size:21px}
+.manager-motivation{max-width:none;margin:10px 0 0;padding:8px 10px;gap:8px;border:0;border-radius:10px;background:#f3f7f4}
+.manager-motivation span{color:#4d8a70;font-size:14px}
+.manager-motivation p{margin:0;color:#536c61;font-size:11px;line-height:1.65}
+.manager-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.manager-kpi{min-width:0;padding:11px 10px;border:1px solid #e7ece9;border-radius:13px;background:#fff;box-shadow:none}
+.manager-kpi small{display:block;color:#788680;font-size:10px;line-height:1.5}
+.manager-kpi b{display:block;margin:4px 0 1px;color:#245f53;font-size:23px;line-height:1.2;font-weight:750;font-variant-numeric:tabular-nums}
+.manager-kpi span{display:block;color:#87928d;font-size:9px;line-height:1.45}
+.manager-updated{grid-column:1/-1;margin:0;padding:0 2px;color:#89948f;font-size:9px}
+.manager-priorities{margin:0 0 13px;padding:13px;border:1px solid #e7ece9;border-radius:14px;background:#fff;box-shadow:none}
+.manager-priorities-head{margin-bottom:9px}
+.manager-priorities-head h3{color:#263f38;font-size:14px;font-weight:750}
+.manager-priorities-head p{font-size:10px}
+.manager-priority-total{min-width:25px;height:25px;background:#edf4f0;color:#39705f}
+.manager-priorities-list{gap:6px}
+.manager-priority-card{padding:9px 10px;border-color:#edf0ee;border-radius:10px;background:#fafcfb;transition:background .15s,border-color .15s}
+.manager-priority-card:active{background:#f0f6f2}
+.manager-priority-card.is-overdue{border-color:#f0d8d5;background:#fff9f8}
+.manager-priority-icon{flex-basis:27px;width:27px;height:27px;border-radius:8px;background:#eaf3ef;color:#397565}
+.manager-priority-card.is-overdue .manager-priority-icon{background:#b94c43}
+.manager-priority-copy b{font-size:11px}
+.manager-priority-copy small{font-size:9px}
+.manager-priority-count{min-width:23px;height:23px;border-radius:7px;font-size:11px}
+.manager-priorities-clear{padding:10px;background:#f7faf8;font-size:11px}
+.manager-priority-note{font-size:9px}
+.manager-tabs{display:flex;flex-wrap:nowrap;gap:6px;margin:0 0 12px;padding:0 0 8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border-bottom:1px solid #e8eeeb}
+.manager-tabs::-webkit-scrollbar{display:none}
+.manager-tabs button{flex:0 0 auto;min-height:35px;padding:7px 11px;border:1px solid #e7ece9;border-radius:9px;background:#fff;color:#65766f;font-size:10px;font-weight:650;white-space:nowrap}
+.manager-tabs button.active{border-color:#d5e7df;background:#eaf3ef;color:#246b59}
+.manager-welcome{padding:14px;border:1px solid #e7ece9;border-radius:13px;background:#fff;box-shadow:none}
+.manager-welcome-heading h3{font-size:16px;color:#263f38}
+.manager-welcome-heading p{font-size:11px}
+.manager-quick-grid button{min-height:43px;border-radius:10px;background:#fafcfb;font-size:11px}
+#dashboard #contentPanel:has(.manager-hero) .notice{border-color:#e8eeeb;border-radius:10px;background:#f7faf8;color:#63736c;font-size:11px}
+@media(max-width:700px){
+ #dashboard #contentPanel:has(.manager-hero)>.panel-body{padding:2px 0 14px}
+ .manager-hero{gap:10px;margin-bottom:9px;padding:13px 12px;border-radius:13px}
+ .manager-hero small{font-size:9px}
+ .manager-hero h2{font-size:18px}
+ .manager-hero p{font-size:10px}
+ .manager-fingerprint{flex-basis:36px;width:36px;height:36px;border-radius:11px;font-size:18px}
+ .manager-motivation{margin-top:8px;padding:7px 8px}
+ .manager-motivation p{font-size:10px;line-height:1.6}
+ .manager-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:9px}
+ .manager-kpi{padding:9px;border-radius:11px}
+ .manager-kpi small{font-size:9px}
+ .manager-kpi b{font-size:21px}
+ .manager-kpi span{font-size:8px}
+ .manager-priorities{margin-bottom:10px;padding:11px;border-radius:12px}
+ .manager-priorities-head h3{font-size:13px}
+ .manager-priority-card{gap:8px;padding:8px}
+ .manager-priority-copy b{font-size:10px}
+ .manager-priority-copy small{font-size:9px}
+ .manager-tabs{gap:5px;margin-bottom:9px}
+ .manager-tabs button{min-height:33px;padding:6px 9px;font-size:10px}
+ .manager-welcome{padding:12px}
+ .manager-quick-grid{gap:7px}
+ .manager-quick-grid button{min-height:40px;padding:9px 7px;font-size:10px}
+}
+@media(min-width:701px) and (max-width:980px){.manager-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
