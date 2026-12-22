@@ -1,8 +1,8 @@
 'use strict';
 (() => {
-  const URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co';
+  const SUPABASE_URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co';
   const KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
-  const db = window.supabase.createClient(URL, KEY);
+  const db = window.supabase.createClient(SUPABASE_URL, KEY);
   const $ = (id) => document.getElementById(id);
   let centerAdminRefreshTimer = null;
   let centerMessageTimer = null;
