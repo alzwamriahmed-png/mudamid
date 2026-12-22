@@ -10,13 +10,13 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "./assets/apple-touch-icon.png?v=20261222-iconfix2",
+      "src": "./assets/apple-touch-icon.png?v=20261222-iconfix3",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./assets/mudamid-icon.svg?v=20261222-iconfix2",
+      "src": "./assets/mudamid-icon.svg?v=20261222-iconfix3",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
