@@ -945,7 +945,7 @@
         '<article class="manager-kpi"><small>الموظفون النشطون</small><b>'+staffIds.length+'</b><span>في المركز الصحي</span></article>'+
         '<article class="manager-kpi"><small>أعمال المركز اليوم</small><b>'+workCount+'</b><span>سجلات وأعمال مسجلة اليوم</span></article>'+
         '<article class="manager-kpi"><small>البلاغات المفتوحة</small><b class="'+((openReports.count||0)?'danger-text':'')+'">'+Number(openReports.count||0)+'</b><span>حتى إغلاقها ومعالجتها</span></article>'+
-        '<article class="manager-kpi"><small>طلبات استعادة كلمة المرور</small><b class="'+(openCount?'danger-text':'')+'">'+openCount+'</b><span>طلبات مؤكدة تنتظر الإجراء</span></article>'+
+        '<article class="manager-kpi"><small>طلبات استعادة كلمة المرور</small><b class="'+(openCount?'danger-text':'')+'">'+openCount+'</b><span>طلبات استعادة نشطة بانتظار التأكيد أو الإجراء</span></article>'+
         '<p class="manager-updated">تحديث تلقائي للمؤشرات كل 25 ثانية · آخر تحديث '+new Date().toLocaleTimeString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>';
       const rb=$('managerReportsBadge'),pb=$('managerRecoveryBadge');
       if(rb){rb.textContent=String(openReports.count||0);rb.hidden=!(openReports.count||0);}
@@ -1091,7 +1091,7 @@
     }).join('');
     target.innerHTML='<h3>طلبات استرجاع كلمة المرور</h3>'+
       '<p class="small-note">فتح الطلب لا يخفي العداد. ينتهي الطلب بعد إصدار الرمز أو رفضه، مع ضرورة التحقق من هوية الموظف.</p>'+
-      (requestCards||notice('لا توجد طلبات مؤكدة تنتظر المعالجة.'))+
+      (requestCards||notice('لا توجد طلبات استعادة نشطة.'))+
       '<h3>سجل إجراءات الاستعادة</h3>'+(eventCards||notice('لا توجد إجراءات سابقة.'));
     target.querySelectorAll('[data-manager-issue]').forEach(b=>b.onclick=async()=>{
       if(!confirm('هل تحققت شخصياً من هوية الموظف؟ لا يكفي تأكيد الموظف داخل التطبيق وحده.'))return;
