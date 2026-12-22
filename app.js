@@ -1242,7 +1242,6 @@
       return html+'</div>';
     };
     const reviewForm=(type,id)=>'<form class="manager-review-form" data-review-form data-work-type="'+type+'" data-work-id="'+id+'" data-employee-id="'+employeeId+'"><label>نتيجة المراجعة</label><select class="review-status"><option value="approved">مطابق</option><option value="observation">ملاحظة</option><option value="needs_correction">يحتاج إلى تصحيح</option></select><textarea class="review-note" maxlength="2000" required placeholder="اكتب ملاحظتك بوضوح وموضوعية..."></textarea><button class="primary small-btn" type="submit">حفظ المراجعة وإشعار الموظف</button></form>';
-    const sectionsHtml=[];
     let html='<button type="button" class="outline small-btn" id="managerBackEmployees">العودة إلى الموظفين</button><section class="manager-employee-profile"><div class="manager-avatar large">♙</div><div><h3>'+esc(person.full_name)+'</h3><p>'+esc(person.job_title||'موظف')+' · '+esc(person.employee_number||'—')+'</p><small>'+esc(person.email||'')+' · '+(person.is_active?'نشط':'غير نشط')+'</small></div></section>'+
       '<div class="manager-kpis"><article class="manager-kpi"><small>الأعمال اليومية</small><b>'+daily.data.length+'</b></article><article class="manager-kpi"><small>تغطيات غرفة المعاينة</small><b>'+coverage.data.length+'</b></article><article class="manager-kpi"><small>دورات التعقيم</small><b>'+new Set((ster.data||[]).map(x=>x.batch_id)).size+'</b></article><article class="manager-kpi"><small>المهام الخارجية</small><b>'+external.data.length+'</b></article></div>';
     html+='<h3>الأعمال اليومية</h3>';
@@ -1279,6 +1278,12 @@
     }
     html+='<h3>سجل المراجعات والردود</h3>';
     if(!(reviews.data||[]).length)html+=notice('لم تُسجل ملاحظات مراجعة لهذا الموظف بعد.');
+    for(const r of reviews.data||[]){
+      html+='<article class="record"><b>'+esc(({daily_task:'عمل يومي',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'}[r.work_type]||r.work_type))+'</b>'+
+        '<small>المراجع: '+esc(reviewerMap[r.reviewer_employee_id]?.full_name||'مسؤول التمريض')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
+        '<span class="status">'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span>'+
+        '<p>'+esc(r.note)+'</p>'+await replyHtml(r.id)+'</article>';
+    }
     target.innerHTML=html;
     $('managerBackEmployees').onclick=()=>centerAdminTab('employees');
     for(const batchId of batchIds){const photo=evidenceMap[batchId]?.photo_path||(ster.data||[]).find(x=>x.batch_id===batchId)?.photo_path;if(photo){const signed=await db.storage.from('mudamid-files').createSignedUrl(photo,600);const el=$('manager-ster-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة التعقيم"></a>';}}
