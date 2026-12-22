@@ -1,13 +1,13 @@
-const CACHE_NAME = "mudamid-shell-20261222-iosfix1";
+const CACHE_NAME = "mudamid-shell-20261222-iconfix2";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=20261222-v34",
   "./supabase.js",
   "./app.js?v=20261222-v66",
-  "./manifest.webmanifest?v=20261222-iosfix1",
-  "./assets/apple-touch-icon.png?v=20261222-iosfix1",
-  "./assets/mudamid-icon.svg?v=20261222-iosfix1",
+  "./manifest.webmanifest?v=20261222-iconfix2",
+  "./assets/apple-touch-icon.png?v=20261222-iconfix2",
+  "./assets/mudamid-icon.svg?v=20261222-iconfix2",
   "./test-lab.js?v=20261222-v49"
 ];
 
