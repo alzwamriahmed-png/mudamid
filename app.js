@@ -921,24 +921,27 @@
 
   async function refreshCenterAdminMetrics(){
     if(!employee||employee.role!=='center_admin'||!$('managerKpis'))return;
-    const center=employee.center_id,day=today(),month=day.slice(0,7);
+    const center=employee.center_id,day=today();
     try{
-      const [staff,daily,coverage,sterilization,external,openReports,recovery]=await Promise.all([
-        db.from('employees').select('id',{count:'exact',head:true}).eq('center_id',center).eq('is_active',true),
-        db.from('daily_tasks').select('id',{count:'exact',head:true}).gte('task_date',day).eq('employee_id',employee.id),
+      const staff=await db.from('employees').select('id').eq('center_id',center).eq('is_active',true);
+      if(staff.error)throw staff.error;
+      const staffIds=(staff.data||[]).map(x=>x.id);
+      const tomorrow=new Date(Date.parse(day+'T00:00:00+04:00')+86400000).toISOString();
+      const [daily,coverage,sterilization,external,openReports,recovery]=await Promise.all([
+        staffIds.length?db.from('daily_tasks').select('id',{count:'exact',head:true}).in('employee_id',staffIds).eq('task_date',day):Promise.resolve({count:0,error:null}),
         db.from('coverage_records').select('id',{count:'exact',head:true}).eq('center_id',center).eq('coverage_date',day),
-        db.from('sterilization_log').select('batch_id').gte('sterilization_date',day+'T00:00:00+04:00').lt('sterilization_date',day+'T23:59:59+04:00'),
+        staffIds.length?db.from('sterilization_log').select('batch_id').in('employee_id',staffIds).gte('sterilization_date',day+'T00:00:00+04:00').lt('sterilization_date',tomorrow):Promise.resolve({data:[],error:null}),
         db.from('external_tasks').select('id',{count:'exact',head:true}).eq('center_id',center).eq('task_date',day),
         db.from('incident_reports').select('id',{count:'exact',head:true}).eq('center_id',center).neq('status','closed'),
         db.rpc('mudamid_list_password_recovery_requests')
       ]);
-      for(const r of [staff,daily,coverage,sterilization,external,openReports])if(r.error)throw r.error;
+      for(const r of [daily,coverage,sterilization,external,openReports])if(r.error)throw r.error;
       if(recovery.error)throw recovery.error;
       const openCount=(recovery.data||[]).length;
       const batchCount=new Set((sterilization.data||[]).map(x=>x.batch_id)).size;
       const workCount=(daily.count||0)+(coverage.count||0)+batchCount+(external.count||0);
       $('managerKpis').innerHTML=
-        '<article class="manager-kpi"><small>الموظفون النشطون</small><b>'+Number(staff.count||0)+'</b><span>في المركز الصحي</span></article>'+
+        '<article class="manager-kpi"><small>الموظفون النشطون</small><b>'+staffIds.length+'</b><span>في المركز الصحي</span></article>'+
         '<article class="manager-kpi"><small>أعمال المركز اليوم</small><b>'+workCount+'</b><span>سجلات وأعمال مسجلة اليوم</span></article>'+
         '<article class="manager-kpi"><small>البلاغات المفتوحة</small><b class="'+((openReports.count||0)?'danger-text':'')+'">'+Number(openReports.count||0)+'</b><span>حتى إغلاقها ومعالجتها</span></article>'+
         '<article class="manager-kpi"><small>طلبات استعادة كلمة المرور</small><b class="'+(openCount?'danger-text':'')+'">'+openCount+'</b><span>طلبات مؤكدة تنتظر الإجراء</span></article>'+
