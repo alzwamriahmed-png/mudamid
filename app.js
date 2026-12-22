@@ -1150,6 +1150,31 @@
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
 
+  // تحديث نسخة التطبيق المثبتة وإعادة تحميل أحدث ملفاتها
+  const refreshAppButton = $('refreshApp');
+  if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
+    refreshAppButton.disabled=true;
+    refreshAppButton.textContent='جارٍ التحديث...';
+    try{
+      if('serviceWorker' in navigator){
+        const registration=await navigator.serviceWorker.getRegistration();
+        if(registration)await registration.update().catch(()=>{});
+      }
+      const url=new URL(location.href);
+      url.searchParams.set('mudamid_refresh',String(Date.now()));
+      location.replace(url.toString());
+    }catch(error){
+      refreshAppButton.disabled=false;
+      refreshAppButton.textContent='↻ تحديث';
+      alert('تعذر تحديث التطبيق. تحقق من اتصال الإنترنت وحاول مجدداً.');
+    }
+  });
+  if(new URLSearchParams(location.search).has('mudamid_refresh')){
+    const cleanUrl=new URL(location.href);
+    cleanUrl.searchParams.delete('mudamid_refresh');
+    history.replaceState(null,'',cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+  }
+
   // تثبيت التطبيق مع إرشادات تختلف حسب الجهاز والمتصفح
   let installPromptEvent = null;
   const installButton = $('installApp');
