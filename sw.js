@@ -1,5 +1,5 @@
-const CACHE_NAME = "mudamid-shell-20261222-v55";
-const ASSETS = ["./","./index.html","./styles.css?v=20261222-v23","./supabase.js","./app.js?v=20261222-v52","./manifest.webmanifest","./assets/mudamid-icon.svg","./test-lab.js?v=20261222-v49"];
+const CACHE_NAME = "mudamid-shell-20261222-v56";
+const ASSETS = ["./","./index.html","./styles.css?v=20261222-v24","./supabase.js","./app.js?v=20261222-v53","./manifest.webmanifest","./assets/mudamid-icon.svg","./test-lab.js?v=20261222-v49"];
 
 // السماح لزر التحديث بتفعيل النسخة المنتظرة فعلياً.
 self.addEventListener("message", event => {
