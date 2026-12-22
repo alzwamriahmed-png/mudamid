@@ -1071,8 +1071,8 @@
       return '<article class="record"><b>'+esc(r.employee_name)+'</b>'+
         '<small>'+esc(r.employee_number||'—')+' · '+esc(r.employee_username||'—')+'</small>'+
         '<small>'+esc(r.center_name||'')+' · '+new Date(r.requested_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
-        (confirmed?'<div class="inline-actions"><button class="primary small-btn" data-manager-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button>'+
-        '<button class="outline small-btn" data-manager-reject="'+r.request_id+'">رفض الطلب</button></div>':'<p class="small-note">بانتظار تأكيد الموظف للطلب. لا يمكن إصدار الرمز بعد.</p>')+'</article>';
+        (confirmed?'<div class="inline-actions"><button class="primary small-btn" data-manager-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button></div>':'<p class="small-note">بانتظار تأكيد الموظف للطلب. لا يمكن إصدار الرمز بعد.</p>')+
+        '<button class="outline small-btn" data-manager-reject="'+r.request_id+'">رفض الطلب</button></article>';
     }).join('');
     const eventCards=events.map(ev=>{
       const label=({requested:'طلب جديد',employee_confirmed:'تأكيد الموظف',code_issued:'إصدار رمز',rejected:'رفض الطلب',code_failed:'محاولة غير صحيحة',password_changed:'تغيير كلمة المرور',code_expired:'انتهاء الرمز'})[ev.event_type]||ev.event_type;
