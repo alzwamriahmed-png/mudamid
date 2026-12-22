@@ -1,4 +1,4 @@
-const CACHE_NAME = "mudamid-shell-20261222-v57";
+const CACHE_NAME = "mudamid-shell-20261222-v58";
 const ASSETS = ["./","./index.html","./styles.css?v=20261222-v24","./supabase.js","./app.js?v=20261222-v54","./manifest.webmanifest","./assets/mudamid-icon.svg","./test-lab.js?v=20261222-v49"];
 
 // السماح لزر التحديث بتفعيل النسخة المنتظرة فعلياً.
