@@ -1,7 +1,7 @@
 -- MUDAMID nursing manager workspace: immutable work reviews, employee replies, and center messages.
 create table if not exists public.employee_work_reviews (
   id uuid primary key default gen_random_uuid(),
-  work_type text not null check (work_type in ('daily_task','coverage_record','sterilization_batch','external_task')),
+  work_type text not null check (work_type in ('daily_task','coverage_record','sterilization_batch','external_task','center_initiative')),
   work_id uuid not null,
   employee_id uuid not null references public.employees(id) on delete restrict,
   center_id uuid not null references public.health_centers(id) on delete restrict,
@@ -137,13 +137,14 @@ declare
   v_center uuid := (select private.mudamid_my_center_id());
   v_target_employee uuid;
   v_target_center uuid;
+  v_record_center uuid;
   v_review_id uuid;
 begin
   if (select auth.uid()) is null or v_actor is null or v_role not in ('center_admin','super_admin') then
     raise exception 'Not authorized';
   end if;
   if p_work_id is null or p_employee_id is null
-     or p_work_type not in ('daily_task','coverage_record','sterilization_batch','external_task')
+     or p_work_type not in ('daily_task','coverage_record','sterilization_batch','external_task','center_initiative')
      or p_review_status not in ('approved','needs_correction','observation')
      or p_note is null or length(btrim(p_note)) < 3 or length(p_note) > 2000 then
     raise exception 'Review details are invalid';
@@ -153,15 +154,18 @@ begin
     select d.employee_id into v_target_employee
     from public.daily_tasks d where d.id = p_work_id;
   elsif p_work_type = 'coverage_record' then
-    select c.employee_id, c.center_id into v_target_employee, v_target_center
+    select c.employee_id, c.center_id into v_target_employee, v_record_center
     from public.coverage_records c where c.id = p_work_id;
   elsif p_work_type = 'sterilization_batch' then
     select s.employee_id into v_target_employee
     from public.sterilization_log s where s.batch_id = p_work_id
     limit 1;
   elsif p_work_type = 'external_task' then
-    select x.employee_id, x.center_id into v_target_employee, v_target_center
+    select x.employee_id, x.center_id into v_target_employee, v_record_center
     from public.external_tasks x where x.id = p_work_id;
+  elsif p_work_type = 'center_initiative' then
+    select i.created_by, i.center_id into v_target_employee, v_record_center
+    from public.center_initiatives i where i.id = p_work_id;
   end if;
 
   if v_target_employee is null or v_target_employee <> p_employee_id then
@@ -170,7 +174,7 @@ begin
   select e.center_id into v_target_center
   from public.employees e where e.id = v_target_employee and e.is_active = true;
   if v_target_center is null then raise exception 'Employee is not active in a center'; end if;
-  if v_role = 'center_admin' and v_target_center <> v_center then
+  if v_role = 'center_admin' and (v_target_center <> v_center or (v_record_center is not null and v_record_center <> v_center)) then
     raise exception 'Employee is outside your center';
   end if;
   if p_review_status = 'needs_correction' and length(btrim(p_note)) < 5 then
