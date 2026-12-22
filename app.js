@@ -1823,6 +1823,7 @@
     }
   }catch(e){}
   const refreshAppButton=$('refreshApp');
+  const refreshAppLabel=refreshAppButton&&refreshAppButton.firstChild;
   const updateAppBadge=$('updateAppBadge');
   function setUpdateAvailable(available){
     if(!updateAppBadge)return;
@@ -1862,7 +1863,7 @@
   if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
     if(refreshAppButton.disabled)return;
     refreshAppButton.disabled=true;
-    refreshAppButton.textContent='جارٍ فحص التحديث...';
+    refreshAppLabel.textContent='جارٍ فحص التحديث...';
     let reloading=false,controllerChanged=false;
     const reloadAfterUpdate=()=>{
       if(reloading)return;
@@ -1933,7 +1934,7 @@
     }finally{
       if(!reloading){
         refreshAppButton.disabled=false;
-        refreshAppButton.textContent='↻ تحديث';
+        refreshAppLabel.textContent='↻ تحديث';
       }
     }
   });
