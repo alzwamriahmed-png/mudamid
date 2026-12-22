@@ -1297,7 +1297,7 @@
     target.querySelectorAll('[data-review-form]').forEach(form=>form.onsubmit=async e=>{
       e.preventDefault();const type=form.dataset.workType,id=form.dataset.workId,personId=form.dataset.employeeId;
       const status=form.querySelector('.review-status').value,note=form.querySelector('.review-note').value.trim();
-      if(note.length<3){alert('اكتب ملاحظة واضحة لا تقل عن 3 أحرف.');return;}
+      if(note.length<(status==='needs_correction'?5:3)){alert(status==='needs_correction'?'اكتب سبب التصحيح بوضوح (5 أحرف على الأقل).':'اكتب ملاحظة واضحة لا تقل عن 3 أحرف.');return;}
       busy(form,true,'جارٍ حفظ المراجعة...');
       try{const {error}=await db.rpc('mudamid_create_employee_work_review',{p_work_type:type,p_work_id:id,p_employee_id:personId,p_review_status:status,p_note:note});if(error)throw error;await centerAdminEmployeeDetail(personId);alert('تم حفظ المراجعة. ستظهر للموظف في حسابه.');}
       catch(err){alert(err.message||'تعذر حفظ المراجعة.');}finally{busy(form,false);}
