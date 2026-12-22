@@ -1,5 +1,5 @@
-const CACHE_NAME = "mudamid-shell-20261222-v65";
-const ASSETS = ["./","./index.html","./styles.css?v=20261222-v29","./supabase.js","./app.js?v=20261222-v58","./manifest.webmanifest","./assets/mudamid-icon.svg","./test-lab.js?v=20261222-v49"];
+const CACHE_NAME = "mudamid-shell-20261222-v66";
+const ASSETS = ["./","./index.html","./styles.css?v=20261222-v30","./supabase.js","./app.js?v=20261222-v59","./manifest.webmanifest","./assets/mudamid-icon.svg","./test-lab.js?v=20261222-v49"];
 
 // السماح لزر التحديث بتفعيل النسخة المنتظرة فعلياً.
 self.addEventListener("message", event => {
@@ -11,8 +11,12 @@ self.addEventListener("message", event => {
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // لا نفشل تثبيت العامل الجديد بالكامل بسبب أصل واحد متعذر مؤقتاً.
-    await Promise.allSettled(ASSETS.map(asset => cache.add(asset)));
+    // اجلب أحدث نسخة من الشبكة عند تثبيت العامل الجديد، مع إبقاء الملفات التي تعذر جلبها اختيارية.
+    await Promise.allSettled(ASSETS.map(async asset => {
+      const request = new Request(asset, { cache: "reload" });
+      const response = await fetch(request);
+      if (response && response.ok) await cache.put(request, response);
+    }));
     await self.skipWaiting();
   })());
 });
