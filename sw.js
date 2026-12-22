@@ -1,12 +1,20 @@
-const CACHE_NAME = "mudamid-shell-20261222-v50";
-const ASSETS = ["./","./index.html","./styles.css?v=20261222-v21","./app.js?v=20261222-v48","./manifest.webmanifest","./assets/mudamid-icon.svg","./test-lab.js?v=20261222-v49"];
+const CACHE_NAME = "mudamid-shell-20261222-v51";
+const ASSETS = ["./","./index.html","./styles.css?v=20261222-v21","./app.js?v=20261222-v49","./manifest.webmanifest","./assets/mudamid-icon.svg","./test-lab.js?v=20261222-v49"];
+
+// السماح لزر التحديث بتفعيل النسخة المنتظرة فعلياً.
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    event.waitUntil(self.skipWaiting());
+  }
+});
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // لا نفشل تثبيت العامل الجديد بالكامل بسبب أصل واحد متعذر مؤقتاً.
+    await Promise.allSettled(ASSETS.map(asset => cache.add(asset)));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
