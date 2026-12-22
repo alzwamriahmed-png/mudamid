@@ -1,7 +1,17 @@
-const CACHE_NAME = "mudamid-shell-20261222-label2";
-const ASSETS = ["./","./index.html","./styles.css?v=20261222-v33","./supabase.js","./app.js?v=20261222-v64","./manifest.webmanifest?v=20261222-label2","./assets/apple-touch-icon.png?v=20261222-label2","./assets/mudamid-icon.svg?v=20261222-label2","./test-lab.js?v=20261222-v49"];
+const CACHE_NAME = "mudamid-shell-20261222-iosfix1";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css?v=20261222-v34",
+  "./supabase.js",
+  "./app.js?v=20261222-v66",
+  "./manifest.webmanifest?v=20261222-iosfix1",
+  "./assets/apple-touch-icon.png?v=20261222-iosfix1",
+  "./assets/mudamid-icon.svg?v=20261222-iosfix1",
+  "./test-lab.js?v=20261222-v49"
+];
 
-// السماح لزر التحديث بتفعيل النسخة المنتظرة فعلياً.
+// Activate the newly installed shell immediately after its required assets are cached.
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") {
     event.waitUntil(self.skipWaiting());
@@ -11,24 +21,20 @@ self.addEventListener("message", event => {
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await Promise.allSettled(ASSETS.map(async asset => {
-      const request = new Request(asset, { cache: "reload" });
-      const response = await fetch(request);
-      if (response && response.ok) await cache.put(request, response);
-    }));
+    await cache.addAll(ASSETS);
     await self.skipWaiting();
   })());
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(key => key.startsWith("mudamid-") && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(
+      keys.filter(key => key.startsWith("mudamid-") && key !== CACHE_NAME)
+        .map(key => caches.delete(key))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", event => {
@@ -37,23 +43,17 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  const refreshFromNetwork = fetch(request).then(async response => {
-    if (response && response.ok) {
-      const cache = await caches.open(CACHE_NAME);
-      await cache.put(request, response.clone());
-    }
-    return response;
-  });
-
-  event.waitUntil(refreshFromNetwork.then(() => undefined).catch(() => undefined));
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
     if (cached) return cached;
     try {
-      return await refreshFromNetwork;
+      const response = await fetch(request);
+      if (response && response.ok) await cache.put(request, response.clone());
+      return response;
     } catch (error) {
       if (request.mode === "navigate") {
-        const fallback = await caches.match("./index.html");
+        const fallback = await cache.match("./index.html");
         if (fallback) return fallback;
       }
       return new Response("لا يوجد اتصال بالإنترنت حالياً.", {
