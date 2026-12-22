@@ -1032,33 +1032,65 @@
 
   async function centerAdminRecovery(){
     const target=$('managerWorkspace');
-    const {data:requests,error}=await db.rpc('mudamid_list_password_recovery_requests');if(error)throw error;
-    const {data:events,error:eventsError}=await db.from('password_recovery_events').select('id,request_id,employee_id,actor_employee_id,event_type,created_at,details').order('created_at',{ascending:false}).limit(50);
-    if(eventsError)throw eventsError;
-    const ids=[...new Set((events||[]).flatMap(x=>[x.employee_id,x.actor_employee_id]).filter(Boolean))];
+    const requestResult=await db.rpc('mudamid_list_password_recovery_requests');
+    if(requestResult.error)throw requestResult.error;
+    const eventResult=await db.from('password_recovery_events')
+      .select('id,request_id,employee_id,actor_employee_id,event_type,created_at,details')
+      .order('created_at',{ascending:false}).limit(50);
+    if(eventResult.error)throw eventResult.error;
+    const requests=requestResult.data||[],events=eventResult.data||[];
+    const ids=[...new Set(events.flatMap(x=>[x.employee_id,x.actor_employee_id]).filter(Boolean))];
     const people=ids.length?await db.from('employees').select('id,full_name').in('id',ids):{data:[],error:null};
     if(people.error)throw people.error;
     const names=Object.fromEntries((people.data||[]).map(x=>[x.id,x.full_name]));
-    target.innerHTML='<h3>طلبات استرجاع كلمة المرور</h3><p class="small-note">فتح الطلب لا يخفي العداد. ينتهي الطلب بعد إصدار الرمز أو رفضه، مع ضرورة التحقق من هوية الموظف.</p>'+
-      ((requests||[]).length?(requests||[]).map(r=>'<article class="record"><b>'+esc(r.employee_name)+'</b><small>'+esc(r.employee_number||'—')+' · '+esc(r.employee_username||'—')+'</small><small>'+esc(r.center_name||'')+' · '+new Date(r.requested_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><div class="inline-actions"><button class="primary small-btn" data-manager-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button><button class="outline small-btn" data-manager-reject="'+r.request_id+'">رفض الطلب</button></div></article>').join(''):notice('لا توجد طلبات مؤكدة تنتظر المعالجة.'));
-    target.innerHTML+='<h3>سجل إجراءات الاستعادة</h3>'+((events||[]).length?(events||[]).map(ev=>'<article class="record"><b>'+esc(({requested:'طلب جديد',employee_confirmed:'تأكيد الموظف',code_issued:'إصدار رمز',rejected:'رفض الطلب',code_failed:'محاولة غير صحيحة',password_changed:'تغيير كلمة المرور',code_expired:'انتهاء الرمز'}[ev.event_type]||ev.event_type))+'</b><small>الموظف: '+esc(names[ev.employee_id]||'موظف')+(ev.actor_employee_id?' · المسؤول: '+esc(names[ev.actor_employee_id]||'مسؤول'))+'</small><small>'+new Date(ev.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+(ev.details?.reason?'<p>'+esc(ev.details.reason)+'</p>':'')+'</article>').join(''):notice('لا توجد إجراءات سابقة.'));
+    const requestCards=requests.map(r=>{
+      return '<article class="record"><b>'+esc(r.employee_name)+'</b>'+
+        '<small>'+esc(r.employee_number||'—')+' · '+esc(r.employee_username||'—')+'</small>'+
+        '<small>'+esc(r.center_name||'')+' · '+new Date(r.requested_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
+        '<div class="inline-actions"><button class="primary small-btn" data-manager-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button>'+
+        '<button class="outline small-btn" data-manager-reject="'+r.request_id+'">رفض الطلب</button></div></article>';
+    }).join('');
+    const eventCards=events.map(ev=>{
+      const label=({requested:'طلب جديد',employee_confirmed:'تأكيد الموظف',code_issued:'إصدار رمز',rejected:'رفض الطلب',code_failed:'محاولة غير صحيحة',password_changed:'تغيير كلمة المرور',code_expired:'انتهاء الرمز'})[ev.event_type]||ev.event_type;
+      const actor=ev.actor_employee_id?' · المسؤول: '+esc(names[ev.actor_employee_id]||'مسؤول'):'';
+      const reason=ev.details?.reason?'<p>'+esc(ev.details.reason)+'</p>':'';
+      return '<article class="record"><b>'+esc(label)+'</b><small>الموظف: '+esc(names[ev.employee_id]||'موظف')+actor+'</small>'+
+        '<small>'+new Date(ev.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+reason+'</article>';
+    }).join('');
+    target.innerHTML='<h3>طلبات استرجاع كلمة المرور</h3>'+
+      '<p class="small-note">فتح الطلب لا يخفي العداد. ينتهي الطلب بعد إصدار الرمز أو رفضه، مع ضرورة التحقق من هوية الموظف.</p>'+
+      (requestCards||notice('لا توجد طلبات مؤكدة تنتظر المعالجة.'))+
+      '<h3>سجل إجراءات الاستعادة</h3>'+(eventCards||notice('لا توجد إجراءات سابقة.'));
     target.querySelectorAll('[data-manager-issue]').forEach(b=>b.onclick=async()=>{
       if(!confirm('هل تحققت شخصياً من هوية الموظف؟ لا يكفي تأكيد الموظف داخل التطبيق وحده.'))return;
       b.disabled=true;
       try{
-        const {data,error}=await db.rpc('mudamid_issue_password_recovery_code',{p_request_id:b.dataset.managerIssue});if(error)throw error;
-        const issued=Array.isArray(data)?data[0]:data;if(!issued?.recovery_code)throw new Error('لم يتم استلام رمز الاستعادة.');
-        await centerAdminRecovery();const box=document.createElement('div');box.className='notice recovery-code-result';
-        box.innerHTML='<b>رمز الاستعادة — يظهر مرة واحدة فقط</b><p class="recovery-code-value" dir="ltr">'+esc(issued.recovery_code)+'</p><small>ينتهي: '+new Date(issued.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><button id="managerCopyRecovery" class="outline small-btn" type="button">نسخ الرمز</button>';
+        const {data,error}=await db.rpc('mudamid_issue_password_recovery_code',{p_request_id:b.dataset.managerIssue});
+        if(error)throw error;
+        const issued=Array.isArray(data)?data[0]:data;
+        if(!issued?.recovery_code)throw new Error('لم يتم استلام رمز الاستعادة.');
+        await centerAdminRecovery();
+        const box=document.createElement('div');box.className='notice recovery-code-result';
+        box.innerHTML='<b>رمز الاستعادة — يظهر مرة واحدة فقط</b><p class="recovery-code-value" dir="ltr">'+esc(issued.recovery_code)+'</p>'+
+          '<small>ينتهي: '+new Date(issued.expires_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
+          '<button id="managerCopyRecovery" class="outline small-btn" type="button">نسخ الرمز</button>';
         $('managerWorkspace').insertBefore(box,$('managerWorkspace').firstChild);
-        $('managerCopyRecovery').onclick=async()=>{try{await navigator.clipboard.writeText(issued.recovery_code);alert('تم نسخ الرمز.');}catch(e){window.prompt('انسخ الرمز:',issued.recovery_code);}};
+        $('managerCopyRecovery').onclick=async()=>{
+          try{await navigator.clipboard.writeText(issued.recovery_code);alert('تم نسخ الرمز.');}
+          catch(e){window.prompt('انسخ الرمز:',issued.recovery_code);}
+        };
         await refreshCenterAdminMetrics();
       }catch(err){alert(err.message||'تعذر إصدار الرمز.');b.disabled=false;}
     });
     target.querySelectorAll('[data-manager-reject]').forEach(b=>b.onclick=async()=>{
-      const reason=prompt('اكتب سبب رفض الطلب:');if(!reason||reason.trim().length<3)return;
-      b.disabled=true;try{const {error}=await db.rpc('mudamid_reject_password_recovery_request',{p_request_id:b.dataset.managerReject,p_reason:reason.trim()});if(error)throw error;await centerAdminRecovery();await refreshCenterAdminMetrics();}
-      catch(err){alert(err.message||'تعذر رفض الطلب.');b.disabled=false;}
+      const reason=prompt('اكتب سبب رفض الطلب:');
+      if(!reason||reason.trim().length<3)return;
+      b.disabled=true;
+      try{
+        const {error}=await db.rpc('mudamid_reject_password_recovery_request',{p_request_id:b.dataset.managerReject,p_reason:reason.trim()});
+        if(error)throw error;
+        await centerAdminRecovery();await refreshCenterAdminMetrics();
+      }catch(err){alert(err.message||'تعذر رفض الطلب.');b.disabled=false;}
     });
   }
 
@@ -1155,7 +1187,7 @@
       }
       return html;
     };
-    const reviewHistory=async type,id=>{
+    const reviewHistory=async (type,id)=>{
       const list=(reviews.data||[]).filter(x=>x.work_type===type&&x.work_id===id);
       if(!list.length)return '';
       let html='<div class="manager-review-history"><b>المراجعات السابقة</b>';
