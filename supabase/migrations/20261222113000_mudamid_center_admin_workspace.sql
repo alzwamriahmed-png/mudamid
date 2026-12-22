@@ -390,3 +390,62 @@ begin
   );
 end;
 $function$;
+
+
+-- Preserve who actually changed or closed each incident, with an immutable status-history row.
+create or replace function private.mudamid_update_incident_report_status(
+  p_report_id uuid, p_status text, p_closing_reason text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_actor uuid := (select auth.uid());
+  v_actor_employee uuid := (select private.mudamid_my_employee_id());
+  v_role text := (select private.mudamid_my_role());
+  v_center uuid := (select private.mudamid_my_center_id());
+  v_report_center uuid;
+  v_old_status text;
+begin
+  if v_actor is null or v_actor_employee is null
+     or v_role not in ('super_admin','center_admin') then
+    raise exception 'Not authorized';
+  end if;
+  if p_status is null or p_status not in ('new','in_progress','closed') then
+    raise exception 'Invalid report status';
+  end if;
+  if p_status='closed' and length(btrim(coalesce(p_closing_reason,'')))<3 then
+    raise exception 'A closing reason of at least 3 characters is required';
+  end if;
+  if p_closing_reason is not null and length(btrim(p_closing_reason))>2000 then
+    raise exception 'Closing reason is too long';
+  end if;
+
+  select center_id,status into v_report_center,v_old_status
+  from public.incident_reports where id=p_report_id for update;
+  if not found then raise exception 'Incident report not found'; end if;
+  if v_role='center_admin' and v_report_center is distinct from v_center then
+    raise exception 'Center access denied';
+  end if;
+
+  update public.incident_reports
+  set status=p_status,
+      closing_reason=case when p_status='closed' then btrim(p_closing_reason) else null end,
+      closed_by=case when p_status='closed' then v_actor_employee else null end,
+      closed_at=case when p_status='closed' then now() else null end,
+      updated_at=now()
+  where id=p_report_id;
+
+  insert into public.incident_report_updates(
+    report_id,author_employee_id,update_type,body,old_status,new_status
+  ) values(
+    p_report_id,v_actor_employee,'status_change',
+    case when p_status='closed'
+      then 'تم إغلاق البلاغ ومعالجة المشكلة. السبب: '||btrim(p_closing_reason)
+      else 'تم تحديث حالة البلاغ إلى: '||p_status end,
+    v_old_status,p_status
+  );
+end;
+$function$;
