@@ -1085,11 +1085,34 @@
         (daily.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].daily++;});
         (coverage.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].coverage++;});
         (ster.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].ster.add(x.batch_id);});
-        target.innerHTML='<div class="manager-list-head"><div><h3>موظفو المركز</h3><p>اختر موظفاً لفتح ملفه ومراجعة جميع أعماله ومرفقاته.</p></div><input id="managerEmployeeSearch" placeholder="بحث بالاسم أو الرقم الوظيفي"></div>'+
-          ((data||[]).length?(data||[]).map(p=>'<button type="button" class="manager-employee-card" data-open-employee="'+p.id+'"><span class="manager-avatar">♙</span><span class="manager-employee-info"><b>'+esc(p.full_name)+'</b><small>'+esc(p.job_title||'موظف')+' · '+esc(p.employee_number||'—')+'</small><small>'+Number(counts[p.id].daily)+' أعمال يومية · '+Number(counts[p.id].coverage)+' تغطيات · '+counts[p.id].ster.size+' دورات تعقيم</small></span><span class="manager-card-arrow">‹</span></button>').join(''):notice('لا يوجد موظفون مسجلون في هذا المركز.'));
-        $('managerEmployeeSearch')?.addEventListener('input',e=>{
-          const q=e.target.value.trim().toLowerCase();
-          target.querySelectorAll('[data-open-employee]').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q));
+        const staffList=data||[];
+        const hasRecords=p=>counts[p.id].daily+counts[p.id].coverage+counts[p.id].ster.size>0;
+        const activeCount=staffList.filter(p=>p.is_active).length;
+        const withRecords=staffList.filter(hasRecords).length;
+        target.innerHTML='<div class="manager-directory-heading"><div><h3>ملفات الموظفين</h3><p>ابحث عن الموظف، ثم افتح ملفه لمراجعة أعماله ومرفقاته وملاحظاتك السابقة.</p></div><span class="manager-directory-total">'+staffList.length+' موظف</span></div>'+
+          '<div class="manager-directory-stats"><article><b>'+activeCount+'</b><small>حسابات نشطة</small></article><article><b>'+withRecords+'</b><small>لديهم سجلات أعمال</small></article><article><b>'+(staffList.length-withRecords)+'</b><small>بلا سجلات أعمال</small></article></div>'+
+          '<div class="manager-directory-tools"><label class="manager-directory-search"><span aria-hidden="true">⌕</span><input id="managerEmployeeSearch" type="search" placeholder="ابحث بالاسم أو الرقم الوظيفي أو المسمى" autocomplete="off"></label>'+
+          '<div class="manager-directory-filters" role="group" aria-label="تصفية الموظفين"><button type="button" class="active" data-employee-filter="all" aria-pressed="true">الكل ('+staffList.length+')</button><button type="button" data-employee-filter="records" aria-pressed="false">لديهم سجلات ('+withRecords+')</button><button type="button" data-employee-filter="empty" aria-pressed="false">بلا سجلات ('+(staffList.length-withRecords)+')</button></div></div>'+
+          '<p id="managerEmployeeResults" class="manager-directory-results">عرض '+staffList.length+' من '+staffList.length+' موظف</p>'+
+          '<div class="manager-employee-list">'+(staffList.length?staffList.map(p=>'<button type="button" class="manager-employee-card" data-open-employee="'+p.id+'" data-has-records="'+(hasRecords(p)?'true':'false')+'" data-search="'+esc([p.full_name,p.employee_number,p.job_title].filter(Boolean).join(' ').toLowerCase())+'"><span class="manager-avatar">♙</span><span class="manager-employee-info"><b>'+esc(p.full_name)+'</b><small>'+esc(p.job_title||'موظف')+' · '+esc(p.employee_number||'—')+'</small><small>'+Number(counts[p.id].daily)+' أعمال يومية · '+Number(counts[p.id].coverage)+' تغطيات · '+counts[p.id].ster.size+' دورات تعقيم</small></span><span class="manager-employee-status '+(p.is_active?'is-active':'is-inactive')+'">'+(p.is_active?'نشط':'غير نشط')+'</span><span class="manager-card-arrow">‹</span></button>').join(''):notice('لا يوجد موظفون مسجلون في هذا المركز.'))+'</div>'+
+          '<p id="managerEmployeeEmpty" class="manager-directory-empty" hidden>لا توجد نتائج تطابق البحث أو التصفية.</p>';
+        let employeeFilter='all';
+        const filterEmployees=()=>{
+          const q=($('managerEmployeeSearch')?.value||'').trim().toLocaleLowerCase('ar');
+          let visible=0;
+          target.querySelectorAll('[data-open-employee]').forEach(card=>{
+            const matchesQuery=(card.dataset.search||'').includes(q);
+            const matchesFilter=employeeFilter==='all'||(employeeFilter==='records'?card.dataset.hasRecords==='true':card.dataset.hasRecords==='false');
+            card.hidden=!(matchesQuery&&matchesFilter);if(!card.hidden)visible++;
+          });
+          const results=$('managerEmployeeResults');if(results)results.textContent='عرض '+visible+' من '+staffList.length+' موظف';
+          const empty=$('managerEmployeeEmpty');if(empty)empty.hidden=visible!==0;
+        };
+        $('managerEmployeeSearch')?.addEventListener('input',filterEmployees);
+        target.querySelectorAll('[data-employee-filter]').forEach(button=>button.onclick=()=>{
+          employeeFilter=button.dataset.employeeFilter;
+          target.querySelectorAll('[data-employee-filter]').forEach(item=>{const selected=item===button;item.classList.toggle('active',selected);item.setAttribute('aria-pressed',String(selected));});
+          filterEmployees();
         });
         target.querySelectorAll('[data-open-employee]').forEach(b=>b.onclick=()=>centerAdminEmployeeDetail(b.dataset.openEmployee));
       }else if(tab==='reports'){
