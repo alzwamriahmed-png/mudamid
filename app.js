@@ -1708,8 +1708,9 @@
       if(controllerChanged)return;
       showUpdateNotice('التطبيق محدّث بالفعل');
     }catch(error){
-      console.warn('MUDAMID update check:',error);
-      showUpdateNotice(navigator.onLine===false?'لا يوجد اتصال بالإنترنت حالياً. تعذّر فحص التحديث.':'تعذّر فحص التحديث الآن؛ سيُعاد التحقق تلقائياً عند فتح التطبيق.');
+      console.error('MUDAMID update check failed:',error);
+      const detail=error&&error.name?error.name+(error.message?': '+error.message:''):'خطأ غير معروف';
+      showUpdateNotice(navigator.onLine===false?'لا يوجد اتصال بالإنترنت حالياً. تعذّر فحص التحديث.':'تعذّر فحص التحديث ('+detail+'). أعد المحاولة بعد التأكد من الاتصال.');
     }finally{
       if(!reloading){
         refreshAppButton.disabled=false;
