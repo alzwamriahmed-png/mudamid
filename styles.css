@@ -1516,3 +1516,27 @@ body{background:var(--background);color:var(--text)}
 .app-about-content p{margin:0}
 .app-about-content p+p{margin-top:8px}
 .app-about-content [dir="ltr"]{text-align:left;font-size:11px}
+
+/* Compact nursing manager layout */
+.manager-kpi{padding:11px;gap:4px}
+.manager-kpi b{font-size:21px}
+.manager-priority-count,.manager-priority-total{font-size:17px;min-width:25px}
+.manager-priority-card{padding:10px 12px}
+.manager-priority-copy b{font-size:12px}
+.manager-priority-copy small{font-size:10px}
+.manager-report-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px}
+.manager-report-heading h3{margin:0}
+.manager-report-heading p{margin:3px 0 0}
+.manager-report-count{display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:10px;background:var(--primary-light);color:var(--primary-dark);font-size:15px;font-weight:800}
+.manager-close-fields{display:grid;gap:7px;padding-top:7px}
+.manager-close-fields[hidden]{display:none!important}
+.manager-closed-reports{margin:16px 0;border:1px solid var(--border);border-radius:13px;background:var(--surface);overflow:hidden}
+.manager-closed-reports>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 14px;cursor:pointer;font-size:13px;font-weight:700;list-style:none}
+.manager-closed-reports>summary::-webkit-details-marker{display:none}
+.manager-closed-reports>summary span{color:var(--muted);font-size:12px}
+.manager-closed-list{padding:0 10px 10px}
+.manager-closed-card{padding:11px;margin:8px 0;background:var(--background)}
+.manager-closed-card p{margin:7px 0;font-size:12px}
+.manager-report-card{padding:13px;margin:10px 0}
+.manager-report-card>p{margin:8px 0;font-size:13px;line-height:1.7}
+@media(max-width:700px){.manager-kpi{padding:10px}.manager-kpi b{font-size:20px}}
