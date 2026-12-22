@@ -33,7 +33,7 @@
     let center='';if(data.center_id){const c=await db.from('health_centers').select('center_name').eq('id',data.center_id).maybeSingle();center=c.data?.center_name||'';}
     $('welcomeTitle').textContent='مرحباً، '+data.full_name;
     $('employeeInfo').textContent=roleLabel(data.role)+(center?' · '+center:'');
-    $('roleTag').textContent=roleLabel(data.role);$('motivationText').textContent=chooseMotivation();
+    const selectedMotivation=chooseMotivation();employee.motivationText=selectedMotivation;$('roleTag').textContent=roleLabel(data.role);$('motivationText').textContent=selectedMotivation;
     const adminTile=document.querySelector('[data-admin-only="true"]');
     const isSuperAdmin=data.role==='super_admin';
     document.querySelectorAll('#dashboard [data-section]').forEach(tile=>{
@@ -964,7 +964,7 @@
   function centerAdminManagement(){
     if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}
     const managerTitle='مسؤول التمريض'+(employee.job_title?' · '+employee.job_title:'');
-    const managerMotivation=employee.centerAdminMotivation||(employee.centerAdminMotivation=chooseCenterAdminMotivation());
+    const managerMotivation=employee.motivationText||chooseMotivation();
     panel('لوحة مسؤول التمريض',
       '<section class="manager-hero"><div class="manager-hero-copy"><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p><div class="manager-motivation"><span aria-hidden="true">✦</span><p>'+esc(managerMotivation)+'</p></div></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
       '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
