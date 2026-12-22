@@ -1546,3 +1546,25 @@ body{background:var(--background);color:var(--text)}
 .update-app-badge{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border:2px solid var(--surface,#fff);border-radius:999px;background:#d94841;color:#fff;font-size:10px;font-weight:800;line-height:1}
 .update-app-badge[hidden]{display:none!important}
 .update-app-button.has-update{padding-inline:10px!important}
+
+/* تبسيط ملف الموظف ومراجعة الأعمال اليومية */
+.manager-section-fold{margin:14px 0;border:1px solid var(--border);border-radius:15px;background:var(--surface);overflow:hidden}
+.manager-section-fold>summary,.manager-daily-record>summary,.manager-review-fold>summary,.manager-review-history>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;cursor:pointer;list-style:none;font-weight:750}
+.manager-section-fold>summary::-webkit-details-marker,.manager-daily-record>summary::-webkit-details-marker,.manager-review-fold>summary::-webkit-details-marker,.manager-review-history>summary::-webkit-details-marker{display:none}
+.manager-section-fold>summary:after,.manager-daily-record>summary:after,.manager-review-fold>summary:after,.manager-review-history>summary:after{content:"⌄";color:var(--primary);font-size:18px}
+.manager-section-fold[open]>summary:after,.manager-daily-record[open]>summary:after,.manager-review-fold[open]>summary:after,.manager-review-history[open]>summary:after{content:"⌃"}
+.manager-section-count,.manager-record-meta{font-size:11px;font-weight:600;color:var(--muted)}
+.manager-section-content{padding:2px 12px 12px}
+.manager-daily-record{margin:9px 0;padding:0;overflow:hidden;border:1px solid var(--border);border-radius:13px;background:var(--background)}
+.manager-daily-record>summary{font-size:12px}
+.manager-daily-body{padding:0 12px 12px}
+.manager-daily-body>.stats-grid{margin:4px 0 10px}
+.manager-evidence-status{margin:8px 0;padding:8px 10px;border-radius:9px;background:var(--background);font-size:11px;line-height:1.7;color:var(--muted)}
+.manager-review-fold{margin-top:10px;border-top:1px solid var(--border)}
+.manager-review-fold>summary{justify-content:flex-start;padding:10px 2px;font-size:12px;color:var(--primary)}
+.manager-review-fold .manager-review-form{margin-top:0}
+.manager-review-history{margin:10px 0;border-radius:10px;background:var(--background)}
+.manager-review-history>summary{justify-content:flex-start;padding:9px 10px;font-size:11px}
+.manager-review-history-body{display:grid;gap:8px;padding:0 10px 10px}
+.manager-review-form select,.manager-review-form textarea{width:100%;min-width:0}
+@media(max-width:600px){.manager-daily-record>summary{align-items:flex-start;flex-direction:column;gap:4px}.manager-section-fold>summary{padding:12px}.manager-daily-body{padding:0 9px 10px}}
