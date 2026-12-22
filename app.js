@@ -295,7 +295,7 @@
     const code=$('recoveryCode').value.trim();
     const password=$('recoveryNewPassword').value;
     const confirm=$('recoveryConfirmPassword').value;
-    if(password.length<8||password.length>128){message('recoveryCodeMessage','كلمة المرور يجب أن تكون بين 8 و128 حرفاً.',true);return;}
+    if(password.length<10||password.length>128){message('recoveryCodeMessage','كلمة المرور يجب أن تكون بين 10 و128 حرفاً.',true);return;}
     if(password!==confirm){message('recoveryCodeMessage','كلمتا المرور غير متطابقتين.',true);return;}
     busy(form,true,'جارٍ التحقق والتحديث...');
     try{
