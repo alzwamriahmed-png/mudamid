@@ -4,16 +4,16 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f8fa",
-  "theme_color": "#125b86",
+  "background_color": "#f3f2ec",
+  "theme_color": "#176b62",
   "lang": "ar",
   "dir": "rtl",
   "icons": [
     {
-      "src": "./assets/mudamid-icon.svg",
+      "src": "./assets/mudamid-icon.svg?v=20261222-fingerprint",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
