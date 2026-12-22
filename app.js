@@ -995,16 +995,18 @@
       if(staff.error)throw staff.error;
       const staffIds=(staff.data||[]).map(x=>x.id);
       const tomorrow=new Date(Date.parse(day+'T00:00:00+04:00')+86400000).toISOString();
-      const [daily,coverage,sterilization,external,openReports,recovery]=await Promise.all([
+      const [daily,coverage,sterilization,external,openReports,recovery,closedByMe]=await Promise.all([
         staffIds.length?db.from('daily_tasks').select('id',{count:'exact',head:true}).in('employee_id',staffIds).eq('task_date',day):Promise.resolve({count:0,error:null}),
         db.from('coverage_records').select('id',{count:'exact',head:true}).eq('center_id',center).eq('coverage_date',day),
         staffIds.length?db.from('sterilization_log').select('batch_id').in('employee_id',staffIds).gte('sterilization_date',day+'T00:00:00+04:00').lt('sterilization_date',tomorrow):Promise.resolve({data:[],error:null}),
         db.from('external_tasks').select('id',{count:'exact',head:true}).eq('center_id',center).eq('task_date',day),
         db.from('incident_reports').select('id',{count:'exact',head:true}).eq('center_id',center).neq('status','closed'),
-        db.rpc('mudamid_list_center_password_recovery_requests')
+        db.rpc('mudamid_list_center_password_recovery_requests'),
+        db.from('incident_reports').select('id',{count:'exact',head:true}).eq('center_id',center).eq('status','closed').eq('closed_by',employee.id)
       ]);
-      for(const r of [daily,coverage,sterilization,external,openReports])if(r.error)throw r.error;
+      for(const r of [daily,coverage,sterilization,external,openReports,closedByMe])if(r.error)throw r.error;
       if(recovery.error)throw recovery.error;
+      if(closedByMe.error)throw closedByMe.error;
       const openCount=(recovery.data||[]).length;
       const batchCount=new Set((sterilization.data||[]).map(x=>x.batch_id)).size;
       const workCount=(daily.count||0)+(coverage.count||0)+batchCount+(external.count||0);
@@ -1013,6 +1015,7 @@
         '<article class="manager-kpi"><small>أعمال المركز اليوم</small><b>'+workCount+'</b><span>سجلات وأعمال مسجلة اليوم</span></article>'+
         '<article class="manager-kpi"><small>البلاغات المفتوحة</small><b class="'+((openReports.count||0)?'danger-text':'')+'">'+Number(openReports.count||0)+'</b><span>حتى إغلاقها ومعالجتها</span></article>'+
         '<article class="manager-kpi"><small>طلبات استعادة كلمة المرور</small><b class="'+(openCount?'danger-text':'')+'">'+openCount+'</b><span>طلبات استعادة نشطة بانتظار التأكيد أو الإجراء</span></article>'+
+        '<article class="manager-kpi"><small>بلاغات أغلقتها أنت</small><b>'+Number(closedByMe.count||0)+'</b><span>إجمالي البلاغات المغلقة بواسطتك</span></article>'+
         '<p class="manager-updated">تحديث تلقائي للمؤشرات كل 25 ثانية · آخر تحديث '+new Date().toLocaleTimeString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>';
       await refreshCenterAdminPriorities();
       const rb=$('managerReportsBadge'),pb=$('managerRecoveryBadge');
@@ -1128,9 +1131,9 @@
 
   async function centerAdminReports(){
     const target=$('managerWorkspace');
-    const {data,error}=await db.from('incident_reports').select('id,title,description,category,status,created_at,updated_at,closing_reason,image_path,reporter_employee_id').eq('center_id',employee.center_id).order('created_at',{ascending:false}).limit(150);
+    const {data,error}=await db.from('incident_reports').select('id,title,description,category,status,created_at,updated_at,closing_reason,closed_by,closed_at,image_path,reporter_employee_id').eq('center_id',employee.center_id).order('created_at',{ascending:false}).limit(150);
     if(error)throw error;
-    const ids=[...new Set((data||[]).map(x=>x.reporter_employee_id).filter(Boolean))];
+    const ids=[...new Set((data||[]).flatMap(x=>[x.reporter_employee_id,x.closed_by]).filter(Boolean))];
     const people=ids.length?await db.from('employees').select('id,full_name').in('id',ids):{data:[],error:null};
     if(people.error)throw people.error;
     const names=Object.fromEntries((people.data||[]).map(x=>[x.id,x.full_name]));
@@ -1141,19 +1144,31 @@
     const authors=authorIds.length?await db.from('employees').select('id,full_name').in('id',authorIds):{data:[],error:null};
     if(authors.error)throw authors.error;
     const authorNames=Object.fromEntries((authors.data||[]).map(x=>[x.id,x.full_name]));
+    const closurePresets=[
+      ['تمت معالجة المشكلة في المركز','تمت معالجة المشكلة في المركز'],
+      ['تم إصلاح العطل','تم إصلاح العطل'],
+      ['تم توفير المستلزمات المطلوبة','تم توفير المستلزمات المطلوبة'],
+      ['تم اتخاذ الإجراء اللازم','تم اتخاذ الإجراء اللازم'],
+      ['تم حل المشكلة بعد المتابعة','تم حل المشكلة بعد المتابعة'],
+      ['__custom__','سبب آخر (اكتب التفاصيل)']
+    ];
+    const closureOptions=(category,id)=>'<select id="mgr-report-template-'+id+'" aria-label="الرد الجاهز عند الإغلاق">'+closurePresets.map(([value,label])=>'<option value="'+esc(value)+'" '+((category==='equipment'&&value==='تم إصلاح العطل')||(category==='supplies'&&value==='تم توفير المستلزمات المطلوبة')||(category==='facility'&&value==='تمت معالجة المشكلة في المركز')||(category==='other'&&value==='تم اتخاذ الإجراء اللازم')?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
     const updatesByReport={};
     for(const update of updateResult.data||[]){(updatesByReport[update.report_id] ||= []).push(update);}
     target.innerHTML='<h3>بلاغات المركز</h3><p class="small-note">يبقى العداد الأحمر حتى تتم معالجة البلاغ وإغلاقه فعلياً.</p>'+
-      ((data||[]).length?(data||[]).map(r=>'<article class="record manager-report-card"><div class="manager-report-title"><b>'+esc(r.title)+'</b><span class="status '+(r.status==='closed'?'status-closed':'status-open')+'">'+({'new':'جديد','in_progress':'قيد المعالجة','closed':'مغلق'}[r.status]||r.status)+'</span></div><small>المبلّغ: '+esc(names[r.reporter_employee_id]||'موظف')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(r.description)+'</p><div id="manager-report-photo-'+r.id+'"></div>'+(r.closing_reason?'<p class="small-note">سبب الإغلاق: '+esc(r.closing_reason)+'</p>':'')+
-      '<div class="manager-report-actions"><label>حالة البلاغ</label><select id="mgr-report-status-'+r.id+'"><option value="new" '+(r.status==='new'?'selected':'')+'>جديد</option><option value="in_progress" '+(r.status==='in_progress'?'selected':'')+'>قيد المعالجة</option><option value="closed" '+(r.status==='closed'?'selected':'')+'>مغلق</option></select><input id="mgr-report-reason-'+r.id+'" placeholder="سبب المعالجة أو الإغلاق" value="'+esc(r.closing_reason||'')+'"><button class="primary small-btn" data-manager-save-report="'+r.id+'">حفظ الإجراء</button><div class="inline-actions"><input id="mgr-report-comment-'+r.id+'" placeholder="إضافة متابعة أو رد"><button class="outline small-btn" data-manager-comment="'+r.id+'">إرسال</button></div></div><div id="mgr-report-updates-'+r.id+'"></div></article>').join(''):notice('لا توجد بلاغات في هذا المركز.'));
+      ((data||[]).length?(data||[]).map(r=>'<article class="record manager-report-card"><div class="manager-report-title"><b>'+esc(r.title)+'</b><span class="status '+(r.status==='closed'?'status-closed':'status-open')+'">'+({'new':'جديد','in_progress':'قيد المعالجة','closed':'مغلق'}[r.status]||r.status)+'</span></div><small>المبلّغ: '+esc(names[r.reporter_employee_id]||'موظف')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(r.description)+'</p><div id="manager-report-photo-'+r.id+'"></div>'+(r.closing_reason?'<p class="small-note">خلاصة الإغلاق: '+esc(r.closing_reason)+'</p>':'')+(r.status==='closed'?'<p class="small-note">أغلقه: '+esc(names[r.closed_by]||'مسؤول غير محدد')+' · '+(r.closed_at?new Date(r.closed_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}):'وقت الإغلاق غير متاح')+'</p>':'')+
+      '<div class="manager-report-actions"><label>حالة البلاغ</label><select id="mgr-report-status-'+r.id+'"><option value="new" '+(r.status==='new'?'selected':'')+'>جديد</option><option value="in_progress" '+(r.status==='in_progress'?'selected':'')+'>قيد المعالجة</option><option value="closed" '+(r.status==='closed'?'selected':'')+'>مغلق</option></select><label>الخلاصة الجاهزة عند الإغلاق</label>'+closureOptions(r.category,r.id)+'<input id="mgr-report-reason-'+r.id+'" placeholder="تفاصيل إضافية (اختياري)" value=""><button class="primary small-btn" data-manager-save-report="'+r.id+'">حفظ الإجراء</button><div class="inline-actions"><input id="mgr-report-comment-'+r.id+'" placeholder="إضافة متابعة أو رد"><button class="outline small-btn" data-manager-comment="'+r.id+'">إرسال</button></div></div><div id="mgr-report-updates-'+r.id+'"></div></article>').join(''):notice('لا توجد بلاغات في هذا المركز.'));
     for(const r of data||[]){
       if(r.image_path){const signed=await db.storage.from('mudamid-files').createSignedUrl(r.image_path,600);if(signed.data?.signedUrl&&$('manager-report-photo-'+r.id))$('manager-report-photo-'+r.id).innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة البلاغ"></a>';}
       const el=$('mgr-report-updates-'+r.id);
       if(el)el.innerHTML=(updatesByReport[r.id]||[]).map(x=>'<p class="small-note">'+esc(x.body)+' · بواسطة '+esc(authorNames[x.author_employee_id]||'موظف')+' · '+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>').join('');
     }
     target.querySelectorAll('[data-manager-save-report]').forEach(b=>b.onclick=async()=>{
-      const id=b.dataset.managerSaveReport,status=$('mgr-report-status-'+id).value,reason=$('mgr-report-reason-'+id).value.trim();
-      if(status==='closed'&&!reason){alert('اكتب سبب معالجة المشكلة قبل إغلاق البلاغ.');return;}
+      const id=b.dataset.managerSaveReport,status=$('mgr-report-status-'+id).value;
+      const preset=$('mgr-report-template-'+id)?.value||'';
+      const extra=$('mgr-report-reason-'+id).value.trim();
+      const reason=status==='closed'?(preset==='__custom__'?extra:[preset,extra].filter(Boolean).join(' — ')):'';
+      if(status==='closed'&&reason.trim().length<3){alert('اختر خلاصة جاهزة أو اكتب سبب الإغلاق.');return;}
       b.disabled=true;
       try{const {error}=await db.rpc('mudamid_update_incident_report_status',{p_report_id:id,p_status:status,p_closing_reason:status==='closed'?reason:null});if(error)throw error;await centerAdminTab('reports');await refreshCenterAdminMetrics();}
       catch(err){alert(err.message||'تعذر حفظ حالة البلاغ.');b.disabled=false;}
