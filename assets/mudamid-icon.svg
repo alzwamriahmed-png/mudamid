@@ -1,11 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="بصمة مضمد">
 <rect width="512" height="512" rx="112" fill="#176b62"/>
-<g fill="none" stroke="#ffffff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
-<path d="M256 76c-101 0-181 80-181 181 0 57 15 105 41 151"/>
-<path d="M256 135c-68 0-122 54-122 122 0 60 14 111 36 157"/>
-<path d="M256 194c-35 0-63 28-63 63 0 64 13 113 35 161"/>
-<path d="M256 253c-5 0-9 4-9 9 0 66 14 113 35 157"/>
-<path d="M320 116c61 25 98 79 98 141 0 62-15 115-45 160"/>
-<path d="M351 204c22 16 36 39 36 67 0 44-9 86-29 124"/>
-<path d="M256 76c55 0 101 23 135 59"/>
-</g></svg>
+<g fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+<path d="M256 54c-101 0-181 80-181 181 0 48 12 91 33 132"/>
+<path d="M256 105c-68 0-122 54-122 122 0 56 13 103 33 145"/>
+<path d="M256 156c-40 0-72 32-72 72 0 57 12 101 31 143"/>
+<path d="M256 207c-12 0-21 9-21 21 0 59 12 101 31 140"/>
+<path d="M320 88c61 25 98 79 98 141 0 58-14 106-41 147"/>
+<path d="M351 171c22 16 36 39 36 67 0 39-8 76-25 110"/>
+<path d="M256 54c55 0 101 23 135 59"/>
+</g>
+<text x="256" y="442" text-anchor="middle" direction="rtl" unicode-bidi="plaintext" fill="#fff" font-family="Noto Sans Arabic, sans-serif" font-size="47" font-weight="700">بصمة مضمد</text>
+</svg>

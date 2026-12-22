@@ -1,6 +1,6 @@
 {
-  "name": "MUDAMID - منصة المضمدين",
-  "short_name": "MUDAMID",
+  "name": "MUDAMID - بصمة مضمد",
+  "short_name": "بصمة مضمد",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,9 +10,15 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "./assets/apple-touch-icon.png?v=20261222-png2",
-      "sizes": "180x180",
+      "src": "./assets/apple-touch-icon.png?v=20261222-label1",
+      "sizes": "256x256",
       "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/mudamid-icon.svg?v=20261222-label1",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any"
     }
   ]
