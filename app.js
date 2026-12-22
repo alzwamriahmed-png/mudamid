@@ -1387,25 +1387,30 @@
     const reviewHistory=async (type,id)=>{
       const list=(reviews.data||[]).filter(x=>x.work_type===type&&x.work_id===id);
       if(!list.length)return '';
-      let html='<div class="manager-review-history"><b>المراجعات السابقة</b>';
+      let html='<details class="manager-review-history"><summary>المراجعات السابقة ('+list.length+')</summary><div class="manager-review-history-body">';
       for(const r of list){
         html+='<article><small>'+esc(reviewerMap[r.reviewer_employee_id]?.full_name||'مسؤول التمريض')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><span class="status">'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span><p>'+esc(r.note)+'</p>'+await replyHtml(r.id)+'</article>';
       }
-      return html+'</div>';
+      return html+'</div></details>';
     };
     const attachHtml=async paths=>{
       let html='<div class="manager-attachments">';
       for(const path of paths||[]){const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);if(signed.data?.signedUrl){const isPdf=path.toLowerCase().endsWith('.pdf');html+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">'+(isPdf?'فتح ملف PDF':'<img src="'+esc(signed.data.signedUrl)+'" alt="مرفق العمل">')+'</a>';}}
       return html+'</div>';
     };
-    const reviewForm=(type,id)=>'<form class="manager-review-form" data-review-form data-work-type="'+type+'" data-work-id="'+id+'" data-employee-id="'+employeeId+'"><label>نتيجة المراجعة</label><select class="review-status"><option value="approved">مطابق</option><option value="observation">ملاحظة</option><option value="needs_correction">يحتاج إلى تصحيح</option></select><textarea class="review-note" maxlength="2000" required placeholder="اكتب ملاحظتك بوضوح وموضوعية..."></textarea><button class="primary small-btn" type="submit">حفظ المراجعة</button></form>';
+    const reviewForm=(type,id)=>'<form class="manager-review-form" data-review-form data-work-type="'+type+'" data-work-id="'+id+'" data-employee-id="'+employeeId+'"><label>نتيجة المراجعة</label><select class="review-status"><option value="approved">مطابق</option><option value="observation">ملاحظة</option><option value="needs_correction">يحتاج إلى تصحيح</option></select><label>ملاحظة جاهزة (اختياري)</label><select class="review-template"><option value="">بدون ملاحظة جاهزة</option><option value="تمت مراجعة العمل والتوثيق المرفق.">تمت مراجعة العمل والتوثيق المرفق.</option><option value="العمل موثق بصورة واضحة، شكراً لجهودك.">العمل موثق بصورة واضحة، شكراً لجهودك.</option><option value="يرجى إضافة صورة توضح دليل العمل.">يرجى إضافة صورة توضح دليل العمل.</option><option value="يرجى توضيح تفاصيل العمل المسجل.">يرجى توضيح تفاصيل العمل المسجل.</option><option value="يرجى تصحيح البيانات وإعادة توثيق العمل.">يرجى تصحيح البيانات وإعادة توثيق العمل.</option></select><label>ملاحظة كتابية (اختياري)</label><textarea class="review-note" maxlength="2000" placeholder="اكتب ملاحظة أو توضيحاً إضافياً..."></textarea><button class="primary small-btn" type="submit">حفظ المراجعة</button></form>';
     let html='<button type="button" class="outline small-btn" id="managerBackEmployees">العودة إلى الموظفين</button><section class="manager-employee-profile"><div class="manager-avatar large">♙</div><div><h3>'+esc(person.full_name)+'</h3><p>'+esc(person.job_title||'موظف')+' · '+esc(person.employee_number||'—')+'</p><small>'+esc(person.email||'')+' · '+(person.is_active?'نشط':'غير نشط')+'</small></div></section>'+
       '<div class="manager-kpis"><article class="manager-kpi"><small>الأعمال اليومية</small><b>'+daily.data.length+'</b></article><article class="manager-kpi"><small>تغطيات غرفة المعاينة</small><b>'+coverage.data.length+'</b></article><article class="manager-kpi"><small>دورات التعقيم</small><b>'+new Set((ster.data||[]).map(x=>x.batch_id)).size+'</b></article><article class="manager-kpi"><small>المهام الخارجية</small><b>'+external.data.length+'</b></article></div>';
-    html+='<h3>الأعمال اليومية</h3>';
+    const dailyPhotoCounts=new Map();
+    for(const record of daily.data||[])for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
+    html+='<details class="manager-section-fold"><summary><span>الأعمال اليومية</span><span class="manager-section-count">'+daily.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(daily.data||[]).length)html+=notice('لا توجد أعمال يومية مسجلة.');
     for(const r of daily.data||[]){
-      html+='<article class="record manager-work-record"><b>سجل يومي · '+esc(r.task_date)+'</b><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(r.attachment_paths)+await reviewHistory('daily_task',r.id)+reviewForm('daily_task',r.id)+'</article>';
+      const paths=(r.attachment_paths||[]).filter(Boolean),uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
+      const evidenceNote=paths.length?'<p class="manager-evidence-status">'+(duplicatePaths.length?'⚠ '+duplicatePaths.length+' صورة مكررة في سجلات أخرى · ':'✓ ')+uniquePaths.length+' صورة غير مكررة ضمن سجلات هذا الموظف. راجع محتوى الصورة عند الحاجة للتأكد من ارتباطها بالعمل.</p>':'<p class="manager-evidence-status muted">لا توجد صور مرفقة لهذا السجل.</p>';
+      html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
     }
+    html+='</div></details>';
     html+='<h3>غرفة المعاينة</h3>';
     if(!(coverage.data||[]).length)html+=notice('لا توجد سجلات تغطية.');
     for(const r of coverage.data||[]){
@@ -1446,8 +1451,8 @@
     for(const batchId of batchIds){const photo=evidenceMap[batchId]?.photo_path||(ster.data||[]).find(x=>x.batch_id===batchId)?.photo_path;if(photo){const signed=await db.storage.from('mudamid-files').createSignedUrl(photo,600);const el=$('manager-ster-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة التعقيم"></a>';}}
     target.querySelectorAll('[data-review-form]').forEach(form=>form.onsubmit=async e=>{
       e.preventDefault();const type=form.dataset.workType,id=form.dataset.workId,personId=form.dataset.employeeId;
-      const status=form.querySelector('.review-status').value,note=form.querySelector('.review-note').value.trim();
-      if(note.length<(status==='needs_correction'?5:3)){alert(status==='needs_correction'?'اكتب سبب التصحيح بوضوح (5 أحرف على الأقل).':'اكتب ملاحظة واضحة لا تقل عن 3 أحرف.');return;}
+      const status=form.querySelector('.review-status').value,template=form.querySelector('.review-template')?.value.trim()||'',manual=form.querySelector('.review-note').value.trim(),note=[template,manual].filter(Boolean).join('\n\n');
+      if(note.length<(status==='needs_correction'?5:3)){alert(status==='needs_correction'?'اختر ملاحظة جاهزة أو اكتب سبب التصحيح بوضوح.':'اختر ملاحظة جاهزة أو اكتب ملاحظة واضحة.');return;}
       busy(form,true,'جارٍ حفظ المراجعة...');
       try{const {error}=await db.rpc('mudamid_create_employee_work_review',{p_work_type:type,p_work_id:id,p_employee_id:personId,p_review_status:status,p_note:note});if(error)throw error;await centerAdminEmployeeDetail(personId);alert('تم حفظ المراجعة. ستظهر للموظف في حسابه.');}
       catch(err){alert(err.message||'تعذر حفظ المراجعة.');}finally{busy(form,false);}
