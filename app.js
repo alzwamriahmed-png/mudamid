@@ -29,6 +29,7 @@
     if(error)throw new Error('تعذر تحميل الملف الوظيفي. حاول مرة أخرى.');
     if(!data)throw new Error('الحساب غير معتمد أو لا يوجد ملف وظيفي نشط. راجع مسؤول المنصة.');
     employee=data;
+    $('dashboard').dataset.role=data.role;
     let center='';if(data.center_id){const c=await db.from('health_centers').select('center_name').eq('id',data.center_id).maybeSingle();center=c.data?.center_name||'';}
     $('welcomeTitle').textContent='مرحباً، '+data.full_name;
     $('employeeInfo').textContent=roleLabel(data.role)+(center?' · '+center:'');
@@ -73,13 +74,15 @@
     }
   }
   function homePanel(){
+    const content=$('contentPanel');
     if(employee?.role==='super_admin'){
-      $('contentPanel').innerHTML='<div class="panel-head"><div><h2>لوحة المسؤول العام</h2><p>جميع أقسام المنصة والتقارير في مكان واحد.</p></div></div><div class="notice">افتح القسم التجميعي للوصول إلى أقسام التطبيق، وإدارة المراكز والتسجيلات، ومراجعة تقارير المنصة.</div>';
+      content.hidden=false;
+      content.innerHTML='<div class="panel-head"><div><h2>لوحة المسؤول العام</h2><p>جميع أقسام المنصة والتقارير في مكان واحد.</p></div></div><div class="notice">افتح القسم التجميعي للوصول إلى أقسام التطبيق، وإدارة المراكز والتسجيلات، ومراجعة تقارير المنصة.</div>';
       if($('workSummary'))$('workSummary').hidden=true;
       return;
     }
+    content.hidden=true;
     if($('workSummary'))$('workSummary').hidden=false;
-    $('contentPanel').innerHTML='<h2>مرحباً بك في MUDAMID</h2><p>اختر الخدمة المطلوبة من البطاقات أعلاه.</p><div class="notice">لا يعني عدم تسجيل أعمال يومية عدم الحضور إلى الدوام؛ تسجل الأعمال المنجزة فقط.</div>';
     activeSummaryPeriod='all';
     renderWorkSummary('all');
     subscribeWorkSummaryRealtime();
@@ -305,8 +308,8 @@
     try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;recoveryMode=false;await db.auth.signOut({scope:'local'});history.replaceState(null,'',location.pathname);view('login');message('loginMessage','تم تغيير كلمة المرور. سجل الدخول الآن.');}
     catch(err){message('resetMessage',err.message||'تعذر تغيير كلمة المرور.',true);}finally{busy($('resetPasswordForm'),false);}
   }
-  async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}if(workSummaryRefreshTimer){clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=null;}if(workSummaryChannel){await db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}employee=null;view('login');message('loginMessage','تم تسجيل الخروج.');}
-  function panel(title,body){$('contentPanel').innerHTML='<div class="panel-head"><div><h2>'+esc(title)+'</h2><p>تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.</p></div><button class="outline" id="backHome" type="button">الرئيسية</button></div>'+body;$('backHome').addEventListener('click',homePanel);}
+  async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}if(workSummaryRefreshTimer){clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=null;}if(workSummaryChannel){await db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}employee=null;$('dashboard').removeAttribute('data-role');view('login');message('loginMessage','تم تسجيل الخروج.');}
+  function panel(title,body){const target=$('contentPanel');target.hidden=false;target.innerHTML='<div class="panel-head"><div><span class="panel-eyebrow">مساحة العمل</span><h2>'+esc(title)+'</h2><p>تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.</p></div><button class="outline" id="backHome" type="button">العودة للرئيسية</button></div><div class="panel-body">'+body+'</div>';$('backHome').addEventListener('click',homePanel);}
   function formField(label,id,type='text',attrs=''){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+attrs+'>';}
   function textArea(label,id,attrs=''){return '<label for="'+id+'">'+label+'</label><textarea id="'+id+'" '+attrs+'></textarea>';}
   function dateField(label,id,value=today()){return formField(label,id,'date','value="'+value+'" required');}
