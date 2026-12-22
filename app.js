@@ -934,7 +934,7 @@
         staffIds.length?db.from('sterilization_log').select('batch_id').in('employee_id',staffIds).gte('sterilization_date',day+'T00:00:00+04:00').lt('sterilization_date',tomorrow):Promise.resolve({data:[],error:null}),
         db.from('external_tasks').select('id',{count:'exact',head:true}).eq('center_id',center).eq('task_date',day),
         db.from('incident_reports').select('id',{count:'exact',head:true}).eq('center_id',center).neq('status','closed'),
-        db.rpc('mudamid_list_password_recovery_requests')
+        db.rpc('mudamid_list_center_password_recovery_requests')
       ]);
       for(const r of [daily,coverage,sterilization,external,openReports])if(r.error)throw r.error;
       if(recovery.error)throw recovery.error;
@@ -1055,7 +1055,7 @@
 
   async function centerAdminRecovery(){
     const target=$('managerWorkspace');
-    const requestResult=await db.rpc('mudamid_list_password_recovery_requests');
+    const requestResult=await db.rpc('mudamid_list_center_password_recovery_requests');
     if(requestResult.error)throw requestResult.error;
     const eventResult=await db.from('password_recovery_events')
       .select('id,request_id,employee_id,actor_employee_id,event_type,created_at,details')
@@ -1067,11 +1067,12 @@
     if(people.error)throw people.error;
     const names=Object.fromEntries((people.data||[]).map(x=>[x.id,x.full_name]));
     const requestCards=requests.map(r=>{
+      const confirmed=r.request_status==='confirmed';
       return '<article class="record"><b>'+esc(r.employee_name)+'</b>'+
         '<small>'+esc(r.employee_number||'—')+' · '+esc(r.employee_username||'—')+'</small>'+
         '<small>'+esc(r.center_name||'')+' · '+new Date(r.requested_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
-        '<div class="inline-actions"><button class="primary small-btn" data-manager-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button>'+
-        '<button class="outline small-btn" data-manager-reject="'+r.request_id+'">رفض الطلب</button></div></article>';
+        (confirmed?'<div class="inline-actions"><button class="primary small-btn" data-manager-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button>'+
+        '<button class="outline small-btn" data-manager-reject="'+r.request_id+'">رفض الطلب</button></div>':'<p class="small-note">بانتظار تأكيد الموظف للطلب. لا يمكن إصدار الرمز بعد.</p>')+'</article>';
     }).join('');
     const eventCards=events.map(ev=>{
       const label=({requested:'طلب جديد',employee_confirmed:'تأكيد الموظف',code_issued:'إصدار رمز',rejected:'رفض الطلب',code_failed:'محاولة غير صحيحة',password_changed:'تغيير كلمة المرور',code_expired:'انتهاء الرمز'})[ev.event_type]||ev.event_type;
@@ -1366,7 +1367,7 @@
             }catch(err){alert(err.message||'تعذر مراجعة الطلب.');b.disabled=false;}
           });
         }else if(tab==='password-recovery'){
-          const {data:requests,error}=await db.rpc('mudamid_list_password_recovery_requests');
+          const {data:requests,error}=await db.rpc('mudamid_list_center_password_recovery_requests');
           if(error)throw error;
           target.innerHTML=(requests||[]).length?(requests||[]).map(r=>
             '<article class="record"><b>'+esc(r.employee_name)+'</b>'+
