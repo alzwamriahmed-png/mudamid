@@ -967,8 +967,7 @@
     const managerMotivation=employee.motivationText||chooseMotivation();
     panel('لوحة مسؤول التمريض',
       '<section class="manager-hero"><div class="manager-hero-copy"><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p><div class="manager-motivation"><span aria-hidden="true">✦</span><p>'+esc(managerMotivation)+'</p></div></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
-      '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
-      '<section id="managerPriorities" class="manager-priorities" aria-live="polite">'+notice('جارٍ تحميل الأولويات...')+'</section>'+
+      '<section class="manager-navigation"><div class="manager-navigation-heading"><span>مساحة إدارة المركز</span><small>اختر القسم الذي تريد إدارته</small></div>'+
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
       '<button type="button" data-manager-tab="employees">الموظفون</button>'+
@@ -977,7 +976,10 @@
       '<button type="button" data-manager-tab="messages">الرسائل والتنبيهات</button>'+
       '<button type="button" data-manager-tab="manager-report">تقارير إنجازاتي</button>'+
       '<button type="button" data-manager-tab="requests">طلبات التسجيل</button>'+
-      '</nav><div id="managerWorkspace">'+notice('اختر أحد أقسام الإدارة.')+'</div>');
+      '</nav></section>'+
+      '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
+      '<section id="managerPriorities" class="manager-priorities" aria-live="polite">'+notice('جارٍ تحميل الأولويات...')+'</section>'+
+      '<div id="managerWorkspace">'+notice('اختر أحد أقسام الإدارة.')+'</div>');
     document.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>{
       document.querySelectorAll('[data-manager-tab]').forEach(x=>x.classList.toggle('active',x===b));
       centerAdminTab(b.dataset.managerTab);
