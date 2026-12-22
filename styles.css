@@ -1262,3 +1262,41 @@ body{background:var(--background);color:var(--text)}
 }
 @media(min-width:601px){#dashboard .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){#dashboard .tile{transition:none}}
+
+
+/* Center-admin calm dashboard */
+#dashboard #contentPanel:has(.manager-hero){margin-top:0;border-radius:18px}
+#dashboard #contentPanel:has(.manager-hero)>.panel-head{display:none}
+#dashboard #contentPanel:has(.manager-hero)>.panel-body{padding:16px}
+.manager-hero{align-items:flex-start;min-height:150px;padding:22px 23px;margin:0 0 16px;border-radius:19px;background:linear-gradient(118deg,#173e4d 0%,#205c63 58%,#2a716d 100%);box-shadow:0 8px 22px rgba(23,62,77,.10)}
+.manager-hero-copy{flex:1;min-width:0}
+.manager-hero h2{font-size:23px;line-height:1.45}
+.manager-motivation{display:flex;align-items:flex-start;gap:9px;max-width:620px;margin-top:13px;padding:10px 12px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.075)}
+.manager-motivation span{color:#d5e9c5;font-size:16px;line-height:1.5}
+.manager-motivation p{margin:0;color:#edf7f5;font-size:12px;line-height:1.8}
+.manager-fingerprint{flex:0 0 48px;width:48px;height:48px;border-radius:15px;font-size:26px}
+.manager-kpis{margin:0 0 15px;gap:9px}
+.manager-kpi{padding:13px;border-radius:13px;box-shadow:none}
+.manager-tabs{margin:10px 0 14px;padding-bottom:10px}
+.manager-welcome{padding:17px;border-color:#e6edef;border-radius:15px;box-shadow:0 3px 12px rgba(20,50,60,.025)}
+.manager-welcome-heading>span{color:#28736e;font-size:10px;font-weight:800}
+.manager-welcome-heading h3{margin:5px 0;font-size:18px}
+.manager-welcome-heading p{font-size:12px}
+.manager-quick-grid button{min-height:47px;background:#f8fafb;border-color:#e7edef;border-radius:11px;transition:background .15s,border-color .15s}
+.manager-quick-grid button:active{background:#edf5f3;border-color:#c9ddda}
+@media(max-width:600px){
+ #dashboard #contentPanel:has(.manager-hero)>.panel-body{padding:10px}
+ .manager-hero{min-height:0;padding:17px 15px;border-radius:16px;gap:9px}
+ .manager-hero h2{font-size:20px}
+ .manager-hero p{font-size:11px}
+ .manager-motivation{margin-top:11px;padding:9px 10px}
+ .manager-motivation p{font-size:11px;line-height:1.75}
+ .manager-fingerprint{flex-basis:40px;width:40px;height:40px;border-radius:13px;font-size:22px}
+ .manager-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .manager-kpi{padding:11px}
+ .manager-kpi b{font-size:22px}
+ .manager-tabs{gap:6px}
+ .manager-tabs button{padding:8px 10px;font-size:11px}
+ .manager-quick-grid{gap:8px}
+ .manager-quick-grid button{padding:11px 8px;font-size:11px}
+}
