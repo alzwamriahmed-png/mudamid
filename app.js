@@ -1411,24 +1411,24 @@
       html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
     }
     html+='</div></details>';
-    html+='<h3>غرفة المعاينة</h3>';
+    html+='<details class="manager-section-fold"><summary><span>غرفة المعاينة</span><span class="manager-section-count">'+coverage.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(coverage.data||[]).length)html+=notice('لا توجد سجلات تغطية.');
     for(const r of coverage.data||[]){
       html+='<article class="record manager-work-record"><b>'+esc(r.coverage_date)+' · '+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+'</b><p>'+esc(String(r.start_time||'').slice(0,5))+' إلى '+esc(String(r.end_time||'').slice(0,5))+' · المرضى: '+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</p>'+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(r.attachment_paths)+await reviewHistory('coverage_record',r.id)+reviewForm('coverage_record',r.id)+'</article>';
     }
-    html+='<h3>التعقيم</h3>';
+    html+='</div></details><details class="manager-section-fold"><summary><span>التعقيم</span><span class="manager-section-count">'+new Set((ster.data||[]).map(x=>x.batch_id)).size+' دورة</span></summary><div class="manager-section-content">';
     const batches=new Map();for(const r of ster.data||[]){if(!batches.has(r.batch_id))batches.set(r.batch_id,[]);batches.get(r.batch_id).push(r);}
     if(!batches.size)html+=notice('لا توجد دورات تعقيم مسجلة.');
     for(const [batchId,items] of batches){
       const first=items[0],photo=evidenceMap[batchId]?.photo_path||first.photo_path;
       html+='<article class="record manager-work-record"><b>دورة تعقيم · '+new Date(first.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</b><ul>'+items.map(x=>'<li>'+esc(x.item_name)+' · '+Number(x.quantity)+' قطعة · '+esc(x.sterilization_method||'—')+'</li>').join('')+'</ul>'+(first.notes?'<p>'+esc(first.notes)+'</p>':'')+(photo?'<div id="manager-ster-photo-'+batchId+'"></div>':'')+await reviewHistory('sterilization_batch',batchId)+reviewForm('sterilization_batch',batchId)+'</article>';
     }
-    html+='<h3>المهام الخارجية</h3>';
+    html+='</div></details><details class="manager-section-fold"><summary><span>المهام الخارجية</span><span class="manager-section-count">'+external.data.length+' مهمة</span></summary><div class="manager-section-content">';
     if(!(external.data||[]).length)html+=notice('لا توجد مهام خارجية مسجلة.');
     for(const r of external.data||[]){
       html+='<article class="record manager-work-record"><b>'+esc(r.task_title)+' · '+esc(r.task_date)+'</b><p>'+esc(r.destination||'—')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(r.attachment_path?[r.attachment_path]:[])+await reviewHistory('external_task',r.id)+reviewForm('external_task',r.id)+'</article>';
     }
-    html+='<h3>المبادرات والإنجازات</h3>';
+    html+='</div></details><details class="manager-section-fold"><summary><span>المبادرات والإنجازات</span><span class="manager-section-count">'+initiatives.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(initiatives.data||[]).length)html+=notice('لا توجد مبادرات مسجلة باسم الموظف.');
     for(const r of initiatives.data||[]){
       html+='<article class="record manager-work-record"><b>'+esc(r.title)+' · '+esc(r.initiative_date)+'</b>'+
@@ -1438,7 +1438,7 @@
         await attachHtml(r.attachment_path?[r.attachment_path]:[])+
         await reviewHistory('center_initiative',r.id)+reviewForm('center_initiative',r.id)+'</article>';
     }
-    html+='<h3>سجل المراجعات والردود</h3>';
+    html+='</div></details><details class="manager-section-fold"><summary><span>سجل المراجعات والردود</span><span class="manager-section-count">'+reviews.data.length+' مراجعة</span></summary><div class="manager-section-content">';
     if(!(reviews.data||[]).length)html+=notice('لم تُسجل ملاحظات مراجعة لهذا الموظف بعد.');
     for(const r of reviews.data||[]){
       html+='<article class="record"><b>'+esc(({daily_task:'عمل يومي',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'}[r.work_type]||r.work_type))+'</b>'+
@@ -1446,6 +1446,7 @@
         '<span class="status">'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span>'+
         '<p>'+esc(r.note)+'</p>'+await replyHtml(r.id)+'</article>';
     }
+    html+='</div></details>';
     target.innerHTML=html;
     $('managerBackEmployees').onclick=()=>centerAdminTab('employees');
     for(const batchId of batchIds){const photo=evidenceMap[batchId]?.photo_path||(ster.data||[]).find(x=>x.batch_id===batchId)?.photo_path;if(photo){const signed=await db.storage.from('mudamid-files').createSignedUrl(photo,600);const el=$('manager-ster-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة التعقيم"></a>';}}
