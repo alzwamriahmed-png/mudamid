@@ -1178,6 +1178,12 @@
       ]);
       for(const r of [closed,reviews,updates,recovery,messages])if(r.error)throw r.error;
       const uniqueReviews=new Set((reviews.data||[]).map(r=>r.work_type+':'+r.work_id)).size;
+      const reviewIds=(reviews.data||[]).map(r=>r.id);
+      const reviewReplies=reviewIds.length?await db.from('employee_work_review_replies').select('id,review_id,author_employee_id,body,created_at').in('review_id',reviewIds):{data:[],error:null};
+      if(reviewReplies.error)throw reviewReplies.error;
+      const approvedReviews=(reviews.data||[]).filter(r=>r.review_status==='approved').length;
+      const correctionReviews=(reviews.data||[]).filter(r=>r.review_status==='needs_correction').length;
+      const observationReviews=(reviews.data||[]).filter(r=>r.review_status==='observation').length;
       const uniqueClosedReports=new Set((closed.data||[]).map(r=>r.report_id)).size;
       const closedReportIds=[...new Set((closed.data||[]).map(r=>r.report_id).filter(Boolean))];
       const closedReportRows=closedReportIds.length?await db.from('incident_reports').select('id,title').in('id',closedReportIds):{data:[],error:null};
@@ -1188,6 +1194,10 @@
         ['بلاغات فريدة أغلقتها',uniqueClosedReports],
         ['مراجعات أعمال',reviews.data.length],
         ['أعمال فريدة تمت مراجعتها',uniqueReviews],
+        ['ردود الموظفين',reviewReplies.data.length],
+        ['أعمال مطابقة',approvedReviews],
+        ['تحتاج إلى تصحيح',correctionReviews],
+        ['ملاحظات مسجلة',observationReviews],
         ['متابعات وردود على البلاغات',updates.data.length],
         ['طلبات استعادة عولجت',recovery.data.length],
         ['رسائل أرسلتها',messages.data.length]
