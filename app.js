@@ -1150,28 +1150,77 @@
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
 
-  // تحديث التطبيق: لا نسمح لفحص Service Worker بتعليق إعادة التحميل.
-  const refreshAppButton = $('refreshApp');
-  if(refreshAppButton)refreshAppButton.addEventListener('click',()=>{
+  // إشعار موحد لتحديث التطبيق
+  function showUpdateNotice(text){
+    let notice=$('mudamidUpdateNotice');
+    if(!notice){
+      notice=document.createElement('div');
+      notice.id='mudamidUpdateNotice';
+      notice.setAttribute('role','status');
+      notice.setAttribute('aria-live','polite');
+      Object.assign(notice.style,{position:'fixed',zIndex:'99999',top:'max(16px, env(safe-area-inset-top))',left:'16px',right:'16px',maxWidth:'440px',margin:'0 auto',padding:'14px 18px',borderRadius:'14px',background:'#176b45',color:'#fff',fontWeight:'700',textAlign:'center',boxShadow:'0 8px 28px rgba(0,0,0,.2)'});
+      document.body.appendChild(notice);
+    }
+    notice.textContent=text;
+    notice.hidden=false;
+    clearTimeout(notice._timer);
+    notice._timer=setTimeout(()=>{notice.hidden=true;},4500);
+  }
+  try{
+    if(sessionStorage.getItem('mudamid_update_completed')==='1'){
+      sessionStorage.removeItem('mudamid_update_completed');
+      showUpdateNotice('✓ تم تحديث التطبيق بنجاح');
+    }
+  }catch(e){}
+  const refreshAppButton=$('refreshApp');
+  if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
     refreshAppButton.disabled=true;
-    refreshAppButton.textContent='جارٍ إعادة التحميل...';
-    const reloadLatest=()=>{
-      const target=new URL(window.location.href);
+    refreshAppButton.textContent='جارٍ التحقق...';
+    let updateFound=false;
+    let registration=null;
+    const reloadAfterUpdate=()=>{
+      try{sessionStorage.setItem('mudamid_update_completed','1');}catch(e){}
+      const target=new URL(location.href);
       target.searchParams.set('mudamid_refresh',String(Date.now()));
-      window.location.replace(target.href);
+      location.replace(target.href);
     };
-    let finished=false;
-    const finish=()=>{if(finished)return;finished=true;reloadLatest();};
-    // إعادة التحميل خلال 1.5 ثانية كحد أقصى حتى لو علِق فحص التحديث.
-    const fallback=setTimeout(finish,1500);
-    if('serviceWorker' in navigator){
-      navigator.serviceWorker.getRegistration()
-        .then(registration=>registration?registration.update():null)
-        .catch(error=>console.warn('MUDAMID: تعذر فحص تحديث Service Worker.',error))
-        .finally(()=>{clearTimeout(fallback);finish();});
-    }else{
-      clearTimeout(fallback);
-      finish();
+    try{
+      if(!('serviceWorker' in navigator)){
+        showUpdateNotice('تعذر فحص التحديث في هذا المتصفح');
+        return;
+      }
+      registration=await navigator.serviceWorker.getRegistration();
+      if(!registration){
+        showUpdateNotice('التطبيق محدّث بالفعل');
+        return;
+      }
+      const onUpdate=()=>{
+        updateFound=true;
+        const worker=registration.installing;
+        if(worker)worker.addEventListener('statechange',()=>{
+          if(worker.state==='installed'&&navigator.serviceWorker.controller){
+            showUpdateNotice('يوجد تحديث جديد، جارٍ تحديث التطبيق...');
+            setTimeout(reloadAfterUpdate,350);
+          }
+        });
+      };
+      registration.addEventListener('updatefound',onUpdate,{once:true});
+      await Promise.race([registration.update(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout')),5000))]);
+      if(registration.waiting){
+        showUpdateNotice('يوجد تحديث جديد، جارٍ تحديث التطبيق...');
+        setTimeout(reloadAfterUpdate,350);
+        return;
+      }
+      if(!updateFound){
+        showUpdateNotice('التطبيق محدّث بالفعل');
+        refreshAppButton.disabled=false;
+        refreshAppButton.textContent='↻ تحديث';
+      }
+    }catch(error){
+      console.warn('MUDAMID update check:',error);
+      showUpdateNotice('تعذر التحقق من التحديث. حاول مرة أخرى.');
+      refreshAppButton.disabled=false;
+      refreshAppButton.textContent='↻ تحديث';
     }
   });
   if(new URLSearchParams(location.search).has('mudamid_refresh')){
