@@ -33,6 +33,7 @@ create table if not exists public.center_messages (
   id uuid primary key default gen_random_uuid(),
   center_id uuid not null references public.health_centers(id) on delete restrict,
   sender_employee_id uuid not null references public.employees(id) on delete restrict,
+  recipient_employee_id uuid references public.employees(id) on delete restrict,
   audience text not null check (audience in ('center','employee')),
   title text not null check (length(btrim(title)) between 2 and 120),
   body text not null check (length(btrim(body)) between 1 and 1200),
@@ -258,8 +259,8 @@ begin
       and e.role = 'employee' and e.is_active = true
   ) then raise exception 'Recipient is not an active employee in your center'; end if;
 
-  insert into public.center_messages(center_id,sender_employee_id,audience,title,body,template_key)
-  values(v_center,v_actor,case when p_recipient_employee_id is null then 'center' else 'employee' end,
+  insert into public.center_messages(center_id,sender_employee_id,recipient_employee_id,audience,title,body,template_key)
+  values(v_center,v_actor,p_recipient_employee_id,case when p_recipient_employee_id is null then 'center' else 'employee' end,
          btrim(p_title),btrim(p_body),p_template_key)
   returning id into v_message_id;
 
