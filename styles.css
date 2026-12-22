@@ -1568,3 +1568,33 @@ body{background:var(--background);color:var(--text)}
 .manager-review-history-body{display:grid;gap:8px;padding:0 10px 10px}
 .manager-review-form select,.manager-review-form textarea{width:100%;min-width:0}
 @media(max-width:600px){.manager-daily-record>summary{align-items:flex-start;flex-direction:column;gap:4px}.manager-section-fold>summary{padding:12px}.manager-daily-body{padding:0 9px 10px}}
+
+
+/* Center-admin navigation moved to the top of the workspace */
+#dashboard #contentPanel:has(.manager-hero) .manager-navigation{
+ display:flex;flex-direction:column;gap:8px;margin:0 0 13px;padding:13px 14px 10px;
+ border:1px solid #e3ebe7;border-radius:15px;background:#fff;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-navigation-heading{
+ display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-navigation-heading span{
+ color:#245f53;font-size:15px;font-weight:800;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-navigation-heading small{
+ color:#84918b;font-size:10px;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-tabs{
+ order:initial;margin:0;padding:0 0 2px;border:0;
+}
+@media(max-width:700px){
+ #dashboard #contentPanel:has(.manager-hero) .manager-navigation{
+  gap:7px;margin-bottom:10px;padding:11px 10px 8px;border-radius:12px;
+ }
+ #dashboard #contentPanel:has(.manager-hero) .manager-navigation-heading span{font-size:13px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-navigation-heading small{font-size:9px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-tabs{
+  margin:0;gap:5px;overflow-x:auto;scroll-snap-type:x proximity;
+ }
+ #dashboard #contentPanel:has(.manager-hero) .manager-tabs button{scroll-snap-align:start}
+}
