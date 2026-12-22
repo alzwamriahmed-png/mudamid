@@ -1151,9 +1151,13 @@
       finally{busy(e.currentTarget,false);}
     };
     async function loadHistory(){
-      const {data,error}=await db.from('center_messages').select('id,title,body,audience,template_key,created_at').eq('sender_employee_id',employee.id).order('created_at',{ascending:false}).limit(50);
+      const {data,error}=await db.from('center_messages').select('id,title,body,audience,recipient_employee_id,template_key,created_at').eq('sender_employee_id',employee.id).order('created_at',{ascending:false}).limit(50);
       if(error)throw error;
-      $('managerMessageHistory').innerHTML=(data||[]).length?(data||[]).map(m=>'<article class="record"><b>'+esc(m.title)+'</b><small>'+(m.audience==='center'?'إلى جميع الموظفين':'رسالة فردية')+' · '+new Date(m.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(m.body)+'</p></article>').join(''):notice('لم ترسل رسائل بعد.');
+      const recipientIds=[...new Set((data||[]).map(x=>x.recipient_employee_id).filter(Boolean))];
+      const recipients=recipientIds.length?await db.from('employees').select('id,full_name').in('id',recipientIds):{data:[],error:null};
+      if(recipients.error)throw recipients.error;
+      const recipientNames=Object.fromEntries((recipients.data||[]).map(x=>[x.id,x.full_name]));
+      $('managerMessageHistory').innerHTML=(data||[]).length?(data||[]).map(m=>'<article class="record"><b>'+esc(m.title)+'</b><small>'+(m.audience==='center'?'إلى جميع الموظفين':'إلى: '+esc(recipientNames[m.recipient_employee_id]||'موظف'))+' · '+new Date(m.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(m.body)+'</p></article>').join(''):notice('لم ترسل رسائل بعد.');
     }
     await loadHistory();
   }
