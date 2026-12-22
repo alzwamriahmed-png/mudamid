@@ -120,14 +120,6 @@ on public.center_message_deliveries for select to authenticated
 using (
   recipient_employee_id = (select private.mudamid_my_employee_id())
   or (select private.mudamid_my_role()) = 'super_admin'
-  or (
-    (select private.mudamid_my_role()) = 'center_admin'
-    and exists (
-      select 1 from public.center_messages m
-      where m.id = center_message_deliveries.message_id
-        and m.center_id = (select private.mudamid_my_center_id())
-    )
-  )
 );
 
 create or replace function public.mudamid_create_employee_work_review(
