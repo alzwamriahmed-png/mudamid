@@ -968,6 +968,7 @@
     panel('لوحة مسؤول التمريض',
       '<section class="manager-hero"><div class="manager-hero-copy"><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p><div class="manager-motivation"><span aria-hidden="true">✦</span><p>'+esc(managerMotivation)+'</p></div></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
       '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
+      '<section id="managerPriorities" class="manager-priorities" aria-live="polite">'+notice('جارٍ تحميل الأولويات...')+'</section>'+
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
       '<button type="button" data-manager-tab="employees">الموظفون</button>'+
@@ -1013,11 +1014,48 @@
         '<article class="manager-kpi"><small>البلاغات المفتوحة</small><b class="'+((openReports.count||0)?'danger-text':'')+'">'+Number(openReports.count||0)+'</b><span>حتى إغلاقها ومعالجتها</span></article>'+
         '<article class="manager-kpi"><small>طلبات استعادة كلمة المرور</small><b class="'+(openCount?'danger-text':'')+'">'+openCount+'</b><span>طلبات استعادة نشطة بانتظار التأكيد أو الإجراء</span></article>'+
         '<p class="manager-updated">تحديث تلقائي للمؤشرات كل 25 ثانية · آخر تحديث '+new Date().toLocaleTimeString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>';
+      await refreshCenterAdminPriorities();
       const rb=$('managerReportsBadge'),pb=$('managerRecoveryBadge');
       if(rb){rb.textContent=String(openReports.count||0);rb.hidden=!(openReports.count||0);}
       if(pb){pb.textContent=String(openCount);pb.hidden=!openCount;}
     }catch(err){
       $('managerKpis').innerHTML=notice('تعذر تحديث المؤشرات: '+(err.message||'تحقق من الاتصال والصلاحيات.'));
+    }
+  }
+
+  async function refreshCenterAdminPriorities(){
+    const target=$('managerPriorities');
+    if(!target||!employee||employee.role!=='center_admin')return;
+    try{
+      const [reports,recovery,registrations]=await Promise.all([
+        db.from('incident_reports').select('id,title,created_at,status').eq('center_id',employee.center_id).neq('status','closed').order('created_at',{ascending:true}).limit(150),
+        db.rpc('mudamid_list_center_password_recovery_requests'),
+        db.from('registration_requests').select('id',{count:'exact',head:true}).eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending')
+      ]);
+      if(reports.error)throw reports.error;
+      if(recovery.error)throw recovery.error;
+      if(registrations.error)throw registrations.error;
+      const openReports=reports.data||[];
+      const now=Date.now(),threshold=48*60*60*1000;
+      const overdue=openReports.filter(r=>Number.isFinite(Date.parse(r.created_at))&&now-Date.parse(r.created_at)>=threshold);
+      const recoveryCount=(recovery.data||[]).length;
+      const registrationCount=registrations.count||0;
+      const reportCard=openReports.length?
+        '<button type="button" class="manager-priority-card '+(overdue.length?'is-overdue':'')+'" data-priority-tab="reports">'+
+        '<span class="manager-priority-icon">'+(overdue.length?'!':'•')+'</span>'+
+        '<span class="manager-priority-copy"><b>بلاغات تحتاج متابعة</b><small>'+openReports.length+' مفتوحة'+(overdue.length?' · '+overdue.length+' متأخرة لأكثر من 48 ساعة':' · لا توجد بلاغات تجاوزت 48 ساعة')+'</small></span>'+
+        '<span class="manager-priority-count">'+(overdue.length||openReports.length)+'</span></button>':'';
+      const recoveryCard=recoveryCount?
+        '<button type="button" class="manager-priority-card" data-priority-tab="recovery"><span class="manager-priority-icon">•</span><span class="manager-priority-copy"><b>طلبات استعادة كلمة المرور</b><small>طلبات تنتظر الإجراء من المسؤول المختص.</small></span><span class="manager-priority-count">'+recoveryCount+'</span></button>':'';
+      const registrationCard=registrationCount?
+        '<button type="button" class="manager-priority-card" data-priority-tab="requests"><span class="manager-priority-icon">•</span><span class="manager-priority-copy"><b>طلبات تسجيل الموظفين</b><small>طلبات تنتظر مراجعة مسؤول التمريض.</small></span><span class="manager-priority-count">'+registrationCount+'</span></button>':'';
+      const total=(openReports.length?1:0)+(recoveryCount?1:0)+(registrationCount?1:0);
+      target.innerHTML='<div class="manager-priorities-head"><div><h3>الأولويات التي تحتاج تدخلك</h3><p>تتحدث تلقائياً مع تحديث بيانات المركز.</p></div><span class="manager-priority-total">'+total+'</span></div>'+
+        (total?'<div class="manager-priorities-list">'+reportCard+recoveryCard+registrationCard+'</div>':'<p class="manager-priorities-clear">لا توجد أمور معلقة تحتاج تدخلك حالياً.</p>')+
+        '<p class="manager-priority-note">يُصنّف البلاغ متأخراً بعد مرور 48 ساعة من وقت إرساله ما دام غير مغلق.</p>';
+      target.querySelectorAll('[data-priority-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.priorityTab));
+    }catch(err){
+      target.innerHTML=notice('تعذر تحميل الأولويات: '+(err.message||'تحقق من الاتصال والصلاحيات.'));
     }
   }
 
