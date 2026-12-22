@@ -1150,23 +1150,29 @@
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
 
-  // تحديث نسخة التطبيق المثبتة وإعادة تحميل أحدث ملفاتها
+  // تحديث التطبيق: لا نسمح لفحص Service Worker بتعليق إعادة التحميل.
   const refreshAppButton = $('refreshApp');
-  if(refreshAppButton)refreshAppButton.addEventListener('click',async()=>{
+  if(refreshAppButton)refreshAppButton.addEventListener('click',()=>{
     refreshAppButton.disabled=true;
     refreshAppButton.textContent='جارٍ إعادة التحميل...';
-    // تحديث تسجيل Service Worker إن أمكن؛ فشل هذه الخطوة لا يمنع إعادة التحميل.
+    const reloadLatest=()=>{
+      const target=new URL(window.location.href);
+      target.searchParams.set('mudamid_refresh',String(Date.now()));
+      window.location.replace(target.href);
+    };
+    let finished=false;
+    const finish=()=>{if(finished)return;finished=true;reloadLatest();};
+    // إعادة التحميل خلال 1.5 ثانية كحد أقصى حتى لو علِق فحص التحديث.
+    const fallback=setTimeout(finish,1500);
     if('serviceWorker' in navigator){
-      try{
-        const registration=await navigator.serviceWorker.getRegistration();
-        if(registration)await registration.update();
-      }catch(error){
-        console.warn('MUDAMID: تعذر فحص تحديث Service Worker، ستتم إعادة تحميل الصفحة على أي حال.',error);
-      }
+      navigator.serviceWorker.getRegistration()
+        .then(registration=>registration?registration.update():null)
+        .catch(error=>console.warn('MUDAMID: تعذر فحص تحديث Service Worker.',error))
+        .finally(()=>{clearTimeout(fallback);finish();});
+    }else{
+      clearTimeout(fallback);
+      finish();
     }
-    const target=new URL(window.location.href);
-    target.searchParams.set('mudamid_refresh',String(Date.now()));
-    window.location.assign(target.href);
   });
   if(new URLSearchParams(location.search).has('mudamid_refresh')){
     const cleanUrl=new URL(location.href);
