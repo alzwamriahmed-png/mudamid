@@ -281,7 +281,7 @@
       const {error}=await db.rpc('mudamid_confirm_password_recovery',{p_ticket:recoveryTicket});
       if(error)throw error;
       recoveryTicket=null;
-      message('recoveryRequestMessage','تم استلام تأكيدك. تواصل مع مسؤول التمريض للتحقق من هويتك واستلام الرمز. لن يصدر الرمز قبل تحقق المسؤول من هويتك.');
+      message('recoveryRequestMessage','تم استلام تأكيدك. ستتم مراجعة الطلب من المسؤول المختص حسب نوع الحساب، ولن يصدر الرمز قبل التحقق من هويتك وصفـتك الوظيفية.');
       $('recoveryConfirmRequest').hidden=true;
     }catch(err){
       message('recoveryRequestMessage','تعذر تأكيد الطلب. أعد المحاولة لاحقاً.',true);
@@ -1161,7 +1161,7 @@
       if(!confirm('هل تحققت شخصياً من هوية الموظف؟ لا يكفي تأكيد الموظف داخل التطبيق وحده.'))return;
       b.disabled=true;
       try{
-        const {data,error}=await db.rpc('mudamid_issue_password_recovery_code',{p_request_id:b.dataset.managerIssue});
+        const {data,error}=await db.rpc('mudamid_issue_password_recovery_code',{p_request_id:b.dataset.managerIssue,p_identity_verified:true});
         if(error)throw error;
         const issued=Array.isArray(data)?data[0]:data;
         if(!issued?.recovery_code)throw new Error('لم يتم استلام رمز الاستعادة.');
@@ -1471,8 +1471,9 @@
             '<small>الرقم الوظيفي: '+esc(r.employee_number||'—')+' · اسم المستخدم: '+esc(r.employee_username||'—')+'</small>'+
             '<small>المركز الصحي: '+esc(r.center_name||'—')+'</small>'+
             '<small>تاريخ الطلب: '+esc(new Date(r.requested_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
-            '<small>أكد الموظف الطلب: '+esc(new Date(r.confirmed_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
-            '<div class="inline-actions"><button class="primary small-btn" data-recovery-issue="'+r.request_id+'">التحقق من الهوية وإصدار الرمز</button>'+
+            '<small>نوع الحساب: '+(r.employee_role==='center_admin'?'مسؤول التمريض':'موظف')+'</small>'+
+            '<small>أكد صاحب الحساب الطلب: '+esc(new Date(r.confirmed_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
+            '<div class="inline-actions"><button class="primary small-btn" data-recovery-issue="'+r.request_id+'" data-recovery-role="'+esc(r.employee_role||'employee')+'">'+(r.employee_role==='center_admin'?'التحقق من هوية مسؤول التمريض وإصدار الرمز':'التحقق من هوية الموظف وإصدار الرمز')+'</button>'+
             '<button class="outline small-btn" data-recovery-reject="'+r.request_id+'">رفض الطلب</button></div></article>'
           ).join(''):notice('لا توجد طلبات استعادة مؤكدة ومعلقة ضمن صلاحياتك.');
           const {data:recoveryEvents,error:eventsError}=await db.from('password_recovery_events')
@@ -1498,10 +1499,14 @@
               '</article>'
             ).join(''):notice('لا توجد عمليات استعادة سابقة مسجلة.'));
           document.querySelectorAll('[data-recovery-issue]').forEach(b=>b.onclick=async()=>{
-            if(!confirm('قبل إصدار الرمز: هل تحققت شخصياً من هوية الموظف وتأكدت أنه صاحب الحساب؟ لا تعتمد على ضغطه «موافق» وحده.'))return;
+            const targetRole=b.dataset.recoveryRole||'employee';
+            const identityPrompt=targetRole==='center_admin'
+              ?'قبل إصدار الرمز: هل تحققت من هوية مسؤول التمريض وصفته الوظيفية من مصدر رسمي؟ لا يكفي تأكيده داخل التطبيق.'
+              :'قبل إصدار الرمز: هل تحققت شخصياً من هوية الموظف وتأكدت أنه صاحب الحساب؟ لا تعتمد على ضغطه «موافق» وحده.';
+            if(!confirm(identityPrompt))return;
             b.disabled=true;
             try{
-              const {data,error}=await db.rpc('mudamid_issue_password_recovery_code',{p_request_id:b.dataset.recoveryIssue});
+              const {data,error}=await db.rpc('mudamid_issue_password_recovery_code',{p_request_id:b.dataset.recoveryIssue,p_identity_verified:true});
               if(error)throw error;
               const issued=Array.isArray(data)?data[0]:data;
               if(!issued?.recovery_code)throw new Error('لم يتم استلام رمز الاستعادة.');
