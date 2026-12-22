@@ -1075,18 +1075,22 @@
         const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
         if(error)throw error;
         const ids=(data||[]).map(x=>x.id);
-        const [daily,coverage,ster]=await Promise.all([
+        const [daily,coverage,ster,external,initiatives]=await Promise.all([
           ids.length?db.from('daily_tasks').select('employee_id,id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
           ids.length?db.from('coverage_records').select('employee_id,id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
-          ids.length?db.from('sterilization_log').select('employee_id,batch_id').in('employee_id',ids):Promise.resolve({data:[],error:null})
+          ids.length?db.from('sterilization_log').select('employee_id,batch_id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
+          ids.length?db.from('external_tasks').select('employee_id,id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
+          ids.length?db.from('center_initiatives').select('created_by,id').in('created_by',ids):Promise.resolve({data:[],error:null})
         ]);
-        if(daily.error)throw daily.error;if(coverage.error)throw coverage.error;if(ster.error)throw ster.error;
-        const counts={};ids.forEach(id=>counts[id]={daily:0,coverage:0,ster:new Set()});
+        for(const result of [daily,coverage,ster,external,initiatives])if(result.error)throw result.error;
+        const counts={};ids.forEach(id=>counts[id]={daily:0,coverage:0,ster:new Set(),external:0,initiatives:0});
         (daily.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].daily++;});
         (coverage.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].coverage++;});
         (ster.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].ster.add(x.batch_id);});
+        (external.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].external++;});
+        (initiatives.data||[]).forEach(x=>{if(counts[x.created_by])counts[x.created_by].initiatives++;});
         const staffList=data||[];
-        const hasRecords=p=>counts[p.id].daily+counts[p.id].coverage+counts[p.id].ster.size>0;
+        const hasRecords=p=>counts[p.id].daily+counts[p.id].coverage+counts[p.id].ster.size+counts[p.id].external+counts[p.id].initiatives>0;
         const activeCount=staffList.filter(p=>p.is_active).length;
         const withRecords=staffList.filter(hasRecords).length;
         target.innerHTML='<div class="manager-directory-heading"><div><h3>ملفات الموظفين</h3><p>ابحث عن الموظف، ثم افتح ملفه لمراجعة أعماله ومرفقاته وملاحظاتك السابقة.</p></div><span class="manager-directory-total">'+staffList.length+' موظف</span></div>'+
