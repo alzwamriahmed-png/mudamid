@@ -284,7 +284,7 @@ security definer
 set search_path = ''
 as $function$
   select d.id, m.id, m.title, m.body, e.full_name,
-         coalesce(e.job_title, 'مسؤول التمريض'), m.created_at
+         case when e.role='center_admin' then 'مسؤول التمريض' else coalesce(e.job_title, 'موظف') end, m.created_at
   from public.center_message_deliveries d
   join public.center_messages m on m.id = d.message_id
   join public.employees e on e.id = m.sender_employee_id
