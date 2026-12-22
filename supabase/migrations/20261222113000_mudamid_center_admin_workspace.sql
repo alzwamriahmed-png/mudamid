@@ -288,7 +288,8 @@ as $function$
   from public.center_message_deliveries d
   join public.center_messages m on m.id = d.message_id
   join public.employees e on e.id = m.sender_employee_id
-  where d.recipient_employee_id = (select private.mudamid_my_employee_id())
+  where (select auth.uid()) is not null
+    and d.recipient_employee_id = (select private.mudamid_my_employee_id())
     and d.delivered_at is null
   order by d.created_at asc
   limit 1;
@@ -450,3 +451,9 @@ begin
   );
 end;
 $function$;
+
+-- Keep the rejection and audit routines limited to authenticated manager accounts.
+revoke all on function public.mudamid_reject_password_recovery_request(uuid,text) from public, anon;
+grant execute on function public.mudamid_reject_password_recovery_request(uuid,text) to authenticated;
+revoke all on function private.mudamid_update_incident_report_status(uuid,text,text) from public, anon;
+grant execute on function private.mudamid_update_incident_report_status(uuid,text,text) to authenticated;
