@@ -34,6 +34,7 @@
     const isSuperAdmin=data.role==='super_admin';
     document.querySelectorAll('#dashboard [data-section]').forEach(tile=>{
       if(isSuperAdmin) tile.hidden=tile.dataset.section!=='management';
+      else if(tile.dataset.employeeOnly==='true') tile.hidden=data.role!=='employee';
       else if(tile.dataset.adminOnly==='true') tile.hidden=!['super_admin','center_admin'].includes(data.role);
       else tile.hidden=false;
     });
