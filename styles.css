@@ -2383,3 +2383,21 @@ body{background:var(--background);color:var(--text)}
 }
 
 .manager-capture-times{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.manager-capture-times small{padding:4px 7px;border-radius:7px;background:var(--background);color:var(--muted);font-size:9px}
+
+
+/* Additional daily work can be recorded as a count or a note */
+.daily-extra-item{grid-template-columns:minmax(0,1fr)}
+.daily-extra-title{display:flex;align-items:center;gap:7px}
+.daily-extra-title .daily-extra-name{flex:1;min-width:0}
+.daily-extra-kind{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px}
+.daily-extra-kind>span,.daily-extra-count>span,.daily-extra-note>span{font-size:10px;font-weight:700;color:var(--muted)}
+.daily-extra-kind select{min-height:36px;padding:6px 9px;font-size:11px}
+.daily-extra-value-wrap{min-width:0}
+.daily-extra-count{display:grid;grid-template-columns:1fr 112px;align-items:center;gap:8px}
+.daily-extra-count input{min-width:0;text-align:center;font-weight:800}
+.daily-extra-note{display:grid;gap:5px}
+.daily-extra-note textarea{width:100%;min-height:54px;resize:vertical;padding:8px 10px;font-size:11px;line-height:1.6}
+.daily-history-extras>span{align-items:flex-start;flex-direction:column;gap:3px}
+.daily-history-extras>span small{font-size:10px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.daily-approved-evidence{display:inline-flex;align-items:center;padding:5px 8px;border-radius:8px;background:var(--surface-2,var(--surface));color:var(--primary);font-size:9px;font-weight:700}
+@media(max-width:420px){.daily-extra-kind,.daily-extra-count{grid-template-columns:1fr 100px}}
