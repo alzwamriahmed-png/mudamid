@@ -391,13 +391,20 @@
     $('regActivationCode').required=isAdmin;
   }
   async function loadRegistrationCenters(){
-    const select=$('regAdminCenter');if(!select)return;
+    const employeeSelect=$('regCenter'),adminSelect=$('regAdminCenter');
+    if(!employeeSelect||!adminSelect)return;
     try{
       const {data,error}=await db.from('health_centers').select('id,center_name').eq('status','active').order('center_name');
       if(error)throw error;
-      select.innerHTML='<option value="">اختر المركز الصحي</option>'+(data||[]).map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('');
-      if(!(data||[]).length)select.innerHTML='<option value="">لا توجد مراكز نشطة حالياً</option>';
-    }catch(err){select.innerHTML='<option value="">تعذر تحميل المراكز</option>';message('registerMessage','تعذر تحميل المراكز الصحية. حاول تحديث الصفحة.',true);}
+      const centers=data||[];
+      const emptyLabel=centers.length?'اختر المركز الصحي':'لا توجد مراكز نشطة حالياً';
+      employeeSelect.innerHTML='<option value="">'+emptyLabel+'</option>'+centers.map(c=>'<option value="'+esc(c.center_name)+'">'+esc(c.center_name)+'</option>').join('');
+      adminSelect.innerHTML='<option value="">'+emptyLabel+'</option>'+centers.map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('');
+    }catch(err){
+      employeeSelect.innerHTML='<option value="">تعذر تحميل المراكز</option>';
+      adminSelect.innerHTML='<option value="">تعذر تحميل المراكز</option>';
+      message('registerMessage','تعذر تحميل المراكز الصحية. حاول تحديث الصفحة.',true);
+    }
   }
   async function signUp(e){
     e.preventDefault();message('registerMessage','');
@@ -2512,7 +2519,7 @@
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
       const scope=new URL('./',location.href).href;
       let registration=await navigator.serviceWorker.getRegistration(scope);
-      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261223-network-first-v7',{updateViaCache:'none'});
+      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261223-center-dropdown-v1',{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
         registration.waiting.postMessage({type:'SKIP_WAITING'});
@@ -2665,5 +2672,5 @@
   if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
   refreshInstallButton();
 
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261223-network-first-v7',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261223-center-dropdown-v1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 })();
