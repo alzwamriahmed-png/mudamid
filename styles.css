@@ -1811,3 +1811,23 @@ body{background:var(--background);color:var(--text)}
   #managerWorkspace .manager-daily-body{padding:0 8px 8px}
   #managerWorkspace .manager-work-record{padding:8px}
 }
+
+
+/* Reliable report-only printing and export controls */
+#mudamid-print-root{display:none;direction:rtl;color:#172b35;background:#fff;font-family:Arial,Tahoma,sans-serif;line-height:1.7}
+#mudamid-print-root h1{margin:0 0 18px;padding:0 0 12px;border-bottom:2px solid #176b67;font-size:22px;color:#176b67}
+#mudamid-print-root .record,#mudamid-print-root .manager-kpi,#mudamid-print-root .stat{break-inside:avoid;page-break-inside:avoid}
+.report-export-actions{display:flex;flex-wrap:wrap;gap:8px}
+.report-export-actions button{flex:1 1 140px}
+.report-data-warning{margin:12px 0;padding:10px 12px;border:1px solid #ead7ad;border-radius:10px;background:#fff9eb;color:#76571d;font-size:12px;line-height:1.7}
+@media print{
+  @page{size:auto;margin:14mm}
+  body{background:#fff!important;color:#172b35!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body:has(#mudamid-print-root) > *:not(#mudamid-print-root){display:none!important}
+  #mudamid-print-root{display:block!important;width:100%;margin:0;padding:0;background:#fff!important;overflow:visible!important}
+  #mudamid-print-root *{visibility:visible!important;max-width:100%;box-shadow:none!important}
+  #mudamid-print-root .data-form,#mudamid-print-root button,#mudamid-print-root .inline-actions{display:none!important}
+  #mudamid-print-root .record,#mudamid-print-root .stat,#mudamid-print-root .manager-kpi{background:#fff!important;border:1px solid #dce5e8!important;color:#172b35!important}
+  #mudamid-print-root h3,#mudamid-print-root h4{break-after:avoid-page;page-break-after:avoid}
+  #mudamid-print-root .stats-grid,#mudamid-print-root .manager-kpis{break-inside:avoid;page-break-inside:avoid}
+}
