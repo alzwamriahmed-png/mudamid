@@ -1956,3 +1956,33 @@ body{background:var(--background);color:var(--text)}
 @media print{
  .manager-cv-report{width:210mm;height:297mm;max-width:none;min-height:0;aspect-ratio:auto;margin:0;border:0;border-radius:0;box-shadow:none;page-break-after:avoid;break-after:avoid}
 }
+
+
+/* Detailed employee performance report */
+.employee-premium-report{width:100%;max-width:794px;margin:0 auto;border-radius:12px;overflow:hidden;background:#fff;color:#18313b;box-shadow:0 8px 28px rgba(16,47,58,.08);font-family:Arial,Tahoma,sans-serif}
+.employee-cv-cover{padding:24px 26px 20px}
+.employee-cv-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:18px}
+.employee-cv-heading h2{font-size:25px;line-height:1.4;margin:6px 0;font-weight:800}
+.employee-cv-heading p{font-size:11px;color:#e0efed;margin:4px 0}
+.employee-cv-total{width:86px;height:86px;flex:0 0 86px;border:1px solid rgba(255,255,255,.45);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.employee-cv-total b{font-size:26px;line-height:1.2}.employee-cv-total span{font-size:9px;color:#d8eeea}
+.employee-cv-identity{grid-template-columns:repeat(4,minmax(0,1fr))}
+.employee-cv-identity>div{padding:12px 13px;border-left:1px solid #e4ebeb}
+.employee-cv-identity small{font-size:9px}.employee-cv-identity b{font-size:11px;line-height:1.5}
+.employee-cv-summary{padding:18px 20px 8px}
+.employee-cv-summary h3{font-size:14px;color:#155e5b;margin:0 0 10px}
+.employee-cv-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.employee-cv-kpis>div{background:#f4f8f7;border:1px solid #e0e9e8;border-radius:8px;padding:9px 7px;text-align:center;min-width:0}
+.employee-cv-kpis b,.employee-cv-kpis span{display:block}
+.employee-cv-kpis b{font-size:19px;color:#155e5b}.employee-cv-kpis span{font-size:9px;color:#52676d;line-height:1.5}
+.employee-cv-details{padding:14px 20px 4px}
+.employee-cv-period{font-size:10px;color:#708188;margin:0 0 10px}
+.employee-cv-details h4{font-size:13px;color:#155e5b;border-bottom:1px solid #dfe9e7;padding:9px 0 7px;margin:12px 0 4px}
+.employee-cv-details .record{padding:10px 12px;margin:6px 0;border:1px solid #e5eceb;border-radius:8px;background:#fbfdfc;box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+.employee-cv-details .record b{font-size:11px;color:#233f47}
+.employee-cv-details .record small{display:block;font-size:9px;color:#71848a;margin-top:3px}
+.employee-cv-details .record p{font-size:10px;line-height:1.65;color:#52676d;margin:5px 0 0;overflow-wrap:anywhere}
+.employee-cv-details .notice{font-size:10px;padding:8px 10px;margin:5px 0}
+.employee-cv-footer{margin-top:14px}
+@media(max-width:520px){.employee-cv-cover{padding:20px 16px}.employee-cv-heading h2{font-size:21px}.employee-cv-identity{grid-template-columns:repeat(2,minmax(0,1fr))}.employee-cv-summary,.employee-cv-details{padding-left:13px;padding-right:13px}.employee-cv-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media print{.employee-premium-report{box-shadow:none;border:0;border-radius:0}.employee-cv-details .record{break-inside:avoid;page-break-inside:avoid}}
