@@ -776,13 +776,23 @@
     if(window.html2canvas)return Promise.resolve(window.html2canvas);
     if(window.__mudamidHtml2CanvasPromise)return window.__mudamidHtml2CanvasPromise;
     window.__mudamidHtml2CanvasPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');let settled=false;
-      const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);if(error){window.__mudamidHtml2CanvasPromise=null;script.remove();reject(error);}else resolve(window.html2canvas);};
-      const timer=setTimeout(()=>finish(new Error('تأخر تحميل أداة الصورة. تحقق من الاتصال ثم أعد المحاولة.')),12000);
-      script.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
-      script.onload=()=>window.html2canvas?finish():finish(new Error('تعذر تشغيل أداة حفظ الصورة.'));
-      script.onerror=()=>finish(new Error('تعذر تحميل أداة حفظ الصورة. تحقق من الاتصال بالإنترنت.'));
-      document.head.appendChild(script);
+      const sources=[
+        'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+        'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+      ];
+      let index=0,settled=false,timer;
+      const tryNext=()=>{
+        if(settled)return;
+        if(index>=sources.length){settled=true;clearTimeout(timer);window.__mudamidHtml2CanvasPromise=null;reject(new Error('تعذر تحميل أداة إنشاء الصورة. تحقق من الاتصال بالإنترنت أو استخدم خيار الطباعة ثم حفظ PDF.'));return;}
+        const script=document.createElement('script');
+        script.src=sources[index++];
+        script.async=true;
+        script.onload=()=>{if(window.html2canvas){settled=true;clearTimeout(timer);resolve(window.html2canvas);}else{script.remove();tryNext();}};
+        script.onerror=()=>{script.remove();tryNext();};
+        document.head.appendChild(script);
+      };
+      timer=setTimeout(()=>{if(settled)return;settled=true;window.__mudamidHtml2CanvasPromise=null;reject(new Error('انتهت مهلة تحميل أداة الصورة. أعد المحاولة مع اتصال إنترنت مستقر.'));},25000);
+      tryNext();
     });
     return window.__mudamidHtml2CanvasPromise;
   }
@@ -793,27 +803,61 @@
     (map[targetId]||[]).forEach(id=>{const b=$(id);if(b)b.disabled=!ready;});
   }
   function printReport(targetId,title){
-    const source=$(targetId);if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد الضغط على الطباعة.');return;}
-    const root=document.createElement('section');root.id='mudamid-print-root';root.dir='rtl';
-    const heading=document.createElement('h1');heading.textContent=title||'تقرير بصمة مضمد';root.appendChild(heading);
-    const clone=source.cloneNode(true);clone.removeAttribute('id');root.appendChild(clone);document.body.appendChild(root);
-    const oldTitle=document.title;document.title=(title||'تقرير بصمة مضمد')+' - MUDAMID';let cleaned=false;
-    const cleanup=()=>{if(cleaned)return;cleaned=true;root.remove();document.title=oldTitle;window.removeEventListener('afterprint',cleanup);};
-    window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
+    const source=$(targetId);
+    if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد الضغط على الطباعة.');return;}
+    const heading=title||'تقرير بصمة مضمد';
+    const clone=source.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.querySelectorAll('button,.inline-actions,.data-form').forEach(el=>el.remove());
+    const styles=[...document.querySelectorAll('link[rel="stylesheet"]')].map(link=>'<link rel="stylesheet" href="'+link.href+'">').join('');
+    const printCss='<style>@page{size:auto;margin:14mm}html,body{margin:0;padding:0;background:#fff!important;color:#172b35!important;font-family:Arial,Tahoma,sans-serif;direction:rtl;line-height:1.7}body{padding:10px}h1{margin:0 0 18px;padding:0 0 12px;border-bottom:2px solid #176b67;font-size:22px;color:#176b67}.record,.manager-kpi,.stat{break-inside:avoid;page-break-inside:avoid;background:#fff!important;color:#172b35!important;box-shadow:none!important}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccd6da;padding:6px;text-align:right}tr{break-inside:avoid;page-break-inside:avoid}img{max-width:100%;height:auto}*{ -webkit-print-color-adjust:exact;print-color-adjust:exact}</style>';
+    const popup=window.open('','_blank');
+    if(popup){
+      popup.document.open();
+      popup.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(heading)+'</title>'+styles+printCss+'</head><body><h1>'+esc(heading)+'</h1>'+clone.outerHTML+'</body></html>');
+      popup.document.close();
+      const doPrint=()=>{try{popup.focus();popup.print();}catch(error){alert('تعذر فتح نافذة الطباعة. استخدم قائمة المشاركة في Safari ثم طباعة.');}};
+      popup.addEventListener('load',()=>setTimeout(doPrint,350),{once:true});
+      setTimeout(()=>{if(!popup.closed)doPrint();},1200);
+      return;
+    }
+    const root=document.createElement('section');
+    root.id='mudamid-print-root';root.dir='rtl';
+    const h=document.createElement('h1');h.textContent=heading;root.appendChild(h);root.appendChild(clone);
+    document.body.appendChild(root);
+    const oldTitle=document.title;document.title=heading+' - MUDAMID';
+    const cleanup=()=>{root.remove();document.title=oldTitle;window.removeEventListener('afterprint',cleanup);};
+    window.addEventListener('afterprint',cleanup,{once:true});
+    requestAnimationFrame(()=>requestAnimationFrame(()=>window.print()));
+    setTimeout(cleanup,60000);
   }
   async function downloadReportImage(targetId,title,button){
-    const source=$(targetId);if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد حفظ الصورة.');return;}
-    const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ تجهيز الصورة...';}
+    const source=$(targetId);
+    if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد حفظ الصورة.');return;}
+    const oldText=button?.textContent;
+    if(button){button.disabled=true;button.textContent='جارٍ تجهيز الصورة...';}
     try{
       const capture=await loadHtml2Canvas();
-      const render=capture(source,{backgroundColor:'#ffffff',scale:1.5,useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(source.scrollWidth,source.clientWidth,320),windowHeight:Math.max(source.scrollHeight,source.clientHeight)});
-      const canvas=await Promise.race([render,new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز الصورة وقتاً طويلاً. أعد المحاولة أو استخدم الطباعة ثم حفظ PDF.')),20000))]);
+      const canvas=await Promise.race([
+        capture(source,{backgroundColor:'#ffffff',scale:Math.min(2,Math.max(1.5,(window.devicePixelRatio||1))),useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(source.scrollWidth,source.clientWidth,320),windowHeight:Math.max(source.scrollHeight,source.clientHeight),scrollX:0,scrollY:0}),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز الصورة وقتاً طويلاً. قلّل نطاق التقرير ثم أعد المحاولة.')),30000))
+      ]);
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء ملف الصورة.')),'image/png'));
-      const url=URL.createObjectURL(blob),link=document.createElement('a');
       const safe=(title||'mudamid-report').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')||'mudamid-report';
-      link.href=url;link.download=safe+'.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
-    }catch(error){alert(error.message||'تعذر حفظ التقرير كصورة.');}
-    finally{if(button){button.disabled=false;button.textContent=oldText||'حفظ كصورة';}}
+      const file=new File([blob],safe+'.png',{type:'image/png'});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:title||'تقرير بصمة مضمد'});
+      }else{
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download=safe+'.png';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),15000);
+        if(/iPhone|iPad|iPod/i.test(navigator.userAgent))alert('إذا فُتحت الصورة بدلاً من تنزيلها، اضغط مشاركة في Safari ثم اختر حفظ الصورة.');
+      }
+    }catch(error){
+      if(error.name!=='AbortError')alert(error.message||'تعذر حفظ التقرير كصورة.');
+    }finally{
+      if(button){button.disabled=false;button.textContent=oldText||'حفظ كصورة';}
+    }
   }
   function wireReportActions(targetId,printId,imageId,title){
     const printButton=$(printId),imageButton=$(imageId),ready=reportReady(targetId);
