@@ -845,7 +845,7 @@
         await navigator.share({files:[file],title:title||'تقرير بصمة مضمد',text:'لحفظ التقرير في الاستديو اختر «حفظ الصورة» من قائمة المشاركة.'});
       }else{
         const url=URL.createObjectURL(blob),link=document.createElement('a');
-        link.href=url;link.download=safe+'.png';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
+        link.href=url;link.download=safe;link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),15000);
         if(/iPhone|iPad|iPod/i.test(navigator.userAgent))alert('إذا فُتحت الصورة بدلاً من تنزيلها، اضغط مشاركة في Safari ثم اختر حفظ الصورة.');
       }
