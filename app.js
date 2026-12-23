@@ -75,20 +75,17 @@
   }
   function homePanel(){
     const content=$('contentPanel');
-    const welcome=$('dashboard').querySelector('.welcome'),motivationCard=$('dashboard').querySelector('.motivation'),summary=$('workSummary'),sectionHead=$('dashboard').querySelector('.section-head'),tiles=$('dashboard').querySelector('.tiles');
+    const welcome=$('dashboard').querySelector('.welcome'),motivationCard=$('dashboard').querySelector('.motivation'),summary=$('workSummary'),sectionHead=$('dashboard').querySelector('.section-head'),tiles=$('dashboard').querySelector('.tiles'),workspace=$('superAdminWorkspace');
     if(employee?.role==='center_admin'){
-      if(welcome)welcome.hidden=true;if(motivationCard)motivationCard.hidden=true;if(summary)summary.hidden=true;if(sectionHead)sectionHead.hidden=true;if(tiles)tiles.hidden=true;
+      if(welcome)welcome.hidden=true;if(motivationCard)motivationCard.hidden=true;if(summary)summary.hidden=true;if(sectionHead)sectionHead.hidden=true;if(tiles)tiles.hidden=true;if(workspace)workspace.hidden=true;
       centerAdminManagement();return;
     }
-    if(welcome)welcome.hidden=false;if(motivationCard)motivationCard.hidden=false;if(sectionHead)sectionHead.hidden=false;if(tiles)tiles.hidden=false;
+    if(welcome)welcome.hidden=false;
     if(employee?.role==='super_admin'){
-      content.hidden=false;
-      content.hidden=true;
-      if($('workSummary'))$('workSummary').hidden=true;
-      return;
-      if($('workSummary'))$('workSummary').hidden=true;
-      return;
+      if(motivationCard)motivationCard.hidden=true;if(summary)summary.hidden=true;if(sectionHead)sectionHead.hidden=true;if(tiles)tiles.hidden=true;if(workspace)workspace.hidden=false;
+      showSuperAdminView('home');return;
     }
+    if(motivationCard)motivationCard.hidden=false;if(summary)summary.hidden=false;if(sectionHead)sectionHead.hidden=false;if(tiles)tiles.hidden=false;if(workspace)workspace.hidden=true;
     content.hidden=true;
     if($('workSummary'))$('workSummary').hidden=false;
     activeSummaryPeriod='all';
@@ -1760,19 +1757,13 @@
     });
   }
 
-  async function management(){
+  async function management(initialTab='requests'){
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
     if(!isSuper){await centerAdminManagement();return;}
-    const shortcutHtml='';
-    const overviewHtml=isSuper?'<section class="super-overview"><div class="super-overview-head"><div><h3>التقرير الشامل للتطبيق</h3><p>مؤشرات المراكز والموظفين والتسجيلات والأمان والملفات.</p></div><button type="button" class="outline small-btn" id="refreshSuperOverview">تحديث</button></div><div id="superAdminOverview">'+notice('جارٍ جمع مؤشرات التطبيق...')+'</div></section>':'';
-    panel(titles.management,overviewHtml+shortcutHtml+'<div class="admin-tabs">'+(isSuper?'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    panel(titles.management,'<div class="admin-tabs">'+(isSuper?'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
-    if(isSuper){
-      $('refreshSuperOverview').onclick=renderSuperAdminOverview;
-      renderSuperAdminOverview();
-    }
-    adminTab('requests');
+    adminTab(isSuper?initialTab:'requests');
     async function adminTab(tab){
       document.querySelectorAll('[data-admin-tab]').forEach(button=>{const active=button.dataset.adminTab===tab;button.classList.toggle('is-active',active);button.setAttribute('aria-pressed',String(active));});
       const target=$('adminContent');target.innerHTML=notice('جارٍ التحميل...');
@@ -2042,6 +2033,36 @@
       }catch(e){target.innerHTML=notice('تعذر تحميل هذا القسم: '+(e.message||'تحقق من صلاحيات الحساب.'));}
     }
   }
+  async function superAdminReport(){
+    const overviewHtml='<section class="super-overview"><div class="super-overview-head"><div><h3>التقرير الشامل للتطبيق</h3><p>مؤشرات المراكز والموظفين والتسجيلات والأمان والملفات.</p></div><button type="button" class="outline small-btn" id="refreshSuperOverview">تحديث</button></div><div id="superAdminOverview">'+notice('جارٍ جمع مؤشرات التطبيق...')+'</div></section>';
+    panel('التقرير الشامل للتطبيق',overviewHtml);
+    $('refreshSuperOverview').onclick=renderSuperAdminOverview;
+    await renderSuperAdminOverview();
+  }
+  async function showSuperAdminView(view){
+    if(employee?.role!=='super_admin')return;
+    document.querySelectorAll('[data-super-nav]').forEach(button=>{const active=button.dataset.superNav===view;button.classList.toggle('is-active',active);button.setAttribute('aria-current',active?'page':'false');});
+    if(view==='home'){
+      panel('الرئيسية','<section class="super-home-grid">'+
+        '<button type="button" class="super-home-card" data-super-home="reports"><span class="super-home-icon">!</span><b>البلاغات</b><small>مراجعة البلاغات ومتابعة معالجتها</small></button>'+
+        '<button type="button" class="super-home-card" data-super-home="centers"><span class="super-home-icon">⌂</span><b>المراكز</b><small>المراكز والموظفون ومسؤولو التمريض</small></button>'+
+        '<button type="button" class="super-home-card" data-super-home="platform"><span class="super-home-icon">⚙</span><b>إدارة المنصة</b><small>الطلبات ورموز التفعيل والاستعادة وسجل التعديلات</small></button>'+
+        '<button type="button" class="super-home-card" data-super-home="report"><span class="super-home-icon">▤</span><b>التقرير الشامل</b><small>مؤشرات التطبيق والأداء والأمان والملفات</small></button>'+
+        '</section><section class="super-home-note"><b>مساحة إدارة موحدة</b><p>اختر القسم من الشريط العلوي للوصول السريع، أو استخدم البطاقات المختصرة أدناه.</p></section>');
+      document.querySelectorAll('[data-super-home]').forEach(button=>button.onclick=()=>showSuperAdminView(button.dataset.superHome));
+      return;
+    }
+    if(view==='reports'){await openSection('reports');return;}
+    if(view==='experience'){
+      const items=[['profile','الملف الوظيفي'],['daily-work','الأعمال اليومية'],['coverage','غرفة المعاينة'],['sterilization','التعقيم'],['reports','البلاغات'],['external-tasks','المهام الخارجية'],['initiatives','المبادرات والإنجازات'],['achievements','منجز والتقارير'],['work-reviews','ملاحظات مسؤول التمريض'],['account','إعدادات الحساب']];
+      panel('تجربة الأعمال','<p class="super-page-intro">افتح أي قسم لمعاينة طريقة ظهوره ومتابعة وظائفه ضمن تجربة الموظف ومسؤول التمريض.</p><div class="super-experience-grid">'+items.map(item=>'<button type="button" class="super-experience-tile" data-experience-section="'+item[0]+'"><b>'+item[1]+'</b><span>فتح القسم ←</span></button>').join('')+'</div>');
+      document.querySelectorAll('[data-experience-section]').forEach(button=>button.onclick=()=>openSection(button.dataset.experienceSection).catch(error=>alert(error.message||'تعذر فتح القسم.')));
+      return;
+    }
+    if(view==='centers'){await management('centers');return;}
+    if(view==='platform'){await management('requests');return;}
+    if(view==='report'){await superAdminReport();return;}
+  }
   async function openSection(id){
     if(!employee||!sections.includes(id))return;if(id==='management'&&!['super_admin','center_admin'].includes(employee.role))return;
     const handlers={profile,'daily-work':dailyWork,coverage,sterilization,reports,'external-tasks':externalTasks,initiatives,achievements,'work-reviews':employeeReviews,account,management};
@@ -2058,6 +2079,7 @@
   $('recoveryConfirmRequest').onclick=confirmRecoveryRequest;
   $('recoveryCodeForm').onsubmit=submitRecoveryCode;
   document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>openSection(b.dataset.section).catch(e=>alert(e.message||'حدث خطأ.'))));
+  document.querySelectorAll('[data-super-nav]').forEach(button=>button.addEventListener('click',()=>showSuperAdminView(button.dataset.superNav).catch(error=>alert(error.message||'تعذر فتح القسم.'))));
   document.querySelectorAll('[data-summary-period]').forEach(b=>b.addEventListener('click',()=>renderWorkSummary(b.dataset.summaryPeriod)));
   db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;view('login');}});
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
