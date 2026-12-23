@@ -1761,7 +1761,11 @@
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
     if(!isSuper){await centerAdminManagement();return;}
-    panel(titles.management,'<div class="admin-tabs">'+(isSuper?'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
+    const tabsHtml=isSuper?(initialTab==='centers'
+      ?'<button class="outline" data-admin-tab="centers">قائمة المراكز</button><button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">مسؤولو التمريض</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button>'
+      :'<button class="outline" data-admin-tab="audit">سجل التعديلات</button>')
+      :'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="employees">الموظفون</button>';
+    panel(titles.management,'<p class="super-page-intro">'+(initialTab==='centers'?'إدارة المراكز وملفات الموظفين ومسؤولي التمريض، مع أدوات التفعيل واستعادة الحسابات.':'متابعة سجل الإجراءات الإدارية ومراجعة التغييرات التي تمت على المنصة.')+'</p><div class="admin-tabs">'+tabsHtml+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
     adminTab(isSuper?initialTab:'requests');
     async function adminTab(tab){
@@ -2060,7 +2064,7 @@
       return;
     }
     if(view==='centers'){await management('centers');return;}
-    if(view==='platform'){await management('requests');return;}
+    if(view==='platform'){await management('audit');return;}
     if(view==='report'){await superAdminReport();return;}
   }
   async function openSection(id){
