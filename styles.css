@@ -2401,3 +2401,23 @@ body{background:var(--background);color:var(--text)}
 .daily-history-extras>span small{font-size:10px;line-height:1.6;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 .daily-approved-evidence{display:inline-flex;align-items:center;padding:5px 8px;border-radius:8px;background:var(--surface-2,var(--surface));color:var(--primary);font-size:9px;font-weight:700}
 @media(max-width:420px){.daily-extra-kind,.daily-extra-count{grid-template-columns:1fr 100px}}
+
+
+/* Employee directory: calmer compact manager workflow */
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-heading{align-items:center;margin:2px 0 10px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-heading h3{font-size:16px;font-weight:800;letter-spacing:-.2px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-heading p{font-size:10px;line-height:1.6}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-total{padding:5px 9px;font-size:10px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-tools{gap:7px;margin:10px 0 6px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-search{min-height:42px;border-radius:11px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-search input{min-height:38px;font-size:12px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-filters{gap:5px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-filters button{min-height:35px;padding:6px 4px;border-radius:9px;font-size:9px}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-results{margin:6px 2px;font-size:9px}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-list{gap:6px}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-card{padding:9px 10px;border-radius:12px;gap:8px;box-shadow:0 1px 4px rgba(25,60,65,.025)}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-card .manager-avatar{width:35px;height:35px;flex-basis:35px;border-radius:10px;font-size:18px}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-info{gap:2px}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-info b{font-size:12px}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-info small{font-size:9px;line-height:1.45}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-status{font-size:8px;padding:4px 6px}
