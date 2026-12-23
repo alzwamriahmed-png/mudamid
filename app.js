@@ -1293,6 +1293,7 @@
       if(error)throw error;
       const item=Array.isArray(data)?data[0]:data;
       if(!item){centerMessageTimer=setTimeout(showPendingCenterMessage,30000);return;}
+      if(employee.role==='employee'&&String(item.title||'').includes('وسام جديد'))renderMyAwards('employeeAwardsPanel');
       let banner=$('centerMessageBanner');
       if(!banner){
         banner=document.createElement('section');banner.id='centerMessageBanner';banner.className='center-message-banner';
