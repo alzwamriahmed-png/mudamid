@@ -805,9 +805,9 @@
       const dailyIds=(data||[]).map(record=>record.id);
       const dailyReviews=dailyIds.length?await db.from('employee_work_reviews').select('work_id,review_status,created_at').eq('employee_id',employee.id).eq('work_type','daily_task').in('work_id',dailyIds).order('created_at',{ascending:false}):{data:[],error:null};
       if(dailyReviews.error)throw dailyReviews.error;
-      const approvedDailyIds=new Set();
+      const reviewedDailyIds=new Set();
       const latestDailyReview=new Set();
-      for(const review of dailyReviews.data||[]){if(latestDailyReview.has(review.work_id))continue;latestDailyReview.add(review.work_id);if(review.review_status==='approved')approvedDailyIds.add(review.work_id);}
+      for(const review of dailyReviews.data||[]){if(latestDailyReview.has(review.work_id))continue;latestDailyReview.add(review.work_id);reviewedDailyIds.add(review.work_id);}
       $('dailyRows').innerHTML=(data||[]).length?(data||[]).map((record,index)=>{
         const extras=Array.isArray(record.additional_work_items)?record.additional_work_items:[];
         const legacy=record.additional_work?'<p class="daily-legacy-extra"><b>أعمال إضافية:</b> '+esc(record.additional_work)+'</p>':'';
@@ -816,9 +816,9 @@
         return '<article class="daily-history-card"><div class="daily-history-top"><b>'+esc(record.task_date)+'</b><small>حُفظ في '+esc(dateText)+'</small></div><div class="daily-history-stats"><span><strong>'+Number(record.room_preparation_count||0)+'</strong><small>غرف</small></span><span><strong>'+Number(record.cotton_quantity||0)+'</strong><small>قطن</small></span><span><strong>'+Number(record.gauze_quantity||0)+'</strong><small>شاش</small></span></div>'+extraHtml+legacy+'<div id="daily-attachments-'+index+'" class="daily-history-photos"></div></article>';
       }).join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
       for(let index=0;index<(data||[]).length;index++){
-        const record=data[index],isApproved=approvedDailyIds.has(record.id),paths=isApproved?[]:(Array.isArray(record.attachment_paths)?record.attachment_paths:[]),metadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
+        const record=data[index],isReviewed=reviewedDailyIds.has(record.id),paths=isReviewed?[]:(Array.isArray(record.attachment_paths)?record.attachment_paths:[]),metadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
         const target=$('daily-attachments-'+index);if(!target)continue;
-        if(isApproved){target.innerHTML='<small class="daily-approved-evidence">✓ تم اعتماد التوثيق من مسؤول التمريض</small>';continue;}
+        if(isReviewed){target.innerHTML='<small class="daily-approved-evidence">✓ تم حفظ نتيجة توثيق مسؤول التمريض وإخفاء الصور</small>';continue;}
         if(!paths.length)continue;
         for(let photoIndex=0;photoIndex<paths.length;photoIndex++){
           const path=paths[photoIndex],signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
@@ -1640,7 +1640,7 @@
       '<section class="manager-navigation"><div class="manager-navigation-heading"><span>الأقسام</span><small>اختر القسم</small></div>'+
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
-      '<button type="button" data-manager-tab="employees">الموظفون</button>'+
+      '<button type="button" data-manager-tab="employees">الموظف</button>'+
       '<button type="button" data-manager-tab="reports">البلاغات <span id="managerReportsBadge" class="manager-badge" hidden>0</span></button>'+
       '<button type="button" data-manager-tab="recovery">استعادة كلمة المرور <span id="managerRecoveryBadge" class="manager-badge" hidden>0</span></button>'+
       '<button type="button" data-manager-tab="messages">الرسائل والتنبيهات</button>'+
@@ -1765,7 +1765,7 @@
         const staffList=data||[];
         const hasRecords=p=>counts[p.id].daily+counts[p.id].coverage+counts[p.id].ster.size+counts[p.id].external+counts[p.id].initiatives>0;
         const withRecords=staffList.filter(hasRecords).length;
-        target.innerHTML='<div class="manager-directory-heading"><div><h3>ملفات الموظفين</h3><p>ابحث عن الموظف، ثم افتح ملفه لمراجعة أعماله ومرفقاته وملاحظاتك السابقة.</p></div><span class="manager-directory-total">'+staffList.length+' موظف</span></div>'+
+        target.innerHTML='<div class="manager-directory-heading"><div><h3>دليل الموظف</h3><p>ابحث بالاسم أو الرقم، وافتح الملف لمراجعة الأعمال واتخاذ الإجراء بسرعة.</p></div><span class="manager-directory-total">'+staffList.length+' موظف</span></div>'+
 
           '<div class="manager-directory-tools"><label class="manager-directory-search"><span aria-hidden="true">⌕</span><input id="managerEmployeeSearch" type="search" placeholder="ابحث بالاسم أو الرقم الوظيفي أو المسمى" autocomplete="off"></label>'+
           '<div class="manager-directory-filters" role="group" aria-label="تصفية الموظفين"><button type="button" class="active" data-employee-filter="all" aria-pressed="true">الكل ('+staffList.length+')</button><button type="button" data-employee-filter="records" aria-pressed="false">لديهم سجلات ('+withRecords+')</button><button type="button" data-employee-filter="empty" aria-pressed="false">بلا سجلات ('+(staffList.length-withRecords)+')</button></div></div>'+
@@ -2087,7 +2087,7 @@
       if(!list.length)return '';
       let html='<details class="manager-review-history"><summary>المراجعات السابقة ('+list.length+')</summary><div class="manager-review-history-body">';
       for(const r of list){
-        html+='<article><small>'+esc(reviewerMap[r.reviewer_employee_id]?.full_name||'مسؤول التمريض')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><span class="status">'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span><p>'+esc(r.note)+'</p>'+await replyHtml(r.id)+'</article>';
+        html+='<article><small>'+esc(reviewerMap[r.reviewer_employee_id]?.full_name||'مسؤول التمريض')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><span class="status">'+esc(({approved:'مطابق',needs_correction:'غير مطابق',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span><p>'+esc(r.note)+'</p>'+await replyHtml(r.id)+'</article>';
       }
       return html+'</div></details>';
     };
@@ -2096,19 +2096,19 @@
       for(const path of paths||[]){const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);if(signed.data?.signedUrl){const isPdf=path.toLowerCase().endsWith('.pdf');html+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">'+(isPdf?'فتح ملف PDF':'<img src="'+esc(signed.data.signedUrl)+'" alt="مرفق العمل">')+'</a>';}}
       return html+'</div>';
     };
-    const reviewForm=(type,id)=>'<form class="manager-review-form" data-review-form data-work-type="'+type+'" data-work-id="'+id+'" data-employee-id="'+employeeId+'"><label>نتيجة المراجعة</label><select class="review-status"><option value="approved">مطابق</option><option value="observation">ملاحظة</option><option value="needs_correction">يحتاج إلى تصحيح</option></select><label>ملاحظة جاهزة (اختياري)</label><select class="review-template"><option value="">بدون ملاحظة جاهزة</option><option value="تمت مراجعة العمل والتوثيق المرفق.">تمت مراجعة العمل والتوثيق المرفق.</option><option value="العمل موثق بصورة واضحة، شكراً لجهودك.">العمل موثق بصورة واضحة، شكراً لجهودك.</option><option value="يرجى إضافة صورة توضح دليل العمل.">يرجى إضافة صورة توضح دليل العمل.</option><option value="يرجى توضيح تفاصيل العمل المسجل.">يرجى توضيح تفاصيل العمل المسجل.</option><option value="يرجى تصحيح البيانات وإعادة توثيق العمل.">يرجى تصحيح البيانات وإعادة توثيق العمل.</option></select><label>ملاحظة كتابية (اختياري)</label><textarea class="review-note" maxlength="2000" placeholder="اكتب ملاحظة أو توضيحاً إضافياً..."></textarea><button class="primary small-btn" type="submit">حفظ المراجعة</button></form>';
+    const reviewForm=(type,id)=>'<form class="manager-review-form" data-review-form data-work-type="'+type+'" data-work-id="'+id+'" data-employee-id="'+employeeId+'"><label>نتيجة المراجعة</label><select class="review-status"><option value="approved">مطابق</option><option value="observation">ملاحظة</option><option value="needs_correction">غير مطابق</option></select><label>ملاحظة جاهزة (اختياري)</label><select class="review-template"><option value="">بدون ملاحظة جاهزة</option><option value="تمت مراجعة العمل والتوثيق المرفق.">تمت مراجعة العمل والتوثيق المرفق.</option><option value="العمل موثق بصورة واضحة، شكراً لجهودك.">العمل موثق بصورة واضحة، شكراً لجهودك.</option><option value="يرجى إضافة صورة توضح دليل العمل.">يرجى إضافة صورة توضح دليل العمل.</option><option value="يرجى توضيح تفاصيل العمل المسجل.">يرجى توضيح تفاصيل العمل المسجل.</option><option value="يرجى تصحيح البيانات وإعادة توثيق العمل.">يرجى تصحيح البيانات وإعادة توثيق العمل.</option></select><label>ملاحظة كتابية (اختياري)</label><textarea class="review-note" maxlength="2000" placeholder="اكتب ملاحظة أو توضيحاً إضافياً..."></textarea><button class="primary small-btn" type="submit">حفظ المراجعة</button></form>';
     let html='<button type="button" class="outline small-btn" id="managerBackEmployees">العودة إلى الموظفين</button><section class="manager-employee-profile"><div class="manager-avatar large">♙</div><div><h3>'+esc(person.full_name)+'</h3><p>'+esc(person.job_title||'موظف')+' · '+esc(person.employee_number||'—')+'</p><small>'+esc(person.contact_email||'لم يُضف بريداً')+' · '+(person.is_active?'نشط':'غير نشط')+'</small></div></section>'+
       '';
     const latestDailyReviewById=new Map();
     for(const review of reviews.data||[])if(review.work_type==='daily_task'&&!latestDailyReviewById.has(review.work_id))latestDailyReviewById.set(review.work_id,review);
-    const approvedDailyIds=new Set([...latestDailyReviewById.entries()].filter(([,review])=>review.review_status==='approved').map(([id])=>id));
+    const reviewedDailyIds=new Set(latestDailyReviewById.keys());
     const dailyPhotoCounts=new Map();
-    for(const record of daily.data||[])if(!approvedDailyIds.has(record.id))for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
+    for(const record of daily.data||[])if(!reviewedDailyIds.has(record.id))for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
     html+='<details class="manager-section-fold"><summary><span>الأعمال اليومية</span><span class="manager-section-count">'+daily.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(daily.data||[]).length)html+=notice('لا توجد أعمال يومية مسجلة.');
     for(const r of daily.data||[]){
-      const isDailyApproved=approvedDailyIds.has(r.id),storedPaths=(r.attachment_paths||[]).filter(Boolean),paths=isDailyApproved?[]:storedPaths,uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
-      const evidenceNote=isDailyApproved?'<p class="manager-evidence-status">✓ تم اعتماد التوثيق. أُخفيت الصور بعد المراجعة وحُفظت نتيجة الاعتماد.</p>':(paths.length?'<p class="manager-evidence-status">'+(duplicatePaths.length?'⚠ '+duplicatePaths.length+' صورة مكررة في سجلات أخرى · ':'✓ ')+uniquePaths.length+' صورة غير مكررة ضمن سجلات هذا الموظف. راجع محتوى الصورة عند الحاجة للتأكد من ارتباطها بالعمل.</p>':'<p class="manager-evidence-status muted">لا توجد صور مرفقة لهذا السجل.</p>');
+      const isDailyReviewed=reviewedDailyIds.has(r.id),storedPaths=(r.attachment_paths||[]).filter(Boolean),paths=isDailyReviewed?[]:storedPaths,uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
+      const evidenceNote=isDailyReviewed?'<p class="manager-evidence-status">✓ تم حفظ نتيجة المراجعة وإخفاء الصور من عرض الموظف والمسؤول.</p>':(paths.length?'<p class="manager-evidence-status">'+(duplicatePaths.length?'⚠ '+duplicatePaths.length+' صورة مكررة في سجلات أخرى · ':'✓ ')+uniquePaths.length+' صورة غير مكررة ضمن سجلات هذا الموظف. راجع محتوى الصورة عند الحاجة للتأكد من ارتباطها بالعمل.</p>':'<p class="manager-evidence-status muted">لا توجد صور مرفقة لهذا السجل.</p>');
       html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+(Array.isArray(r.attachment_metadata)&&r.attachment_metadata.length?'<div class="manager-capture-times">'+r.attachment_metadata.map(meta=>meta?.captured_at?'<small>وقت التصوير: '+esc(new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'').join('')+'</div>':'')+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
     }
     html+='</div></details>';
@@ -2144,7 +2144,7 @@
     for(const r of reviews.data||[]){
       html+='<article class="record"><b>'+esc(({daily_task:'عمل يومي',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'}[r.work_type]||r.work_type))+'</b>'+
         '<small>المراجع: '+esc(reviewerMap[r.reviewer_employee_id]?.full_name||'مسؤول التمريض')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
-        '<span class="status">'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span>'+
+        '<span class="status">'+esc(({approved:'مطابق',needs_correction:'غير مطابق',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span>'+
         '<p>'+esc(r.note)+'</p>'+await replyHtml(r.id)+'</article>';
     }
     html+='</div></details>';
@@ -2153,8 +2153,10 @@
     for(const batchId of batchIds){const photo=evidenceMap[batchId]?.photo_path||(ster.data||[]).find(x=>x.batch_id===batchId)?.photo_path;if(photo){const signed=await db.storage.from('mudamid-files').createSignedUrl(photo,600);const el=$('manager-ster-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة التعقيم"></a>';}}
     target.querySelectorAll('[data-review-form]').forEach(form=>form.onsubmit=async e=>{
       e.preventDefault();const type=form.dataset.workType,id=form.dataset.workId,personId=form.dataset.employeeId;
-      const status=form.querySelector('.review-status').value,template=form.querySelector('.review-template')?.value.trim()||'',manual=form.querySelector('.review-note').value.trim(),note=[template,manual].filter(Boolean).join('\n\n');
-      if(note.length<(status==='needs_correction'?5:3)){alert(status==='needs_correction'?'اختر ملاحظة جاهزة أو اكتب سبب التصحيح بوضوح.':'اختر ملاحظة جاهزة أو اكتب ملاحظة واضحة.');return;}
+      const status=form.querySelector('.review-status').value,template=form.querySelector('.review-template')?.value.trim()||'',manual=form.querySelector('.review-note').value.trim();
+      let note=[template,manual].filter(Boolean).join('\n\n');
+      if(status==='approved'&&!note)note='تمت مطابقة العمل والتوثيق.';
+      if(status!=='approved'&&note.length<3){alert(status==='needs_correction'?'يرجى توضيح سبب اعتبار التوثيق غير مطابق.':'يرجى كتابة الملاحظة حتى يتمكن الموظف من فهمها.');return;}
       busy(form,true,'جارٍ حفظ المراجعة...');
       try{const {error}=await db.rpc('mudamid_create_employee_work_review',{p_work_type:type,p_work_id:id,p_employee_id:personId,p_review_status:status,p_note:note});if(error)throw error;await centerAdminEmployeeDetail(personId);alert('تم حفظ المراجعة. ستظهر للموظف في حسابه.');}
       catch(err){alert(err.message||'تعذر حفظ المراجعة.');}finally{busy(form,false);}
@@ -2172,7 +2174,7 @@
     const replies=(data||[]).length?await db.from('employee_work_review_replies').select('id,review_id,author_employee_id,body,attachment_paths,created_at').in('review_id',(data||[]).map(x=>x.id)).order('created_at'):{data:[],error:null};
     if(replies.error)throw replies.error;
     const labels={daily_task:'عمل يومي',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'};
-    $('employeeReviewRows').innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record employee-review-card"><b>'+esc(labels[r.work_type]||r.work_type)+'</b><span class="status">'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span><small>بواسطة: '+esc(map[r.reviewer_employee_id]?.full_name||'مسؤول التمريض')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(r.note)+'</p>'+((replies.data||[]).filter(x=>x.review_id===r.id).map(x=>'<div class="manager-review-reply"><b>ردك</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><div id="employee-review-reply-files-'+x.id+'"></div></div>').join(''))+
+    $('employeeReviewRows').innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record employee-review-card"><b>'+esc(labels[r.work_type]||r.work_type)+'</b><span class="status">'+esc(({approved:'مطابق',needs_correction:'غير مطابق',observation:'ملاحظة'}[r.review_status]||r.review_status))+'</span><small>بواسطة: '+esc(map[r.reviewer_employee_id]?.full_name||'مسؤول التمريض')+' · '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(r.note)+'</p>'+((replies.data||[]).filter(x=>x.review_id===r.id).map(x=>'<div class="manager-review-reply"><b>ردك</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><div id="employee-review-reply-files-'+x.id+'"></div></div>').join(''))+
       '<form class="employee-review-reply-form" data-reply-review="'+r.id+'"><label>رد على الملاحظة أو توضيح الإجراء المتخذ</label><textarea class="reply-body" maxlength="2000" required placeholder="اكتب ردك هنا..."></textarea><label>صورة مصححة أو مرفق (اختياري، حتى 5 ملفات)</label><input class="reply-files" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><button class="primary small-btn" type="submit">إرسال الرد</button></form></article>').join(''):notice('لا توجد ملاحظات مراجعة على أعمالك حالياً.');
     for(const reply of replies.data||[]){for(const path of reply.attachment_paths||[]){const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);const el=$('employee-review-reply-files-'+reply.id);if(el&&signed.data?.signedUrl)el.innerHTML+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">عرض المرفق</a>';}}
     $('employeeReviewRows').querySelectorAll('[data-reply-review]').forEach(form=>form.onsubmit=async e=>{
