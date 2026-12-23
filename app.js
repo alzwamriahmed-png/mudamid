@@ -1493,7 +1493,7 @@
       const uniqueReviews=new Set(reviewRows.map(r=>r.work_type+':'+r.work_id)).size,approved=reviewRows.filter(r=>r.review_status==='approved').length,correction=reviewRows.filter(r=>r.review_status==='needs_correction').length,observation=reviewRows.filter(r=>r.review_status==='observation').length;
       const uniqueClosed=new Set(closedRows.map(r=>r.report_id)).size,closedIds=[...new Set(closedRows.map(r=>r.report_id).filter(Boolean))],closedTitles=closedIds.length?await optional('عناوين البلاغات',db.from('incident_reports').select('id,title').in('id',closedIds)):{data:[]};
       const titleMap=Object.fromEntries((closedTitles.data||[]).map(r=>[r.id,r.title])),replyRows=reviewReplies.data||[];
-      const total=closedRows.length+reviewRows.length+replyRows.length+updateRows.length+recoveryRows.length+messageRows.length;
+      const total=reviewRows.length+updateRows.length+recoveryRows.length+messageRows.length;
       const fmt=n=>Number(n||0).toLocaleString('ar-OM'),dt=v=>new Date(v).toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
       const centerName=centerResult.data?.center_name||'المركز الصحي',fullName=employee.full_name||employee.name||'مسؤول التمريض',number=employee.employee_number||'غير مسجل';
       const types={daily_task:'الأعمال اليومية',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'},states={approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة مسجلة'};
