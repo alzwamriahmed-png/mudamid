@@ -666,47 +666,153 @@
   async function dailyWork(){
     if(employee.role==='super_admin')return superAdminRecordSection('daily-work');
 
-    panel(titles['daily-work'],'<form id="dailyForm" class="data-form">'+dateField('تاريخ العمل','dDate')+'<div class="two-fields">'+formField('عدد الغرف التي تم تجهيزها','dRooms','number','min="0" step="1" value="0" required')+formField('كمية القطن','dCotton','number','min="0" step="1" value="0" required')+formField('كمية الشاش','dGauze','number','min="0" step="1" value="0" required')+'</div>'+textArea('أعمال إضافية (اختياري)','dAdditional')+'<label for="dAttachments">صور أو ملف PDF (اختياري، حتى 5 مرفقات)</label><input id="dAttachments" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple><p class="small-note">الحد الأقصى لكل مرفق 5 ميجابايت.</p><button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form><h3>سجلاتي السابقة</h3><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
+    panel(titles['daily-work'],
+      '<form id="dailyForm" class="data-form daily-work-form">'+
+      dateField('تاريخ العمل','dDate')+
+      '<div class="daily-base-grid">'+
+      '<label class="daily-quantity"><span>الغرف المجهزة</span><input id="dRooms" type="number" min="0" step="1" inputmode="numeric" value="0" required></label>'+
+      '<label class="daily-quantity"><span>القطن</span><input id="dCotton" type="number" min="0" step="1" inputmode="numeric" value="0" required></label>'+
+      '<label class="daily-quantity"><span>الشاش</span><input id="dGauze" type="number" min="0" step="1" inputmode="numeric" value="0" required></label>'+
+      '</div>'+
+      '<section class="daily-extra-section"><div class="daily-extra-heading"><div><b>أعمال إضافية</b><small>أضف اسم العمل والكمية</small></div><button type="button" class="outline small-btn" id="dailyAddExtra">＋ إضافة عمل</button></div><div id="dailyExtraItems" class="daily-extra-list"></div></section>'+
+      '<section class="daily-camera-wrap"><div class="daily-camera-heading"><div><b>التوثيق بالكاميرا</b><small>يمكنك تصوير أكثر من صورة للعمل نفسه</small></div><span class="daily-camera-icon" aria-hidden="true">◎</span></div>'+
+      '<button type="button" class="outline daily-camera-open" id="dailyCameraOpen">فتح الكاميرا والتصوير</button>'+
+      '<p class="small-note">ستظهر معاينة قبل اعتماد كل صورة، ويحفظ التطبيق تاريخ ووقت التقاطها. تجنب تصوير المرضى أو بياناتهم الشخصية.</p>'+
+      '<div id="dailyCameraPanel" class="daily-camera-panel" hidden><video id="dailyCameraVideo" autoplay playsinline muted></video><img id="dailyCameraPreview" alt="معاينة الصورة قبل اعتمادها" hidden>'+
+      '<div class="inline-actions"><button type="button" class="primary small-btn" id="dailyCapture">التقاط الصورة</button><button type="button" class="outline small-btn" id="dailyRetake" hidden>إعادة التصوير</button><button type="button" class="primary small-btn" id="dailyConfirmPhoto" hidden>اعتماد الصورة</button><button type="button" class="outline small-btn" id="dailyCameraClose">إغلاق الكاميرا</button></div></div>'+
+      '<div id="dailyPhotoQueue" class="daily-photo-queue"></div></section>'+
+      '<button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form>'+
+      '<div class="daily-history-heading"><div><h3>سجلاتي السابقة</h3><small>عرض مختصر ومنظم لأعمالك المسجلة</small></div></div><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
+    let cameraStream=null,previewUrl=null,capturedFile=null,capturedAt=null;
+    const pendingPhotos=[];
+    const stopDailyCamera=()=>{
+      if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+      const video=$('dailyCameraVideo');if(video)video.srcObject=null;
+    };
+    const clearDailyPreview=()=>{
+      capturedFile=null;capturedAt=null;
+      if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
+      const preview=$('dailyCameraPreview');if(preview){preview.removeAttribute('src');preview.hidden=true;}
+      if($('dailyCapture'))$('dailyCapture').hidden=false;
+      if($('dailyRetake'))$('dailyRetake').hidden=true;
+      if($('dailyConfirmPhoto'))$('dailyConfirmPhoto').hidden=true;
+    };
+    const renderPhotoQueue=()=>{
+      $('dailyPhotoQueue').innerHTML=pendingPhotos.map((photo,index)=>
+        '<article class="daily-photo-item"><img src="'+photo.previewUrl+'" alt="صورة توثيق '+(index+1)+'"><div><b>الصورة '+(index+1)+'</b><small>'+esc(new Date(photo.capturedAt).toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'}))+'</small></div><button type="button" class="text-button" data-remove-daily-photo="'+index+'">إزالة</button></article>'
+      ).join('');
+      $('dailyPhotoQueue').querySelectorAll('[data-remove-daily-photo]').forEach(button=>button.onclick=()=>{
+        const index=Number(button.dataset.removeDailyPhoto),removed=pendingPhotos.splice(index,1)[0];
+        if(removed?.previewUrl)URL.revokeObjectURL(removed.previewUrl);
+        renderPhotoQueue();
+      });
+    };
+    const openDailyCamera=async()=>{
+      clearDailyPreview();
+      const cameraPanel=$('dailyCameraPanel'),video=$('dailyCameraVideo');
+      try{
+        if(!navigator.mediaDevices?.getUserMedia)throw new Error('المتصفح لا يدعم الكاميرا المباشرة. افتح التطبيق في Safari محدث.');
+        stopDailyCamera();
+        cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'}}});
+        video.srcObject=cameraStream;video.hidden=false;$('dailyCameraPreview').hidden=true;
+        cameraPanel.hidden=false;await video.play();
+      }catch(error){
+        stopDailyCamera();cameraPanel.hidden=true;
+        message('dailyMsg',error.name==='NotAllowedError'?'يرجى السماح باستخدام الكاميرا ثم المحاولة مجدداً.':(error.message||'تعذر فتح الكاميرا.'),true);
+      }
+    };
+    $('dailyAddExtra').onclick=()=>{
+      const item=document.createElement('div');item.className='daily-extra-item';
+      item.innerHTML='<input class="daily-extra-name" type="text" maxlength="100" placeholder="اسم العمل" aria-label="اسم العمل الإضافي" required><label><span>العدد</span><input class="daily-extra-quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label><button type="button" class="daily-extra-remove" aria-label="حذف العمل">×</button>';
+      item.querySelector('.daily-extra-remove').onclick=()=>item.remove();
+      $('dailyExtraItems').appendChild(item);
+      item.querySelector('.daily-extra-name').focus();
+    };
+    $('dailyCameraOpen').onclick=openDailyCamera;
+    $('dailyRetake').onclick=openDailyCamera;
+    $('dailyCameraClose').onclick=()=>{stopDailyCamera();$('dailyCameraPanel').hidden=true;clearDailyPreview();};
+    $('dailyCapture').onclick=async()=>{
+      const video=$('dailyCameraVideo');
+      if(!video.videoWidth||!video.videoHeight){message('dailyMsg','انتظر حتى تظهر صورة الكاميرا بوضوح.',true);return;}
+      const canvas=document.createElement('canvas'),scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
+      canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.88));
+      if(!blob){message('dailyMsg','تعذر التقاط الصورة. حاول مرة أخرى.',true);return;}
+      if(blob.size>5*1024*1024){message('dailyMsg','حجم الصورة أكبر من الحد المسموح (5 ميجابايت).',true);return;}
+      capturedAt=new Date().toISOString();
+      capturedFile=new File([blob],'daily-work-'+Date.now()+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+      previewUrl=URL.createObjectURL(blob);
+      $('dailyCameraPreview').src=previewUrl;$('dailyCameraPreview').hidden=false;video.hidden=true;
+      $('dailyCapture').hidden=true;$('dailyRetake').hidden=false;$('dailyConfirmPhoto').hidden=false;
+      stopDailyCamera();
+    };
+    $('dailyConfirmPhoto').onclick=()=>{
+      if(!capturedFile||!capturedAt||!previewUrl)return;
+      pendingPhotos.push({file:capturedFile,capturedAt,previewUrl});
+      previewUrl=null;capturedFile=null;capturedAt=null;
+      $('dailyCameraPanel').hidden=true;clearDailyPreview();renderPhotoQueue();
+      message('dailyMsg','تمت إضافة الصورة إلى التوثيق. يمكنك تصوير صورة أخرى قبل الحفظ.');
+    };
     $('dailyForm').onsubmit=async e=>{
       e.preventDefault();
-      const files=[...$('dAttachments').files];
-      if(files.length>5){message('dailyMsg','يمكن إرفاق 5 ملفات كحد أقصى.',true);return;}
-      busy(e.currentTarget,true,'جارٍ الحفظ...');
-      const uploaded=[];
+      const extraItems=[...$('dailyExtraItems').querySelectorAll('.daily-extra-item')].map(item=>({
+        name:item.querySelector('.daily-extra-name').value.trim(),
+        quantity:Number(item.querySelector('.daily-extra-quantity').value)
+      }));
+      if(extraItems.some(item=>!item.name||!Number.isInteger(item.quantity)||item.quantity<0)){
+        message('dailyMsg','أكمل اسم كل عمل إضافي وأدخل كمية صحيحة.',true);return;
+      }
+      busy(e.currentTarget,true,'جارٍ حفظ سجل العمل...');
+      stopDailyCamera();
+      const uploaded=[],metadata=[];
       try{
-        for(const file of files)uploaded.push(await uploadDailyAttachment(file));
-        await insert('daily_tasks',{
-          employee_id:employee.id,
-          task_title:'عمل يومي',
-          task_description:null,
+        for(const photo of pendingPhotos){
+          const path=await uploadDailyAttachment(photo.file);
+          uploaded.push(path);metadata.push({path,captured_at:photo.capturedAt});
+        }
+        const {error}=await db.from('daily_tasks').insert({
+          employee_id:employee.id,task_title:'عمل يومي',task_description:null,
           task_date:$('dDate').value,
           room_preparation_count:Number($('dRooms').value),
-          additional_work:$('dAdditional').value.trim()||null,
-          attachment_paths:uploaded,
           cotton_quantity:Number($('dCotton').value),
           gauze_quantity:Number($('dGauze').value),
-          notes:null
+          additional_work:null,additional_work_items:extraItems,
+          attachment_paths:uploaded,attachment_metadata:metadata,notes:null
         });
-        message('dailyMsg','تم حفظ سجل العمل ومرفقاته.');
-        dailyWork();
-      }catch(err){
+        if(error)throw error;
+        pendingPhotos.forEach(photo=>URL.revokeObjectURL(photo.previewUrl));
+        message('dailyMsg','تم حفظ سجل العمل والأعمال الإضافية والصور.');
+        await dailyWork();
+      }catch(error){
         if(uploaded.length)await db.storage.from('mudamid-files').remove(uploaded).catch(()=>{});
-        message('dailyMsg',err.message||'تعذر الحفظ.',true);
+        message('dailyMsg',error.message||'تعذر حفظ سجل العمل.',true);
       }finally{busy(e.currentTarget,false);}
     };
     try{
-      const data=await rows('daily_tasks','task_date,room_preparation_count,additional_work,attachment_paths,cotton_quantity,gauze_quantity,created_at',[['employee_id',employee.id]]);
-      $('dailyRows').innerHTML=data.length?data.map((r,i)=>'<article class="record"><small>'+esc(r.task_date)+'</small><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>كمية القطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>كمية الشاش</small></div></div>'+(r.additional_work?'<p><b>أعمال إضافية:</b> '+esc(r.additional_work)+'</p>':'')+'<div id="daily-attachments-'+i+'" class="inline-actions"></div></article>').join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
-      for(let i=0;i<data.length;i++){
-        const paths=Array.isArray(data[i].attachment_paths)?data[i].attachment_paths:[];
-        const target=$('daily-attachments-'+i);
-        if(!target||!paths.length)continue;
-        for(let j=0;j<paths.length;j++){
-          const signed=await db.storage.from('mudamid-files').createSignedUrl(paths[j],300);
-          if(signed.data?.signedUrl)target.innerHTML+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح المرفق '+(j+1)+'</a>';
+      const {data,error}=await db.from('daily_tasks')
+        .select('id,task_date,room_preparation_count,additional_work,additional_work_items,attachment_paths,attachment_metadata,cotton_quantity,gauze_quantity,created_at')
+        .eq('employee_id',employee.id).order('created_at',{ascending:false}).limit(40);
+      if(error)throw error;
+      $('dailyRows').innerHTML=(data||[]).length?(data||[]).map((record,index)=>{
+        const extras=Array.isArray(record.additional_work_items)?record.additional_work_items:[];
+        const legacy=record.additional_work?'<p class="daily-legacy-extra"><b>أعمال إضافية:</b> '+esc(record.additional_work)+'</p>':'';
+        const extraHtml=extras.length?'<div class="daily-history-extras">'+extras.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b><strong>'+Number(item.quantity||0)+'</strong></span>').join('')+'</div>':'';
+        const dateText=new Date(record.created_at||record.task_date+'T00:00:00+04:00').toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
+        return '<article class="daily-history-card"><div class="daily-history-top"><b>'+esc(record.task_date)+'</b><small>حُفظ في '+esc(dateText)+'</small></div><div class="daily-history-stats"><span><strong>'+Number(record.room_preparation_count||0)+'</strong><small>غرف</small></span><span><strong>'+Number(record.cotton_quantity||0)+'</strong><small>قطن</small></span><span><strong>'+Number(record.gauze_quantity||0)+'</strong><small>شاش</small></span></div>'+extraHtml+legacy+'<div id="daily-attachments-'+index+'" class="daily-history-photos"></div></article>';
+      }).join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
+      for(let index=0;index<(data||[]).length;index++){
+        const record=data[index],paths=Array.isArray(record.attachment_paths)?record.attachment_paths:[],metadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
+        const target=$('daily-attachments-'+index);if(!target||!paths.length)continue;
+        for(let photoIndex=0;photoIndex<paths.length;photoIndex++){
+          const path=paths[photoIndex],signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
+          if(!signed.data?.signedUrl)continue;
+          const meta=metadata.find(item=>item&&item.path===path);
+          const captured=meta?.captured_at?new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'}):'مرفق سابق';
+          target.innerHTML+='<a class="daily-history-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة توثيق العمل '+(photoIndex+1)+'"><small>صورة '+(photoIndex+1)+' · '+esc(captured)+'</small></a>';
         }
       }
-    }catch(err){$('dailyRows').innerHTML=notice('تعذر تحميل السجلات: '+(err.message||'تحقق من الصلاحيات.'));}
+    }catch(error){$('dailyRows').innerHTML=notice('تعذر تحميل السجلات: '+(error.message||'تحقق من الصلاحيات.'));}
   }
   async function coverage(){
     if(employee.role==='super_admin')return superAdminRecordSection('coverage');
