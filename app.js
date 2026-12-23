@@ -1098,10 +1098,9 @@
         (initiatives.data||[]).forEach(x=>{if(counts[x.created_by])counts[x.created_by].initiatives++;});
         const staffList=data||[];
         const hasRecords=p=>counts[p.id].daily+counts[p.id].coverage+counts[p.id].ster.size+counts[p.id].external+counts[p.id].initiatives>0;
-        const activeCount=staffList.filter(p=>p.is_active).length;
         const withRecords=staffList.filter(hasRecords).length;
         target.innerHTML='<div class="manager-directory-heading"><div><h3>ملفات الموظفين</h3><p>ابحث عن الموظف، ثم افتح ملفه لمراجعة أعماله ومرفقاته وملاحظاتك السابقة.</p></div><span class="manager-directory-total">'+staffList.length+' موظف</span></div>'+
-          '<div class="manager-directory-stats"><article><b>'+activeCount+'</b><small>حسابات نشطة</small></article><article><b>'+withRecords+'</b><small>لديهم سجلات أعمال</small></article><article><b>'+(staffList.length-withRecords)+'</b><small>بلا سجلات أعمال</small></article></div>'+
+
           '<div class="manager-directory-tools"><label class="manager-directory-search"><span aria-hidden="true">⌕</span><input id="managerEmployeeSearch" type="search" placeholder="ابحث بالاسم أو الرقم الوظيفي أو المسمى" autocomplete="off"></label>'+
           '<div class="manager-directory-filters" role="group" aria-label="تصفية الموظفين"><button type="button" class="active" data-employee-filter="all" aria-pressed="true">الكل ('+staffList.length+')</button><button type="button" data-employee-filter="records" aria-pressed="false">لديهم سجلات ('+withRecords+')</button><button type="button" data-employee-filter="empty" aria-pressed="false">بلا سجلات ('+(staffList.length-withRecords)+')</button></div></div>'+
           '<p id="managerEmployeeResults" class="manager-directory-results">عرض '+staffList.length+' من '+staffList.length+' موظف</p>'+
