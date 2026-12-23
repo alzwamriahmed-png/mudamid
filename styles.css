@@ -1757,3 +1757,57 @@ body{background:var(--background);color:var(--text)}
 .manager-directory-filters button{min-height:30px;padding:4px 9px;font-size:10px;line-height:1.2;border-radius:8px}
 .manager-directory-results{margin:4px 0 8px;font-size:10px}
 @media(max-width:600px){.manager-directory-tools{gap:6px}.manager-directory-search{min-height:36px}.manager-directory-filters{gap:4px}.manager-directory-filters button{min-height:29px;padding:4px 7px;font-size:9px}}
+
+
+/* ملف الموظف: إزالة التكرار وتقليل الارتفاع والمساحات */
+#managerWorkspace .manager-employee-profile{
+  gap:9px;margin:5px 0 9px;padding:9px 11px;border-radius:11px;
+}
+#managerWorkspace .manager-employee-profile .manager-avatar{
+  width:38px;height:38px;min-width:38px;font-size:17px;
+}
+#managerWorkspace .manager-employee-profile h3{margin:0 0 2px;font-size:14px;line-height:1.4}
+#managerWorkspace .manager-employee-profile p,
+#managerWorkspace .manager-employee-profile small{margin:1px 0;font-size:10px;line-height:1.45}
+#managerWorkspace #managerBackEmployees{min-height:30px;padding:5px 9px;font-size:10px}
+#managerWorkspace .manager-section-fold{
+  margin:5px 0;border-radius:10px;box-shadow:none;
+}
+#managerWorkspace .manager-section-fold>summary{
+  min-height:37px;padding:7px 10px;gap:8px;font-size:11px;line-height:1.4;
+}
+#managerWorkspace .manager-section-fold>summary:after{font-size:14px}
+#managerWorkspace .manager-section-count{
+  margin-inline-start:auto;padding:2px 7px;border-radius:20px;
+  background:var(--background);font-size:9px;white-space:nowrap;
+}
+#managerWorkspace .manager-section-content{padding:0 8px 8px}
+#managerWorkspace .manager-work-record{
+  margin:6px 0;padding:9px;border-radius:10px;font-size:11px;
+}
+#managerWorkspace .manager-work-record>b{font-size:11px;line-height:1.5}
+#managerWorkspace .manager-work-record>p,
+#managerWorkspace .manager-work-record>small,
+#managerWorkspace .manager-work-record>ul{margin:5px 0;font-size:10px;line-height:1.6}
+#managerWorkspace .manager-work-record .manager-review-fold>summary{
+  padding:7px 2px;font-size:10px;
+}
+#managerWorkspace .manager-review-form{gap:5px}
+#managerWorkspace .manager-review-form label{margin-top:3px;font-size:10px}
+#managerWorkspace .manager-review-form select,
+#managerWorkspace .manager-review-form textarea{
+  min-height:34px;padding:6px 8px;font-size:11px;border-radius:8px;
+}
+#managerWorkspace .manager-review-form textarea{min-height:58px}
+#managerWorkspace .manager-review-form .small-btn{min-height:32px;padding:6px 10px;font-size:10px}
+#managerWorkspace .manager-attachments{gap:6px}
+#managerWorkspace .manager-attachments img{max-width:92px;max-height:92px;border-radius:8px}
+@media(max-width:600px){
+  #managerWorkspace .manager-employee-profile{padding:8px 9px}
+  #managerWorkspace .manager-section-fold>summary{min-height:35px;padding:6px 9px}
+  #managerWorkspace .manager-daily-record>summary{
+    align-items:center;flex-direction:row;gap:7px;padding:8px 9px;font-size:10px;
+  }
+  #managerWorkspace .manager-daily-body{padding:0 8px 8px}
+  #managerWorkspace .manager-work-record{padding:8px}
+}
