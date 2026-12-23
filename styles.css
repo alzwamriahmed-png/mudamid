@@ -2211,3 +2211,30 @@ body{background:var(--background);color:var(--text)}
 @media(max-width:390px){.app-feedback-shortcut{gap:5px;padding:5px 7px}.app-feedback-admin-summary b{font-size:13px}.app-feedback-admin-card{padding:9px}}
 
 .app-feedback-badge{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:20px;background:#b45309;color:#fff;font-size:9px;line-height:1;font-weight:800}
+
+
+/* Automatic achievement awards */
+.employee-awards-panel,.manager-my-awards{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
+.employee-awards-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.employee-awards-head h3{margin:3px 0;font-size:16px;color:var(--text)}
+.employee-awards-head p{margin:4px 0 0;font-size:11px;line-height:1.7;color:var(--muted)}
+.awards-eyebrow{font-size:9px;letter-spacing:.08em;color:var(--accent);font-weight:800}
+.awards-count{min-width:54px;height:54px;border-radius:15px;background:var(--surface-2,var(--surface));border:1px solid var(--border);display:grid;place-content:center;text-align:center}
+.awards-count b{font-size:20px;line-height:1.1;color:var(--text)}
+.awards-count small{font-size:9px;color:var(--muted)}
+.employee-awards-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.employee-award-card{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--card,var(--surface))}
+.employee-award-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:rgba(22,122,145,.10);font-size:19px}
+.employee-award-card>div{display:grid;gap:4px;min-width:0}
+.employee-award-card b{font-size:10px;line-height:1.5;color:var(--text)}
+.employee-award-card small{font-size:9px;line-height:1.55;color:var(--muted)}
+.employee-award-card time{font-size:8px;color:var(--muted)}
+.employee-awards-empty{padding:18px 10px;text-align:center;border:1px dashed var(--border);border-radius:12px}
+.employee-awards-empty>span{font-size:30px}
+.employee-awards-empty b{display:block;margin:6px 0;font-size:12px}
+.employee-awards-empty p,.employee-awards-foot{font-size:10px;line-height:1.7;color:var(--muted)}
+.employee-awards-foot{margin:10px 0 0}
+.awards-loading{padding:14px;text-align:center;color:var(--muted);font-size:11px}
+.manager-my-awards{margin:0;padding:12px}
+@media(max-width:390px){.employee-awards-panel{padding:11px}.employee-awards-grid{gap:6px}.employee-award-card{padding:8px;gap:6px}.employee-award-icon{width:30px;height:30px;flex-basis:30px}}
+@media(min-width:600px){.employee-awards-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
