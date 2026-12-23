@@ -341,9 +341,14 @@
       target.innerHTML=(data||[]).length?(data||[]).map(item=>'<article class="app-feedback-history-item"><div><b>'+esc(item.title)+'</b><span class="app-feedback-status status-'+esc(item.status)+'">'+esc(appFeedbackStatuses[item.status]||item.status)+'</span></div><small>'+esc(appFeedbackCategories[item.category]||item.category)+' · '+esc(new Date(item.created_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+(item.admin_reply?'<p class="app-feedback-reply"><b>رد المسؤول:</b> '+esc(item.admin_reply)+'</p>':'')+'</article>').join(''):notice('لم ترسل ملاحظات بعد.');
     }catch(error){target.innerHTML=notice('تعذر تحميل ملاحظاتك السابقة.');}
   }
+  async function refreshAppFeedbackBadge(){
+    const badge=$('appFeedbackBadge');if(!badge||employee?.role!=='super_admin')return;
+    try{const {count,error}=await db.from('app_feedback').select('id',{count:'exact',head:true}).eq('status','new');if(error)throw error;badge.textContent=String(count||0);badge.hidden=!(count>0);}
+    catch(error){badge.hidden=true;}
+  }
   async function appFeedbackAdmin(){
     if(employee?.role!=='super_admin')return;
-    panel('ملاحظات التطبيق','<p class="super-page-intro">صندوق موحد لمشكلات التطبيق واقتراحات الموظفين ومسؤولي التمريض وطلبات تطوير الخدمات.</p><div id="appFeedbackAdminList">'+notice('جارٍ تحميل الملاحظات...')+'</div>');await renderAppFeedbackAdmin();
+    panel('ملاحظات التطبيق','<p class="super-page-intro">صندوق موحد لمشكلات التطبيق واقتراحات الموظفين ومسؤولي التمريض وطلبات تطوير الخدمات.</p><div id="appFeedbackAdminList">'+notice('جارٍ تحميل الملاحظات...')+'</div>');await renderAppFeedbackAdmin();refreshAppFeedbackBadge();
   }
   async function renderAppFeedbackAdmin(){
     const target=$('appFeedbackAdminList');if(!target||employee?.role!=='super_admin')return;target.innerHTML=notice('جارٍ تحديث صندوق الملاحظات...');
@@ -357,7 +362,7 @@
       const counts=items.reduce((acc,x)=>(acc[x.status]=(acc[x.status]||0)+1,acc),{});
       target.innerHTML='<div class="app-feedback-admin-summary"><span><b>'+items.length+'</b><small>الإجمالي</small></span><span><b>'+(counts.new||0)+'</b><small>جديدة</small></span><span><b>'+(counts.reviewing||0)+'</b><small>قيد المراجعة</small></span><span><b>'+(counts.resolved||0)+'</b><small>معالجة</small></span></div>'+
         items.map(item=>{const person=people[item.reporter_employee_id]||{},role=person.role==='center_admin'?'مسؤول تمريض':'موظف';return '<article class="app-feedback-admin-card" data-feedback-id="'+item.id+'"><div class="app-feedback-admin-top"><span class="app-feedback-category">'+esc(appFeedbackCategories[item.category]||item.category)+'</span><span class="app-feedback-status status-'+esc(item.status)+'">'+esc(appFeedbackStatuses[item.status]||item.status)+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.details)+'</p><small>'+esc(person.full_name||'حساب غير معروف')+' · '+role+(centers[item.center_id]?' · '+esc(centers[item.center_id]):'')+' · '+esc(new Date(item.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small><div class="app-feedback-admin-controls"><label for="feedbackStatus-'+item.id+'">الحالة</label><select id="feedbackStatus-'+item.id+'"><option value="new" '+(item.status==='new'?'selected':'')+'>جديد</option><option value="reviewing" '+(item.status==='reviewing'?'selected':'')+'>قيد المراجعة</option><option value="resolved" '+(item.status==='resolved'?'selected':'')+'>تمت المعالجة</option><option value="declined" '+(item.status==='declined'?'selected':'')+'>لم يعتمد</option></select><label for="feedbackReply-'+item.id+'">رد مختصر (اختياري)</label><textarea id="feedbackReply-'+item.id+'" rows="2" maxlength="1200" placeholder="اكتب رداً يظهر لصاحب الملاحظة...">'+esc(item.admin_reply||'')+'</textarea><button type="button" class="outline small-btn" data-save-feedback="'+item.id+'">حفظ التحديث</button></div></article>';}).join('');
-      target.querySelectorAll('[data-save-feedback]').forEach(button=>button.onclick=async()=>{const id=button.dataset.saveFeedback,card=button.closest('[data-feedback-id]'),status=card.querySelector('[id^="feedbackStatus-"]').value,admin_reply=card.querySelector('[id^="feedbackReply-"]').value.trim()||null;button.disabled=true;button.textContent='جارٍ الحفظ...';try{const {error}=await db.from('app_feedback').update({status,admin_reply,reviewed_by:employee.id,reviewed_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await renderAppFeedbackAdmin();}catch(error){alert(error.message||'تعذر حفظ التحديث.');button.disabled=false;button.textContent='حفظ التحديث';}});
+      target.querySelectorAll('[data-save-feedback]').forEach(button=>button.onclick=async()=>{const id=button.dataset.saveFeedback,card=button.closest('[data-feedback-id]'),status=card.querySelector('[id^="feedbackStatus-"]').value,admin_reply=card.querySelector('[id^="feedbackReply-"]').value.trim()||null;button.disabled=true;button.textContent='جارٍ الحفظ...';try{const {error}=await db.from('app_feedback').update({status,admin_reply,reviewed_by:employee.id,reviewed_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await renderAppFeedbackAdmin();refreshAppFeedbackBadge();}catch(error){alert(error.message||'تعذر حفظ التحديث.');button.disabled=false;button.textContent='حفظ التحديث';}});
     }catch(error){target.innerHTML=notice('تعذر تحميل صندوق الملاحظات: '+(error.message||'حدث خطأ'));}
   }
 
@@ -2087,6 +2092,7 @@
     if(employee?.role!=='super_admin')return;
     document.querySelectorAll('[data-super-nav]').forEach(button=>{const active=button.dataset.superNav===view;button.classList.toggle('is-active',active);button.setAttribute('aria-current',active?'page':'false');});
     if(view==='home'){
+      refreshAppFeedbackBadge();
       panel('الرئيسية','<section class="super-home-grid">'+
         '<button type="button" class="super-home-card" data-super-home="reports"><span class="super-home-icon">!</span><b>البلاغات</b><small>مراجعة البلاغات ومتابعة معالجتها</small></button>'+
         '<button type="button" class="super-home-card" data-super-home="centers"><span class="super-home-icon">⌂</span><b>المراكز</b><small>المراكز والموظفون ومسؤولو التمريض</small></button>'+
