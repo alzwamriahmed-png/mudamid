@@ -97,7 +97,7 @@
    <label for="regType">نوع الحساب</label><select id="regType" required><option value="employee">موظف</option><option value="center_admin">مسؤول التمريض</option></select>
    <label for="regName">الاسم الكامل</label><input id="regName" autocomplete="name" maxlength="160" required>
    <label for="regNumber">الرقم الوظيفي</label><input id="regNumber" inputmode="numeric" autocomplete="off" maxlength="40" required>
-   <label for="regEmail">البريد الإلكتروني</label><input id="regEmail" type="email" autocomplete="email" required>
+   <label for="regEmail">البريد الإلكتروني (اختياري)</label><input id="regEmail" type="email" autocomplete="email"><p class="small-note">يمكنك تركه فارغاً؛ سيكون تسجيل الدخول بالرقم الوظيفي وكلمة المرور.</p>
    <label for="regPhone">رقم الهاتف (اختياري)</label><input id="regPhone" type="tel" autocomplete="tel" maxlength="30">
    <div id="employeeRegFields">
     <label for="regCenter">المركز الصحي</label><select id="regCenter" required><option value="">جارٍ تحميل المراكز...</option></select>
@@ -176,6 +176,6 @@
  </details></div>
 </footer>
 <script src="./supabase.js"></script>
-<script src="app.js?v=20261223-center-id-routing-v1"></script>
+<script src="app.js?v=20261224-optional-email-v1"></script>
 <script src="test-lab.js?v=20261223-v50"></script>
 </body></html>
