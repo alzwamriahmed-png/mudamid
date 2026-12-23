@@ -1,10 +1,10 @@
-const CACHE_NAME = "mudamid-shell-20261224-three-part-name-unique-number-v1";
+const CACHE_NAME = "mudamid-shell-20261224-daily-work-camera-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261224-three-part-name-unique-number-v1",
+  "./styles.css?v=20261224-daily-work-camera-v1",
   "./supabase.js",
-  "./app.js?v=20261224-three-part-name-unique-number-v1",
+  "./app.js?v=20261224-daily-work-camera-v1",
   "./manifest.webmanifest?v=20261223-managerpanel2",
   "./assets/apple-touch-icon.png?v=20261223-managerpanel2",
   "./assets/mudamid-icon.svg?v=20261223-managerpanel2",
