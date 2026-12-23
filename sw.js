@@ -1,14 +1,14 @@
-const CACHE_NAME = "mudamid-shell-20261222-iconfix3";
+const CACHE_NAME = "mudamid-shell-20261223-managerfix1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261222-v34",
+  "./styles.css?v=20261223-v35",
   "./supabase.js",
-  "./app.js?v=20261222-v66",
-  "./manifest.webmanifest?v=20261222-iconfix3",
-  "./assets/apple-touch-icon.png?v=20261222-iconfix3",
-  "./assets/mudamid-icon.svg?v=20261222-iconfix3",
-  "./test-lab.js?v=20261222-v49"
+  "./app.js?v=20261223-v67",
+  "./manifest.webmanifest?v=20261223-managerfix1",
+  "./assets/apple-touch-icon.png?v=20261223-managerfix1",
+  "./assets/mudamid-icon.svg?v=20261223-managerfix1",
+  "./test-lab.js?v=20261223-v50"
 ];
 
 // Activate the newly installed shell immediately after its required assets are cached.
