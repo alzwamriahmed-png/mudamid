@@ -927,7 +927,7 @@
       if(targetId==='managerPerformanceRows'){
         pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST');
       }else if(targetId==='achievementRows'){
-        const pagePixels=1123,pageWidth=210,pageHeight=297,pageCanvas=document.createElement('canvas'),ctx=pageCanvas.getContext('2d');
+        const pagePixels=2246,pageWidth=210,pageHeight=297,pageCanvas=document.createElement('canvas'),ctx=pageCanvas.getContext('2d');
         const pages=Math.ceil(canvas.height/pagePixels);
         for(let page=0;page<pages;page++){
           const sliceHeight=Math.min(pagePixels,canvas.height-page*pagePixels);
@@ -943,7 +943,7 @@
       }
       const blob=pdf.output('blob'),file=new File([blob],targetId==='managerPerformanceRows'?managerReportFileName(source,'pdf'):(targetId==='achievementRows'?employeeReportFileName(source,'pdf'):'Mudamid-Report.pdf'),{type:'application/pdf'});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
-        await navigator.share({files:[file],title:'تقرير أعمال مسؤول التمريض',text:'اختر «حفظ في الملفات» لحفظ نسخة PDF على جهازك.'});
+        await navigator.share({files:[file],title:title||'تقرير بصمة مضمد',text:'اختر «حفظ في الملفات» لحفظ نسخة PDF على جهازك.'});
       }else{
         const url=URL.createObjectURL(blob),link=document.createElement('a');
         link.href=url;link.download=targetId==='managerPerformanceRows'?managerReportFileName(source,'pdf'):(targetId==='achievementRows'?employeeReportFileName(source,'pdf'):'Mudamid-Report.pdf');link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
