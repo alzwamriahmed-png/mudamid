@@ -2171,3 +2171,41 @@ body{background:var(--background);color:var(--text)}
  .super-home-card b{font-size:11px}
  .super-home-card small{font-size:9px}
 }
+
+/* Compact application feedback entry and inbox */
+.app-feedback-shortcut-row{display:flex;justify-content:flex-end;margin:7px 0 10px}
+.app-feedback-shortcut{display:inline-flex;align-items:center;gap:6px;min-height:29px;padding:5px 9px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--primary-dark);font-size:10px;font-weight:700}
+.app-feedback-shortcut>span:first-child{font-size:13px}
+.app-feedback-shortcut small{font-size:9px;color:var(--muted);font-weight:500}
+.app-feedback-intro{padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:var(--surface);margin-bottom:12px}
+.app-feedback-intro b{font-size:12px;color:var(--primary-dark)}
+.app-feedback-intro p,.app-feedback-privacy{margin:4px 0 0;color:var(--muted);font-size:10px;line-height:1.7}
+.app-feedback-form{display:grid;gap:7px}
+.app-feedback-form label,.app-feedback-admin-controls label{font-size:11px;font-weight:700}
+.app-feedback-form input,.app-feedback-form select,.app-feedback-form textarea,.app-feedback-admin-controls select,.app-feedback-admin-controls textarea{width:100%;min-width:0}
+.app-feedback-form textarea,.app-feedback-admin-controls textarea{resize:vertical}
+.app-feedback-form button{justify-self:start;min-height:36px}
+.app-feedback-history{margin-top:18px}
+.app-feedback-history-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.app-feedback-history-head b{font-size:12px}
+.app-feedback-history-head small,.app-feedback-history-item small{font-size:9px;color:var(--muted)}
+.app-feedback-history-item{padding:9px 10px;border:1px solid var(--border);border-radius:10px;margin-top:6px;background:var(--surface)}
+.app-feedback-history-item>div,.app-feedback-admin-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.app-feedback-history-item b{font-size:11px}
+.app-feedback-status,.app-feedback-category{display:inline-flex;align-items:center;border-radius:20px;padding:3px 7px;background:var(--surface-2,var(--surface));font-size:9px;font-weight:700;white-space:nowrap}
+.app-feedback-status.status-new{color:#a16207}
+.app-feedback-status.status-reviewing{color:#2563eb}
+.app-feedback-status.status-resolved{color:#15803d}
+.app-feedback-status.status-declined{color:var(--muted)}
+.app-feedback-reply{margin:7px 0 0;padding:7px 8px;border-radius:8px;background:var(--surface);font-size:10px;line-height:1.6}
+.app-feedback-admin-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+.app-feedback-admin-summary span{display:grid;gap:2px;padding:8px 5px;border:1px solid var(--border);border-radius:9px;text-align:center;background:var(--surface)}
+.app-feedback-admin-summary b{font-size:15px}
+.app-feedback-admin-summary small{font-size:9px;color:var(--muted)}
+.app-feedback-admin-card{padding:11px;margin:8px 0;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.app-feedback-admin-card h3{font-size:12px;margin:8px 0 4px}
+.app-feedback-admin-card>p{font-size:11px;line-height:1.7;margin:0 0 7px;white-space:pre-wrap;overflow-wrap:anywhere}
+.app-feedback-admin-card>small{font-size:9px;color:var(--muted);line-height:1.6}
+.app-feedback-admin-controls{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--border)}
+.app-feedback-admin-controls button{justify-self:start}
+@media(max-width:390px){.app-feedback-shortcut{gap:5px;padding:5px 7px}.app-feedback-admin-summary b{font-size:13px}.app-feedback-admin-card{padding:9px}}
