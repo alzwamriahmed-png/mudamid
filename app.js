@@ -30,6 +30,7 @@
     if(!data)throw new Error('الحساب غير معتمد أو لا يوجد ملف وظيفي نشط. راجع مسؤول المنصة.');
     employee=data;
     $('dashboard').dataset.role=data.role;
+    if($('appFeedbackShortcut'))$('appFeedbackShortcut').hidden=data.role==='super_admin';
     let center='';if(data.center_id){const c=await db.from('health_centers').select('center_name').eq('id',data.center_id).maybeSingle();center=c.data?.center_name||'';}
     $('welcomeTitle').textContent='مرحباً، '+data.full_name;
     $('employeeInfo').textContent=roleLabel(data.role)+(center?' · '+center:'');
@@ -320,7 +321,46 @@
     catch(err){message('resetMessage',err.message||'تعذر تغيير كلمة المرور.',true);}finally{busy($('resetPasswordForm'),false);}
   }
   async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}if(workSummaryRefreshTimer){clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=null;}if(workSummaryChannel){await db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}employee=null;$('dashboard').removeAttribute('data-role');view('login');message('loginMessage','تم تسجيل الخروج.');}
-  function panel(title,body){const target=$('contentPanel');target.hidden=false;const showBack=!(employee?.role==='center_admin'&&title==='لوحة مسؤول التمريض');const isSuperWorkspace=employee?.role==='super_admin'&&title===titles.management;const eyebrow=isSuperWorkspace?'مركز التحكم':'مساحة العمل';const description=isSuperWorkspace?'إدارة المنصة والمراكز والحسابات ومتابعة الأداء من مكان واحد.':'تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.';target.innerHTML='<div class="panel-head"><div><span class="panel-eyebrow">'+eyebrow+'</span><h2>'+esc(title)+'</h2><p>'+description+'</p></div>'+(showBack?'<button class="outline" id="backHome" type="button">العودة للرئيسية</button>':'')+'</div><div class="panel-body">'+body+'</div>'+(showBack?'':'' );if(showBack)$('backHome').addEventListener('click',homePanel);}
+  function panel(title,body){const target=$('contentPanel');target.hidden=false;const showBack=!(employee?.role==='center_admin'&&title==='لوحة مسؤول التمريض');const isSuperWorkspace=employee?.role==='super_admin'&&title===titles.management;const eyebrow=isSuperWorkspace?'مركز التحكم':'مساحة العمل';const description=isSuperWorkspace?'إدارة المنصة والمراكز والحسابات ومتابعة الأداء من مكان واحد.':'تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.';target.innerHTML='<div class="panel-head"><div><span class="panel-eyebrow">'+eyebrow+'</span><h2>'+esc(title)+'</h2><p>'+description+'</p></div>'+(showBack?'<button class="outline" id="backHome" type="button">العودة للرئيسية</button>':'')+'</div><div class="panel-body">'+body+'</div>'+(showBack?'':'' );if(showBack)$('backHome').addEventListener('click',homePanel);} 
+  const appFeedbackCategories={bug:'مشكلة تقنية',suggestion:'اقتراح تحسين',feature_request:'طلب إضافة ميزة',other:'أخرى'};
+  const appFeedbackStatuses={new:'جديد',reviewing:'قيد المراجعة',resolved:'تمت المعالجة',declined:'لم يعتمد'};
+  async function openAppFeedback(){
+    if(!employee||employee.role==='super_admin')return;
+    panel('ملاحظات التطبيق','<div class="app-feedback-intro"><b>ساهم في تطوير بصمة مضمد</b><p>أرسل مشكلة تقنية أو اقتراحاً أو طلب إضافة. تصل رسالتك مباشرة إلى المسؤول العام.</p></div>'+
+      '<form id="appFeedbackForm" class="app-feedback-form"><label for="appFeedbackCategory">نوع الملاحظة</label><select id="appFeedbackCategory" required><option value="bug">مشكلة في التطبيق</option><option value="suggestion">اقتراح تحسين</option><option value="feature_request">طلب إضافة أداة أو خدمة</option><option value="other">أخرى</option></select>'+
+      '<label for="appFeedbackTitle">عنوان مختصر</label><input id="appFeedbackTitle" maxlength="120" required placeholder="مثال: زر حفظ التقرير لا يعمل"><label for="appFeedbackDetails">التفاصيل</label><textarea id="appFeedbackDetails" maxlength="2000" rows="3" required placeholder="اشرح الملاحظة باختصار..."></textarea>'+
+      '<p class="app-feedback-privacy">يرجى عدم كتابة أسماء المرضى أو أي بيانات صحية أو شخصية.</p><button type="submit" class="primary">إرسال للمسؤول العام</button><p id="appFeedbackMessage" class="hint" aria-live="polite"></p></form>'+
+      '<section class="app-feedback-history"><div class="app-feedback-history-head"><b>ملاحظاتي السابقة</b><small>آخر 5 رسائل</small></div><div id="appFeedbackHistory">'+notice('جارٍ تحميل الملاحظات...')+'</div></section>');
+    const form=$('appFeedbackForm');
+    form.onsubmit=async event=>{event.preventDefault();message('appFeedbackMessage','');const values={reporter_employee_id:employee.id,center_id:employee.center_id||null,category:$('appFeedbackCategory').value,title:$('appFeedbackTitle').value.trim(),details:$('appFeedbackDetails').value.trim()};if(values.title.length<3||values.details.length<5){message('appFeedbackMessage','أضف عنواناً وتفاصيل أوضح.',true);return;}busy(form,true,'جارٍ الإرسال...');try{const {error}=await db.from('app_feedback').insert(values);if(error)throw error;form.reset();message('appFeedbackMessage','وصلت ملاحظتك إلى المسؤول العام. شكراً لمساهمتك.');await loadMyAppFeedback();}catch(error){message('appFeedbackMessage',error.message||'تعذر إرسال الملاحظة. حاول مرة أخرى.',true);}finally{busy(form,false);}};
+    await loadMyAppFeedback();
+  }
+  async function loadMyAppFeedback(){
+    const target=$('appFeedbackHistory');if(!target||!employee)return;
+    try{const {data,error}=await db.from('app_feedback').select('id,category,title,status,admin_reply,created_at').eq('reporter_employee_id',employee.id).order('created_at',{ascending:false}).limit(5);if(error)throw error;
+      target.innerHTML=(data||[]).length?(data||[]).map(item=>'<article class="app-feedback-history-item"><div><b>'+esc(item.title)+'</b><span class="app-feedback-status status-'+esc(item.status)+'">'+esc(appFeedbackStatuses[item.status]||item.status)+'</span></div><small>'+esc(appFeedbackCategories[item.category]||item.category)+' · '+esc(new Date(item.created_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+(item.admin_reply?'<p class="app-feedback-reply"><b>رد المسؤول:</b> '+esc(item.admin_reply)+'</p>':'')+'</article>').join(''):notice('لم ترسل ملاحظات بعد.');
+    }catch(error){target.innerHTML=notice('تعذر تحميل ملاحظاتك السابقة.');}
+  }
+  async function appFeedbackAdmin(){
+    if(employee?.role!=='super_admin')return;
+    panel('ملاحظات التطبيق','<p class="super-page-intro">صندوق موحد لمشكلات التطبيق واقتراحات الموظفين ومسؤولي التمريض وطلبات تطوير الخدمات.</p><div id="appFeedbackAdminList">'+notice('جارٍ تحميل الملاحظات...')+'</div>');await renderAppFeedbackAdmin();
+  }
+  async function renderAppFeedbackAdmin(){
+    const target=$('appFeedbackAdminList');if(!target||employee?.role!=='super_admin')return;target.innerHTML=notice('جارٍ تحديث صندوق الملاحظات...');
+    try{
+      const {data,error}=await db.from('app_feedback').select('id,reporter_employee_id,center_id,category,title,details,status,admin_reply,created_at').order('created_at',{ascending:false}).limit(150);if(error)throw error;const items=data||[];
+      if(!items.length){target.innerHTML=notice('لا توجد ملاحظات جديدة حتى الآن.');return;}
+      const employeeIds=[...new Set(items.map(x=>x.reporter_employee_id).filter(Boolean))],centerIds=[...new Set(items.map(x=>x.center_id).filter(Boolean))];
+      const [peopleResult,centersResult]=await Promise.all([employeeIds.length?db.from('employees').select('id,full_name,role').in('id',employeeIds):Promise.resolve({data:[],error:null}),centerIds.length?db.from('health_centers').select('id,center_name').in('id',centerIds):Promise.resolve({data:[],error:null})]);
+      if(peopleResult.error)throw peopleResult.error;if(centersResult.error)throw centersResult.error;
+      const people=Object.fromEntries((peopleResult.data||[]).map(x=>[x.id,x])),centers=Object.fromEntries((centersResult.data||[]).map(x=>[x.id,x.center_name]));
+      const counts=items.reduce((acc,x)=>(acc[x.status]=(acc[x.status]||0)+1,acc),{});
+      target.innerHTML='<div class="app-feedback-admin-summary"><span><b>'+items.length+'</b><small>الإجمالي</small></span><span><b>'+(counts.new||0)+'</b><small>جديدة</small></span><span><b>'+(counts.reviewing||0)+'</b><small>قيد المراجعة</small></span><span><b>'+(counts.resolved||0)+'</b><small>معالجة</small></span></div>'+
+        items.map(item=>{const person=people[item.reporter_employee_id]||{},role=person.role==='center_admin'?'مسؤول تمريض':'موظف';return '<article class="app-feedback-admin-card" data-feedback-id="'+item.id+'"><div class="app-feedback-admin-top"><span class="app-feedback-category">'+esc(appFeedbackCategories[item.category]||item.category)+'</span><span class="app-feedback-status status-'+esc(item.status)+'">'+esc(appFeedbackStatuses[item.status]||item.status)+'</span></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.details)+'</p><small>'+esc(person.full_name||'حساب غير معروف')+' · '+role+(centers[item.center_id]?' · '+esc(centers[item.center_id]):'')+' · '+esc(new Date(item.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small><div class="app-feedback-admin-controls"><label for="feedbackStatus-'+item.id+'">الحالة</label><select id="feedbackStatus-'+item.id+'"><option value="new" '+(item.status==='new'?'selected':'')+'>جديد</option><option value="reviewing" '+(item.status==='reviewing'?'selected':'')+'>قيد المراجعة</option><option value="resolved" '+(item.status==='resolved'?'selected':'')+'>تمت المعالجة</option><option value="declined" '+(item.status==='declined'?'selected':'')+'>لم يعتمد</option></select><label for="feedbackReply-'+item.id+'">رد مختصر (اختياري)</label><textarea id="feedbackReply-'+item.id+'" rows="2" maxlength="1200" placeholder="اكتب رداً يظهر لصاحب الملاحظة...">'+esc(item.admin_reply||'')+'</textarea><button type="button" class="outline small-btn" data-save-feedback="'+item.id+'">حفظ التحديث</button></div></article>';}).join('');
+      target.querySelectorAll('[data-save-feedback]').forEach(button=>button.onclick=async()=>{const id=button.dataset.saveFeedback,card=button.closest('[data-feedback-id]'),status=card.querySelector('[id^="feedbackStatus-"]').value,admin_reply=card.querySelector('[id^="feedbackReply-"]').value.trim()||null;button.disabled=true;button.textContent='جارٍ الحفظ...';try{const {error}=await db.from('app_feedback').update({status,admin_reply,reviewed_by:employee.id,reviewed_at:new Date().toISOString()}).eq('id',id);if(error)throw error;await renderAppFeedbackAdmin();}catch(error){alert(error.message||'تعذر حفظ التحديث.');button.disabled=false;button.textContent='حفظ التحديث';}});
+    }catch(error){target.innerHTML=notice('تعذر تحميل صندوق الملاحظات: '+(error.message||'حدث خطأ'));}
+  }
+
   function formField(label,id,type='text',attrs=''){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+attrs+'>';}
   function textArea(label,id,attrs=''){return '<label for="'+id+'">'+label+'</label><textarea id="'+id+'" '+attrs+'></textarea>';}
   function dateField(label,id,value=today()){return formField(label,id,'date','value="'+value+'" required');}
@@ -2052,6 +2092,7 @@
         '<button type="button" class="super-home-card" data-super-home="centers"><span class="super-home-icon">⌂</span><b>المراكز</b><small>المراكز والموظفون ومسؤولو التمريض</small></button>'+
         '<button type="button" class="super-home-card" data-super-home="platform"><span class="super-home-icon">⚙</span><b>إدارة المنصة</b><small>الطلبات ورموز التفعيل والاستعادة وسجل التعديلات</small></button>'+
         '<button type="button" class="super-home-card" data-super-home="report"><span class="super-home-icon">▤</span><b>التقرير الشامل</b><small>مؤشرات التطبيق والأداء والأمان والملفات</small></button>'+
+        '<button type="button" class="super-home-card" data-super-home="feedback"><span class="super-home-icon">✎</span><b>ملاحظات التطبيق</b><small>مشكلات واقتراحات وطلبات تطوير</small></button>'+
         '</section><section class="super-home-note"><b>مساحة إدارة موحدة</b><p>اختر القسم من الشريط العلوي للوصول السريع، أو استخدم البطاقات المختصرة أدناه.</p></section>');
       document.querySelectorAll('[data-super-home]').forEach(button=>button.onclick=()=>showSuperAdminView(button.dataset.superHome));
       return;
@@ -2066,6 +2107,7 @@
     if(view==='centers'){await management('centers');return;}
     if(view==='platform'){await management('audit');return;}
     if(view==='report'){await superAdminReport();return;}
+    if(view==='feedback'){await appFeedbackAdmin();return;}
   }
   async function openSection(id){
     if(!employee||!sections.includes(id))return;if(id==='management'&&!['super_admin','center_admin'].includes(employee.role))return;
@@ -2084,6 +2126,7 @@
   $('recoveryCodeForm').onsubmit=submitRecoveryCode;
   document.querySelectorAll('[data-section]').forEach(b=>b.addEventListener('click',()=>openSection(b.dataset.section).catch(e=>alert(e.message||'حدث خطأ.'))));
   document.querySelectorAll('[data-super-nav]').forEach(button=>button.addEventListener('click',()=>showSuperAdminView(button.dataset.superNav).catch(error=>alert(error.message||'تعذر فتح القسم.'))));
+  $('appFeedbackShortcut')?.addEventListener('click',()=>openAppFeedback().catch(error=>alert(error.message||'تعذر فتح الملاحظات.')));
   document.querySelectorAll('[data-summary-period]').forEach(b=>b.addEventListener('click',()=>renderWorkSummary(b.dataset.summaryPeriod)));
   db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;view('login');}});
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
