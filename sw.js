@@ -1,10 +1,10 @@
-const CACHE_NAME = "mudamid-shell-20261224-daily-review-count-note-v2";
+const CACHE_NAME = "mudamid-shell-20261224-review-all-outcomes-employee-directory-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261224-daily-review-count-note-v2",
+  "./styles.css?v=20261224-review-all-outcomes-employee-directory-v3",
   "./supabase.js",
-  "./app.js?v=20261224-daily-review-count-note-v2",
+  "./app.js?v=20261224-review-all-outcomes-employee-directory-v3",
   "./manifest.webmanifest?v=20261223-managerpanel2",
   "./assets/apple-touch-icon.png?v=20261223-managerpanel2",
   "./assets/mudamid-icon.svg?v=20261223-managerpanel2",
