@@ -1,10 +1,10 @@
-const CACHE_NAME = "mudamid-shell-20261223-reportpro";
+const CACHE_NAME = "mudamid-shell-20261223-employee-reportpro";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261223-reportpro",
+  "./styles.css?v=20261223-employee-reportpro",
   "./supabase.js",
-  "./app.js?v=20261223-reportpro",
+  "./app.js?v=20261223-employee-reportpro",
   "./manifest.webmanifest?v=20261223-managerpanel2",
   "./assets/apple-touch-icon.png?v=20261223-managerpanel2",
   "./assets/mudamid-icon.svg?v=20261223-managerpanel2",
