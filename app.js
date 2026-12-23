@@ -949,15 +949,11 @@
       if(targetId==='managerPerformanceRows'){
         pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST');
       }else if(targetId==='achievementRows'){
-        const pagePixels=2246,pageWidth=210,pageHeight=297,pageCanvas=document.createElement('canvas'),ctx=pageCanvas.getContext('2d');
-        const pages=Math.ceil(canvas.height/pagePixels);
-        for(let page=0;page<pages;page++){
-          const sliceHeight=Math.min(pagePixels,canvas.height-page*pagePixels);
-          pageCanvas.width=canvas.width;pageCanvas.height=sliceHeight;ctx.clearRect(0,0,pageCanvas.width,pageCanvas.height);
-          ctx.drawImage(canvas,0,page*pagePixels,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
-          if(page>0)pdf.addPage();
-          pdf.addImage(pageCanvas.toDataURL('image/png'),'PNG',0,0,pageWidth,pageHeight*(sliceHeight/pagePixels),undefined,'FAST');
-        }
+        // Fit the complete employee summary onto one A4 page without cropping or splitting.
+        const pageW=210,pageH=297,margin=6;
+        const scale=Math.min((pageW-margin*2)/canvas.width,(pageH-margin*2)/canvas.height);
+        const imageW=canvas.width*scale,imageH=canvas.height*scale;
+        pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
       }else{
         const pageW=210,pageH=297,scale=Math.min(pageW/canvas.width,pageH/canvas.height);
         const imageW=canvas.width*scale,imageH=canvas.height*scale;
