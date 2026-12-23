@@ -152,3 +152,8 @@ as $function$
   and d.delivered_at is null
  order by d.created_at asc limit 1;
 $function$;
+
+revoke all on function public.mudamid_get_pending_center_message() from public,anon;
+grant execute on function public.mudamid_get_pending_center_message() to authenticated;
+revoke all on function public.mudamid_mark_center_message_delivered(uuid) from public,anon;
+grant execute on function public.mudamid_mark_center_message_delivered(uuid) to authenticated;
