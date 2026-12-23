@@ -151,9 +151,10 @@
       ]);
       if(awards.error)throw awards.error;if(total.error)throw total.error;
       const rows=awards.data||[];
-      target.innerHTML='<div class="employee-awards-head"><div><span class="awards-eyebrow">MUDAMID · إنجازاتك</span><h3>أوسمتي</h3><p>كل وسام هنا حصلت عليه تلقائياً بعد تحقيق هدف موثق.</p></div><div class="awards-count"><b>'+rows.length+'</b><small>وسام</small></div></div>'+
-        (rows.length?'<div class="employee-awards-grid">'+rows.map(a=>'<article class="employee-award-card"><span class="employee-award-icon">'+esc(a.goal?.badge_icon||'🏅')+'</span><div><b>'+esc(a.goal?.title||'وسام إنجاز')+'</b><small>'+esc(a.goal?.description||'')+'</small><time>'+esc(new Date(a.awarded_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</time></div></article>').join('')+'</div>':'<div class="employee-awards-empty"><span>🏅</span><b>رحلتك نحو أول وسام تبدأ من هنا</b><p>واصل توثيق أعمالك الفعلية، وسيمنحك التطبيق الأوسمة تلقائياً عند تحقيق الأهداف.</p></div>')+
-        '<p class="employee-awards-foot">توجد '+Number(total.count||1000)+' هدفاً متدرجاً ضمن 10 مسارات للإنجاز.</p>';
+      const latest=rows[0];
+      target.innerHTML='<details class="employee-awards-details"><summary class="employee-awards-summary"><span class="awards-summary-icon">🏅</span><span class="awards-summary-copy"><b>أوسمتي</b><small>'+ (latest?'آخر وسام: '+esc(latest.goal?.title||'إنجاز جديد'):'ابدأ رحلتك نحو أول وسام') +'</small></span><span class="awards-count"><b>'+rows.length+'</b><small>وسام</small></span><span class="awards-expand" aria-hidden="true">⌄</span></summary><div class="employee-awards-content"><p class="employee-awards-intro">إنجازاتك الموثقة والأهداف التي حققتها.</p>'+
+        (rows.length?'<div class="employee-awards-grid">'+rows.map(a=>'<article class="employee-award-card"><span class="employee-award-icon">'+esc(a.goal?.badge_icon||'🏅')+'</span><div><b>'+esc(a.goal?.title||'وسام إنجاز')+'</b><small>'+esc(a.goal?.description||'')+'</small><time>'+esc(new Date(a.awarded_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</time></div></article>').join('')+'</div>':'<div class="employee-awards-empty"><b>رحلتك نحو أول وسام تبدأ من هنا</b><p>واصل توثيق أعمالك الفعلية، وسيمنحك التطبيق الأوسمة تلقائياً عند تحقيق الأهداف.</p></div>')+
+        '<p class="employee-awards-foot">1000 هدف موزعة على 10 مسارات إنجاز.</p></div></details>';
     }catch(error){target.innerHTML=notice('تعذر تحميل الأوسمة: '+(error.message||'تحقق من الاتصال والصلاحيات.'));}
   }
   function ensureEmployeeAwardsPanel(){
