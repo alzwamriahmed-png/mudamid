@@ -607,7 +607,7 @@
       $('superAdminRecords').innerHTML=rowsData.length?rowsData.map((r,i)=>{
         const person=peopleMap[r.employee_id],center=centerAt(person,r),employeeName=person?.full_name||'موظف غير معروف';
         let details='';
-        if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b><strong>'+Number(item.quantity||0)+'</strong></span>').join('')+'</div>':'');
+        if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'');
         else if(kind==='coverage')details='<p>نوع المشاركة: '+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+' · '+esc(String(r.start_time||'').slice(0,5))+' – '+esc(String(r.end_time||'').slice(0,5))+'</p><p>المرضى: '+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · النسبة من 500: '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</p>';
         else details='<p>'+esc(r.destination||'الوجهة غير محددة')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'');
         if(r.notes)details+='<p class="small-note">'+esc(r.notes)+'</p>';
@@ -723,7 +723,14 @@
     };
     $('dailyAddExtra').onclick=()=>{
       const item=document.createElement('div');item.className='daily-extra-item';
-      item.innerHTML='<div class="daily-extra-title"><input class="daily-extra-name" type="text" maxlength="100" placeholder="اسم العمل" aria-label="اسم العمل الإضافي" required><button type="button" class="daily-extra-remove" aria-label="حذف العمل">×</button></div><label class="daily-extra-count"><span>الكمية</span><input class="daily-extra-quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label>';
+      item.innerHTML='<div class="daily-extra-title"><input class="daily-extra-name" type="text" maxlength="100" placeholder="اسم العمل" aria-label="اسم العمل الإضافي" required><button type="button" class="daily-extra-remove" aria-label="حذف العمل">×</button></div><label class="daily-extra-kind"><span>نوع الإدخال</span><select class="daily-extra-type"><option value="count">عدد</option><option value="note">ملاحظة</option></select></label><div class="daily-extra-value-wrap"><label class="daily-extra-count"><span>العدد</span><input class="daily-extra-quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label></div>';
+      const kind=item.querySelector('.daily-extra-type'),wrap=item.querySelector('.daily-extra-value-wrap');
+      const renderValue=()=>{
+        wrap.innerHTML=kind.value==='count'
+          ?'<label class="daily-extra-count"><span>العدد</span><input class="daily-extra-quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label>'
+          :'<label class="daily-extra-note"><span>الملاحظة</span><textarea class="daily-extra-note-value" maxlength="500" rows="2" placeholder="اكتب الملاحظة" required></textarea></label>';
+      };
+      kind.onchange=renderValue;
       item.querySelector('.daily-extra-remove').onclick=()=>item.remove();
       $('dailyExtraItems').appendChild(item);
       item.querySelector('.daily-extra-name').focus();
@@ -756,12 +763,13 @@
     };
     $('dailyForm').onsubmit=async e=>{
       e.preventDefault();
-      const extraItems=[...$('dailyExtraItems').querySelectorAll('.daily-extra-item')].map(item=>({
-        name:item.querySelector('.daily-extra-name').value.trim(),
-        quantity:Number(item.querySelector('.daily-extra-quantity').value)
-      }));
-      if(extraItems.some(item=>!item.name||!Number.isInteger(item.quantity)||item.quantity<0)){
-        message('dailyMsg','أكمل اسم كل عمل إضافي وأدخل كمية صحيحة.',true);return;
+      const extraItems=[...$('dailyExtraItems').querySelectorAll('.daily-extra-item')].map(item=>{
+        const kind=item.querySelector('.daily-extra-type').value,name=item.querySelector('.daily-extra-name').value.trim();
+        if(kind==='note')return {name,kind,note:item.querySelector('.daily-extra-note-value').value.trim(),quantity:null};
+        return {name,kind,quantity:Number(item.querySelector('.daily-extra-quantity').value),note:null};
+      });
+      if(extraItems.some(item=>!item.name||(item.kind==='note'?!item.note:(!Number.isInteger(item.quantity)||item.quantity<0)))){
+        message('dailyMsg','أكمل اسم العمل، ثم أدخل العدد أو الملاحظة حسب النوع المختار.',true);return;
       }
       busy(e.currentTarget,true,'جارٍ حفظ سجل العمل...');
       stopDailyCamera();
@@ -797,7 +805,7 @@
       $('dailyRows').innerHTML=(data||[]).length?(data||[]).map((record,index)=>{
         const extras=Array.isArray(record.additional_work_items)?record.additional_work_items:[];
         const legacy=record.additional_work?'<p class="daily-legacy-extra"><b>أعمال إضافية:</b> '+esc(record.additional_work)+'</p>':'';
-        const extraHtml=extras.length?'<div class="daily-history-extras">'+extras.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b><strong>'+Number(item.quantity||0)+'</strong></span>').join('')+'</div>':'';
+        const extraHtml=extras.length?'<div class="daily-history-extras">'+extras.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'';
         const dateText=new Date(record.created_at||record.task_date+'T00:00:00+04:00').toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
         return '<article class="daily-history-card"><div class="daily-history-top"><b>'+esc(record.task_date)+'</b><small>حُفظ في '+esc(dateText)+'</small></div><div class="daily-history-stats"><span><strong>'+Number(record.room_preparation_count||0)+'</strong><small>غرف</small></span><span><strong>'+Number(record.cotton_quantity||0)+'</strong><small>قطن</small></span><span><strong>'+Number(record.gauze_quantity||0)+'</strong><small>شاش</small></span></div>'+extraHtml+legacy+'<div id="daily-attachments-'+index+'" class="daily-history-photos"></div></article>';
       }).join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
@@ -2090,7 +2098,7 @@
     for(const r of daily.data||[]){
       const paths=(r.attachment_paths||[]).filter(Boolean),uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
       const evidenceNote=paths.length?'<p class="manager-evidence-status">'+(duplicatePaths.length?'⚠ '+duplicatePaths.length+' صورة مكررة في سجلات أخرى · ':'✓ ')+uniquePaths.length+' صورة غير مكررة ضمن سجلات هذا الموظف. راجع محتوى الصورة عند الحاجة للتأكد من ارتباطها بالعمل.</p>':'<p class="manager-evidence-status muted">لا توجد صور مرفقة لهذا السجل.</p>';
-      html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b><strong>'+Number(item.quantity||0)+'</strong></span>').join('')+'</div>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+(Array.isArray(r.attachment_metadata)&&r.attachment_metadata.length?'<div class="manager-capture-times">'+r.attachment_metadata.map(meta=>meta?.captured_at?'<small>وقت التصوير: '+esc(new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'').join('')+'</div>':'')+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
+      html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+(Array.isArray(r.attachment_metadata)&&r.attachment_metadata.length?'<div class="manager-capture-times">'+r.attachment_metadata.map(meta=>meta?.captured_at?'<small>وقت التصوير: '+esc(new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'').join('')+'</div>':'')+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
     }
     html+='</div></details>';
     html+='<details class="manager-section-fold"><summary><span>غرفة المعاينة</span><span class="manager-section-count">'+coverage.data.length+' سجل</span></summary><div class="manager-section-content">';
