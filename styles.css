@@ -2041,3 +2041,20 @@ body{background:var(--background);color:var(--text)}
  #dashboard #contentPanel:has(.super-aggregate) .admin-tabs .outline{min-height:40px;font-size:10px;padding:7px 6px}
  #dashboard #contentPanel:has(.super-aggregate) #adminContent{padding:11px 10px}
 }
+
+
+/* Super admin employee account controls */
+.account-admin-actions,
+.account-role-editor{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0;
+}
+.account-admin-actions .small-btn,
+.account-role-editor .small-btn{white-space:nowrap;min-height:32px;padding:6px 10px;font-size:12px}
+.account-admin-actions .danger{
+  border:1px solid #d95b5b;background:#fff5f5;color:#a52b2b;
+}
+.account-role-editor select{min-width:110px;max-width:150px}
+@media(max-width:700px){
+  .account-admin-actions,.account-role-editor{gap:5px}
+  .account-admin-actions .small-btn,.account-role-editor .small-btn{font-size:11px;padding:6px 8px}
+}
