@@ -1284,13 +1284,13 @@
   }
 
   async function showPendingCenterMessage(){
-    if(!employee||employee.role!=='employee')return;
+    if(!employee||!['employee','center_admin'].includes(employee.role))return;
     if(centerMessageTimer)clearTimeout(centerMessageTimer);
     try{
       const {data,error}=await db.rpc('mudamid_get_pending_center_message');
       if(error)throw error;
       const item=Array.isArray(data)?data[0]:data;
-      if(!item)return;
+      if(!item){centerMessageTimer=setTimeout(showPendingCenterMessage,30000);return;}
       let banner=$('centerMessageBanner');
       if(!banner){
         banner=document.createElement('section');banner.id='centerMessageBanner';banner.className='center-message-banner';
