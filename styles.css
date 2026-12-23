@@ -2238,3 +2238,25 @@ body{background:var(--background);color:var(--text)}
 .manager-my-awards{margin:0;padding:12px}
 @media(max-width:390px){.employee-awards-panel{padding:11px}.employee-awards-grid{gap:6px}.employee-award-card{padding:8px;gap:6px}.employee-award-icon{width:30px;height:30px;flex-basis:30px}}
 @media(min-width:600px){.employee-awards-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Compact, collapsed employee awards panel */
+.employee-awards-panel{margin:8px 0;padding:0;border:0;background:transparent}
+.employee-awards-details{overflow:hidden;border:1px solid var(--border);border-radius:13px;background:var(--surface)}
+.employee-awards-summary{display:flex;align-items:center;gap:9px;min-height:58px;padding:9px 11px;list-style:none;cursor:pointer}
+.employee-awards-summary::-webkit-details-marker{display:none}
+.awards-summary-icon{display:grid;place-items:center;flex:0 0 35px;width:35px;height:35px;border-radius:11px;background:var(--surface-2,var(--primary-light));font-size:19px}
+.awards-summary-copy{display:grid;gap:3px;flex:1;min-width:0}
+.awards-summary-copy b{font-size:12px;color:var(--text)}
+.awards-summary-copy small{overflow:hidden;color:var(--muted);font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.employee-awards-summary .awards-count{min-width:42px;width:42px;height:40px;border-radius:10px}
+.employee-awards-summary .awards-count b{font-size:16px}
+.awards-expand{color:var(--muted);font-size:17px;transition:transform .2s}
+.employee-awards-details[open] .awards-expand{transform:rotate(180deg)}
+.employee-awards-content{padding:0 10px 10px;border-top:1px solid var(--border)}
+.employee-awards-intro{margin:9px 0;font-size:10px;color:var(--muted)}
+.employee-awards-content .employee-awards-grid{gap:6px}
+.employee-awards-content .employee-award-card{padding:8px;border-radius:10px}
+.employee-awards-content .employee-award-card b{font-size:10px}
+.employee-awards-content .employee-award-card small{font-size:9px}
+.employee-awards-content .employee-awards-foot{margin:8px 0 0}
