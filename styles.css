@@ -2488,3 +2488,22 @@ body{background:var(--background);color:var(--text)}
 #dashboard #contentPanel .manager-section-content{background:var(--background)}
 #dashboard #contentPanel .manager-work-record{border:1px solid var(--border);background:var(--surface);box-shadow:0 2px 8px rgba(20,55,65,.025)}
 @media(min-width:560px){#dashboard #contentPanel .manager-work-nav-modern>div:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Unified pending-review queue in center-admin employee file */
+#dashboard #contentPanel .manager-overview-pending{display:grid;justify-items:start;align-content:center;gap:3px;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-align:right;cursor:pointer;box-shadow:0 4px 15px rgba(20,55,65,.035);font:inherit}
+#dashboard #contentPanel .manager-overview-pending:active{transform:scale(.98)}
+#dashboard #contentPanel .manager-overview-pending small{font-size:8px;color:var(--primary);font-weight:800}
+#dashboard #contentPanel .manager-pending-work{margin:0 0 15px;padding:12px;border:1px solid color-mix(in srgb,#d99b37 28%,var(--border));border-radius:15px;background:color-mix(in srgb,#d99b37 5%,var(--surface))}
+#dashboard #contentPanel .manager-pending-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#dashboard #contentPanel .manager-pending-heading>div{display:grid;gap:3px}
+#dashboard #contentPanel .manager-pending-heading b{font-size:12px;font-weight:900}
+#dashboard #contentPanel .manager-pending-heading small{font-size:9px;color:var(--muted)}
+#dashboard #contentPanel .manager-pending-heading>span{padding:5px 8px;border-radius:9px;background:#fff2dd;color:#96631b;font-size:9px;font-weight:850;white-space:nowrap}
+#dashboard #contentPanel .manager-pending-card{margin:8px 0;padding:11px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+#dashboard #contentPanel .manager-pending-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dashboard #contentPanel .manager-pending-card-head>span{font-size:10px;font-weight:850;color:var(--primary-dark)}
+#dashboard #contentPanel .manager-pending-card-head small{font-size:8px;color:var(--muted)}
+#dashboard #contentPanel .manager-pending-card>p{margin:7px 0;font-size:10px;line-height:1.7}
+#dashboard #contentPanel .manager-pending-card .manager-attachments{margin-top:7px}
+#dashboard #contentPanel .manager-work-nav-modern{display:none!important}
+@media(min-width:560px){#dashboard #contentPanel .manager-pending-work{padding:15px}#dashboard #contentPanel .manager-pending-card{padding:13px}}
