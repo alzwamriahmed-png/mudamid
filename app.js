@@ -1889,7 +1889,7 @@
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
       const scope=new URL('./',location.href).href;
       let registration=await navigator.serviceWorker.getRegistration(scope);
-      if(!registration)registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261223-managerpanel3',{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
         registration.waiting.postMessage({type:'SKIP_WAITING'});
@@ -2042,5 +2042,5 @@
   if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
   refreshInstallButton();
 
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261223-managerpanel3',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 })();
