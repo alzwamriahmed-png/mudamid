@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=20261223-managerpanel2">
 <link rel="icon" type="image/png" href="./assets/apple-touch-icon.png?v=20261223-managerpanel2">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=20261223-managerpanel2">
-<link rel="stylesheet" href="styles.css?v=20261223-first-welcome-v1">
+<link rel="stylesheet" href="styles.css?v=20261223-center-dropdown-v1">
 <title>MUDAMID | بصمة مضمد</title>
 </head>
 <body>
@@ -100,7 +100,7 @@
    <label for="regEmail">البريد الإلكتروني</label><input id="regEmail" type="email" autocomplete="email" required>
    <label for="regPhone">رقم الهاتف (اختياري)</label><input id="regPhone" type="tel" autocomplete="tel" maxlength="30">
    <div id="employeeRegFields">
-    <label for="regCenter">اسم المركز الصحي</label><input id="regCenter" maxlength="160" placeholder="اكتب الاسم الرسمي للمركز" required>
+    <label for="regCenter">المركز الصحي</label><select id="regCenter" required><option value="">جارٍ تحميل المراكز...</option></select>
    </div>
    <div id="centerAdminRegFields" hidden>
     <label for="regAdminCenter">المركز أو المنشأة الصحية</label><select id="regAdminCenter" required><option value="">جارٍ تحميل المراكز...</option></select>
@@ -176,6 +176,6 @@
  </details></div>
 </footer>
 <script src="./supabase.js"></script>
-<script src="app.js?v=20261223-first-welcome-v1"></script>
+<script src="app.js?v=20261223-center-dropdown-v1"></script>
 <script src="test-lab.js?v=20261223-v50"></script>
 </body></html>
