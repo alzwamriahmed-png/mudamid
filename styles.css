@@ -2260,3 +2260,22 @@ body{background:var(--background);color:var(--text)}
 .employee-awards-content .employee-award-card b{font-size:10px}
 .employee-awards-content .employee-award-card small{font-size:9px}
 .employee-awards-content .employee-awards-foot{margin:8px 0 0}
+
+
+/* Footer tools: feedback lives beside the app information */
+.app-footer-actions{display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:8px 0}
+.app-footer-actions .app-feedback-shortcut{min-height:34px;padding:7px 11px;border-radius:10px;font-size:11px}
+.app-footer-actions .app-feedback-shortcut[hidden]{display:none}
+.app-footer-actions .app-about{margin:0}
+.app-footer-actions .app-about>summary{font-size:11px;padding:7px 11px;border-radius:10px}
+.employee-awards-panel{margin:12px 0 4px}
+.employee-awards-summary{min-height:52px;padding:7px 10px}
+.awards-summary-icon{width:31px;height:31px;flex-basis:31px;font-size:17px}
+.awards-summary-copy b{font-size:11px}
+.awards-summary-copy small{font-size:9px}
+.employee-awards-summary .awards-count{min-width:38px;width:38px;height:36px}
+.employee-awards-summary .awards-count b{font-size:14px}
+.employee-awards-content .employee-award-card{padding:7px;gap:6px}
+.employee-awards-content .employee-award-icon{width:28px;height:28px;flex-basis:28px;font-size:15px}
+.employee-awards-content .employee-award-card b{font-size:9px}
+.employee-awards-content .employee-award-card small{font-size:8px}
