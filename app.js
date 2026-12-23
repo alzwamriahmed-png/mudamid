@@ -2106,6 +2106,7 @@
     const latestDailyReviewById=new Map();
     for(const review of reviews.data||[])if(review.work_type==='daily_task'&&!latestDailyReviewById.has(review.work_id))latestDailyReviewById.set(review.work_id,review);
     const reviewedDailyIds=new Set(latestDailyReviewById.keys());
+    html+='<section class="manager-work-nav"><b>الوصول السريع للأقسام</b><div>'+[['daily','الأعمال اليومية'],['coverage','غرفة المعاينة'],['ster','التعقيم'],['external','المهام الخارجية'],['initiatives','المبادرات والإنجازات']].map(([key,name])=>'<button type="button" data-jump-section="'+key+'">'+name+'</button>').join('')+'</div></section>';
     const dailyPhotoCounts=new Map();
     for(const record of daily.data||[])if(!reviewedDailyIds.has(record.id))for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
     html+='<details class="manager-section-fold" data-employee-section="daily"><summary><span>الأعمال اليومية</span><span class="manager-section-count">'+daily.data.length+' سجل</span></summary><div class="manager-section-content">';
@@ -2154,6 +2155,7 @@
     html+='</div></details>';
     target.innerHTML=html;
     $('managerBackEmployees').onclick=()=>centerAdminTab('employees');
+    target.querySelectorAll('[data-jump-section]').forEach(button=>button.onclick=()=>{const section=target.querySelector('[data-employee-section="'+button.dataset.jumpSection+'"]');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});}});
     for(const batchId of batchIds){const photo=evidenceMap[batchId]?.photo_path||(ster.data||[]).find(x=>x.batch_id===batchId)?.photo_path;if(photo){const signed=await db.storage.from('mudamid-files').createSignedUrl(photo,600);const el=$('manager-ster-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة التعقيم"></a>';}}
     target.querySelectorAll('[data-review-form]').forEach(form=>form.onsubmit=async e=>{
       e.preventDefault();const type=form.dataset.workType,id=form.dataset.workId,personId=form.dataset.employeeId;
