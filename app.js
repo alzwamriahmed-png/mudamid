@@ -723,7 +723,7 @@
     };
     $('dailyAddExtra').onclick=()=>{
       const item=document.createElement('div');item.className='daily-extra-item';
-      item.innerHTML='<input class="daily-extra-name" type="text" maxlength="100" placeholder="اسم العمل" aria-label="اسم العمل الإضافي" required><label><span>العدد</span><input class="daily-extra-quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label><button type="button" class="daily-extra-remove" aria-label="حذف العمل">×</button>';
+      item.innerHTML='<div class="daily-extra-title"><input class="daily-extra-name" type="text" maxlength="100" placeholder="اسم العمل" aria-label="اسم العمل الإضافي" required><button type="button" class="daily-extra-remove" aria-label="حذف العمل">×</button></div><label class="daily-extra-count"><span>الكمية</span><input class="daily-extra-quantity" type="number" min="0" step="1" inputmode="numeric" value="1" required></label>';
       item.querySelector('.daily-extra-remove').onclick=()=>item.remove();
       $('dailyExtraItems').appendChild(item);
       item.querySelector('.daily-extra-name').focus();
