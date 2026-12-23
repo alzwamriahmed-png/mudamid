@@ -859,10 +859,32 @@
     if(window.jspdf?.jsPDF)return Promise.resolve(window.jspdf.jsPDF);
     if(window.__mudamidJsPdfPromise)return window.__mudamidJsPdfPromise;
     window.__mudamidJsPdfPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';script.async=true;
-      script.onload=()=>window.jspdf?.jsPDF?resolve(window.jspdf.jsPDF):reject(new Error('تعذر تحميل أداة PDF.'));
-      script.onerror=()=>reject(new Error('تعذر تحميل أداة PDF. تحقق من الاتصال بالإنترنت.'));
-      document.head.appendChild(script);
+      const sources=[
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+        'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+        'https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'
+      ];
+      let index=0,settled=false,timer;
+      const fail=()=>{
+        if(settled)return;
+        settled=true;clearTimeout(timer);window.__mudamidJsPdfPromise=null;
+        reject(new Error('تعذر تحميل مكتبة PDF من المصادر المتاحة. يمكنك إعادة المحاولة أو استخدام الطباعة ثم حفظ PDF.'));
+      };
+      const tryNext=()=>{
+        if(settled)return;
+        if(window.jspdf?.jsPDF){settled=true;clearTimeout(timer);resolve(window.jspdf.jsPDF);return;}
+        if(index>=sources.length){fail();return;}
+        const script=document.createElement('script');
+        script.src=sources[index++];script.async=true;
+        script.onload=()=>{
+          if(window.jspdf?.jsPDF){settled=true;clearTimeout(timer);resolve(window.jspdf.jsPDF);}
+          else{script.remove();tryNext();}
+        };
+        script.onerror=()=>{script.remove();tryNext();};
+        document.head.appendChild(script);
+      };
+      timer=setTimeout(fail,30000);
+      tryNext();
     });
     return window.__mudamidJsPdfPromise;
   }
