@@ -1964,10 +1964,11 @@
           target.innerHTML='<button class="outline" type="button" id="backToCenters">العودة إلى قائمة المراكز</button>'+
             '<h3>'+esc(center.center_name)+'</h3><p>الحالة: <b>'+(center.status==='active'?'نشط':'موقوف مؤقتاً')+'</b> · الولاية: '+esc(center.wilayat||'—')+' · المحافظة: '+esc(center.governorate||'—')+'</p>'+
             '<h3>موظفو المركز ومسؤولو التمريض</h3>'+
-            ((staff||[]).length?'<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th><th>المسمى</th><th>الدور</th><th>الحالة</th><th>الصلاحيات</th></tr></thead><tbody>'+
-              staff.map(r=>'<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(r.email||'—')+'</td><td>'+esc(r.job_title||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+(r.is_active?'نشط':'غير نشط')+'</td><td>'+
-                (['super_admin','admin'].includes(r.role)||!r.is_active||r.id===employee.id?'محمي':('<select data-center-role="'+r.id+'"><option value="employee" '+(r.role==='employee'?'selected':'')+'>موظف</option><option value="center_admin" '+(r.role==='center_admin'?'selected':'')+'>مسؤول التمريض</option></select><button class="outline small-btn" data-center-save-role="'+r.id+'">حفظ</button>'))+
-              '</td></tr>').join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بهذا المركز حالياً.'))+
+            ((staff||[]).length?'<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th><th>المسمى</th><th>الدور</th><th>الحالة</th><th>الإدارة</th></tr></thead><tbody>'+
+              staff.map(r=>{const protectedAccount=['super_admin','admin'].includes(r.role)||r.id===employee.id;return '<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(r.email||'—')+'</td><td>'+esc(r.job_title||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+(r.is_active?'نشط':'غير نشط')+'</td><td>'+
+                (protectedAccount?'محمي':'<div class="account-admin-actions">'+(r.is_active?'<button type="button" class="outline small-btn" data-account-action="deactivate" data-account-id="'+r.id+'">إيقاف</button>':'<button type="button" class="outline small-btn" data-account-action="activate" data-account-id="'+r.id+'">تفعيل</button>')+'<button type="button" class="danger small-btn" data-account-action="delete" data-account-id="'+r.id+'">حذف نهائي</button></div>')+
+                (!protectedAccount&&r.is_active?'<div class="account-role-editor"><select data-center-role="'+r.id+'"><option value="employee" '+(r.role==='employee'?'selected':'')+'>موظف</option><option value="center_admin" '+(r.role==='center_admin'?'selected':'')+'>مسؤول التمريض</option></select><button class="outline small-btn" data-center-save-role="'+r.id+'">حفظ الدور</button></div>':'')+
+              '</td></tr>';}).join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بهذا المركز حالياً.'))+
             '<form id="centerTransferForm" class="data-form"><h3>نقل موظف إلى مركز آخر</h3><label for="centerTransferEmployee">الموظف</label><select id="centerTransferEmployee" required><option value="">اختر الموظف</option>'+
             (staff||[]).filter(r=>r.is_active&&r.role==='employee').map(r=>'<option value="'+r.id+'">'+esc(r.full_name)+' — '+esc(r.employee_number||'')+'</option>').join('')+
             '</select><label for="centerTransferTarget">المركز الجديد</label><select id="centerTransferTarget" required><option value="">اختر المركز</option>'+
@@ -1980,6 +1981,31 @@
             formField('المحافظة','detailCenterGovernorate','text','value="'+esc(center.governorate||'')+'"')+
             '<label for="detailCenterStatus">حالة المركز</label><select id="detailCenterStatus"><option value="active" '+(center.status==='active'?'selected':'')+'>نشط</option><option value="suspended" '+(center.status==='suspended'?'selected':'')+'>موقوف مؤقتاً</option></select>'+
             '<button class="primary" type="submit">حفظ بيانات المركز</button><p id="detailCenterMsg" class="hint"></p></form><button class="outline" type="button" id="deleteCenterDetail">حذف المركز</button>';
+          target.querySelectorAll('[data-account-action]').forEach(button=>button.onclick=async()=>{
+            const id=button.dataset.accountId,action=button.dataset.accountAction,row=(staff||[]).find(item=>item.id===id);
+            if(!row||['super_admin','admin'].includes(row.role)||row.id===employee.id)return;
+            if(action==='activate'||action==='deactivate'){
+              const next=action==='activate';
+              if(!confirm(next?'هل تريد إعادة تفعيل حساب '+row.full_name+'؟':'سيتم إيقاف دخول '+row.full_name+' مع الاحتفاظ بملفه وسجلاته ومرفقاته. هل تريد المتابعة؟'))return;
+              button.disabled=true;
+              try{const {error}=await db.rpc('mudamid_set_employee_active',{p_employee_id:id,p_is_active:next});if(error)throw error;adminTab('center:'+centerId);}
+              catch(err){alert(err.message||'تعذر تحديث حالة الحساب.');button.disabled=false;}
+              return;
+            }
+            if(action==='delete'){
+              if(!confirm('تحذير: سيتم حذف حساب '+row.full_name+' نهائياً، مع جميع أعماله وسجلاته ومراجعاته وملفاته ومرفقاته. لا يمكن التراجع عن هذا الإجراء.'))return;
+              const typed=prompt('للتأكيد النهائي، اكتب اسم الموظف كما يظهر: '+row.full_name);
+              if(typed!==row.full_name)return;
+              button.disabled=true;button.textContent='جارٍ الحذف...';
+              try{
+                const {data,error}=await db.functions.invoke('mudamid-admin-delete-employee',{body:{employee_id:id}});
+                if(error)throw error;
+                if(!data?.success)throw new Error(data?.error||'تعذر إكمال الحذف.');
+                alert('تم حذف الحساب وجميع بياناته التابعة.'+(data.storage_cleanup_warning?' توجد ملفات تعذر حذفها تلقائياً؛ يلزم تنظيفها من التخزين.':''));
+                adminTab('center:'+centerId);
+              }catch(err){alert(err.message||'تعذر حذف الحساب. إذا كان الحساب قد أُوقف، يمكنك إعادة المحاولة.');button.disabled=false;button.textContent='حذف نهائي';}
+            }
+          });
           $('backToCenters').onclick=()=>adminTab('centers');
           document.querySelectorAll('[data-center-save-role]').forEach(button=>button.onclick=async()=>{
             const id=button.dataset.centerSaveRole,select=document.querySelector('[data-center-role="'+id+'"]'),row=(staff||[]).find(r=>r.id===id);
