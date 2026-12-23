@@ -876,7 +876,7 @@
   function managerReportFileName(source,extension){
     const cells=[...source.querySelectorAll('.manager-cv-identity b')];
     const person=(cells[0]?.textContent||'مسؤول-التمريض').trim();
-    const clean=person.replace(/[^\\p{L}\\p{N}-]+/gu,'-').replace(/^-|-$/g,'').slice(0,48)||'مسؤول-التمريض';
+    const clean=person.replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'').slice(0,48)||'مسؤول-التمريض';
     const date=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
     return 'تقرير-أعمال-مسؤول-التمريض-'+clean+'-'+date+'.'+extension;
   }
