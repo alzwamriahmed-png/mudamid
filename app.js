@@ -94,11 +94,15 @@
     subscribeWorkSummaryRealtime();
   }
   function updateSummaryClock(){
-    const now=new Date(),dateEl=$('summaryDate'),timeEl=$('summaryTime');
-    if(dateEl)dateEl.textContent=new Intl.DateTimeFormat('ar-OM',{timeZone:'Asia/Muscat',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now);
-    if(timeEl)timeEl.textContent=new Intl.DateTimeFormat('ar-OM',{timeZone:'Asia/Muscat',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+    try{
+      const now=new Date(),dateEl=$('summaryDate'),timeEl=$('summaryTime');
+      if(dateEl)dateEl.textContent=new Intl.DateTimeFormat('ar-OM',{timeZone:'Asia/Muscat',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(now);
+      if(timeEl)timeEl.textContent=new Intl.DateTimeFormat('ar-OM',{timeZone:'Asia/Muscat',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+    }catch(error){
+      console.warn('MUDAMID summary clock unavailable:',error);
+    }
   }
-  updateSummaryClock();
+  try{updateSummaryClock();}catch(error){console.warn('MUDAMID startup clock skipped:',error);}
   setInterval(updateSummaryClock,30000);
   async function renderWorkSummary(period){
     const target=$('workSummary');if(!target||!employee)return;
