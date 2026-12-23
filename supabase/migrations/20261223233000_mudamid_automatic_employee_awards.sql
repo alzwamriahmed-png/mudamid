@@ -80,20 +80,20 @@ begin
     union select c.coverage_date from public.coverage_records c where c.employee_id=v_employee_id
     union select (s.sterilization_date at time zone 'Asia/Muscat')::date from public.sterilization_log s where s.employee_id=v_employee_id
     union select x.task_date from public.external_tasks x where x.employee_id=v_employee_id
-    union select i.initiative_date from public.center_initiatives i where i.created_by=v_employee_id
+    union select i.initiative_date from public.center_initiatives i where i.created_by=v_employee_id and i.status='approved'
   ) days),
   'room_preparation',(select coalesce(sum(d.room_preparation_count),0) from public.daily_tasks d where d.employee_id=v_employee_id and coalesce(d.status,'completed')='completed'),
   'coverage_records',(select count(*) from public.coverage_records c where c.employee_id=v_employee_id),
   'sterilization_batches',(select count(distinct s.batch_id) from public.sterilization_log s where s.employee_id=v_employee_id and coalesce(s.result,'نجاح')='نجاح'),
   'external_tasks',(select count(*) from public.external_tasks x where x.employee_id=v_employee_id),
-  'initiatives',(select count(*) from public.center_initiatives i where i.created_by=v_employee_id),
+  'initiatives',(select count(*) from public.center_initiatives i where i.created_by=v_employee_id and i.status='approved'),
   'supplies_units',(select coalesce(sum(d.cotton_quantity+d.gauze_quantity),0) from public.daily_tasks d where d.employee_id=v_employee_id and coalesce(d.status,'completed')='completed'),
   'all_records',
     (select count(*) from public.daily_tasks d where d.employee_id=v_employee_id and coalesce(d.status,'completed')='completed')+
     (select count(*) from public.coverage_records c where c.employee_id=v_employee_id)+
     (select count(distinct s.batch_id) from public.sterilization_log s where s.employee_id=v_employee_id and coalesce(s.result,'نجاح')='نجاح')+
     (select count(*) from public.external_tasks x where x.employee_id=v_employee_id)+
-    (select count(*) from public.center_initiatives i where i.created_by=v_employee_id),
+    (select count(*) from public.center_initiatives i where i.created_by=v_employee_id and i.status='approved'),
   'sterilized_units',(select coalesce(sum(s.quantity),0) from public.sterilization_log s where s.employee_id=v_employee_id and coalesce(s.result,'نجاح')='نجاح')
  ) into v_metrics;
  for v_new_award in
