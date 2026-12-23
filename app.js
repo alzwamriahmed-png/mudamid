@@ -1748,27 +1748,31 @@
         const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
         if(error)throw error;
         const ids=(data||[]).map(x=>x.id);
-        const [daily,coverage,ster,external,initiatives]=await Promise.all([
+        const [daily,coverage,ster,external,initiatives,reviews]=await Promise.all([
           ids.length?db.from('daily_tasks').select('employee_id,id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
           ids.length?db.from('coverage_records').select('employee_id,id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
           ids.length?db.from('sterilization_log').select('employee_id,batch_id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
           ids.length?db.from('external_tasks').select('employee_id,id').in('employee_id',ids):Promise.resolve({data:[],error:null}),
-          ids.length?db.from('center_initiatives').select('created_by,id').in('created_by',ids):Promise.resolve({data:[],error:null})
+          ids.length?db.from('center_initiatives').select('created_by,id').in('created_by',ids):Promise.resolve({data:[],error:null}),
+          ids.length?db.from('employee_work_reviews').select('employee_id,work_type,work_id').in('employee_id',ids):Promise.resolve({data:[],error:null})
         ]);
-        for(const result of [daily,coverage,ster,external,initiatives])if(result.error)throw result.error;
-        const counts={};ids.forEach(id=>counts[id]={daily:0,coverage:0,ster:new Set(),external:0,initiatives:0});
-        (daily.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].daily++;});
-        (coverage.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].coverage++;});
-        (ster.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].ster.add(x.batch_id);});
-        (external.data||[]).forEach(x=>{if(counts[x.employee_id])counts[x.employee_id].external++;});
-        (initiatives.data||[]).forEach(x=>{if(counts[x.created_by])counts[x.created_by].initiatives++;});
+        for(const result of [daily,coverage,ster,external,initiatives,reviews])if(result.error)throw result.error;
+        const counts={},workKeys={},reviewedKeys={};
+        ids.forEach(id=>{counts[id]={daily:0,coverage:0,ster:new Set(),external:0,initiatives:0,pending:0};workKeys[id]=new Set();reviewedKeys[id]=new Set();});
+        (daily.data||[]).forEach(x=>{if(counts[x.employee_id]){counts[x.employee_id].daily++;workKeys[x.employee_id].add('daily_task:'+x.id);}});
+        (coverage.data||[]).forEach(x=>{if(counts[x.employee_id]){counts[x.employee_id].coverage++;workKeys[x.employee_id].add('coverage_record:'+x.id);}});
+        (ster.data||[]).forEach(x=>{if(counts[x.employee_id]&&x.batch_id){counts[x.employee_id].ster.add(x.batch_id);workKeys[x.employee_id].add('sterilization_batch:'+x.batch_id);}});
+        (external.data||[]).forEach(x=>{if(counts[x.employee_id]){counts[x.employee_id].external++;workKeys[x.employee_id].add('external_task:'+x.id);}});
+        (initiatives.data||[]).forEach(x=>{if(counts[x.created_by]){counts[x.created_by].initiatives++;workKeys[x.created_by].add('center_initiative:'+x.id);}});
+        (reviews.data||[]).forEach(x=>{if(reviewedKeys[x.employee_id])reviewedKeys[x.employee_id].add(x.work_type+':'+x.work_id);});
+        ids.forEach(id=>{counts[id].pending=[...workKeys[id]].filter(key=>!reviewedKeys[id].has(key)).length;});
         const staffList=data||[];
         const hasRecords=p=>counts[p.id].daily+counts[p.id].coverage+counts[p.id].ster.size+counts[p.id].external+counts[p.id].initiatives>0;
         const withRecords=staffList.filter(hasRecords).length;
         target.innerHTML='<div class="manager-directory-heading"><div><h3>دليل الموظف</h3><p>ابحث بالاسم أو الرقم، وافتح الملف لمراجعة الأعمال واتخاذ الإجراء بسرعة.</p></div><span class="manager-directory-total">'+staffList.length+' موظف</span></div>'+
 
           '<div class="manager-directory-tools"><label class="manager-directory-search"><span aria-hidden="true">⌕</span><input id="managerEmployeeSearch" type="search" placeholder="ابحث بالاسم أو الرقم الوظيفي أو المسمى" autocomplete="off"></label>'+
-          '<div class="manager-directory-filters" role="group" aria-label="تصفية الموظفين"><button type="button" class="active" data-employee-filter="all" aria-pressed="true">الكل ('+staffList.length+')</button><button type="button" data-employee-filter="records" aria-pressed="false">لديهم سجلات ('+withRecords+')</button><button type="button" data-employee-filter="empty" aria-pressed="false">بلا سجلات ('+(staffList.length-withRecords)+')</button></div></div>'+
+          '<div class="manager-directory-filters" role="group" aria-label="تصفية الموظف"><button type="button" class="active" data-employee-filter="all" aria-pressed="true">الكل ('+staffList.length+')</button><button type="button" data-employee-filter="pending" aria-pressed="false">بانتظار المراجعة ('+staffList.filter(p=>counts[p.id].pending>0).length+')</button><button type="button" data-employee-filter="records" aria-pressed="false">لديهم سجلات ('+withRecords+')</button><button type="button" data-employee-filter="empty" aria-pressed="false">بلا سجلات ('+(staffList.length-withRecords)+')</button></div></div>'+
           '<p id="managerEmployeeResults" class="manager-directory-results">عرض '+staffList.length+' من '+staffList.length+' موظف</p>'+
           '<div class="manager-employee-list">'+(staffList.length?staffList.map(p=>'<button type="button" class="manager-employee-card" data-open-employee="'+p.id+'" data-has-records="'+(hasRecords(p)?'true':'false')+'" data-search="'+esc([p.full_name,p.employee_number,p.job_title].filter(Boolean).join(' ').toLowerCase())+'"><span class="manager-avatar">♙</span><span class="manager-employee-info"><b>'+esc(p.full_name)+'</b><small>'+esc(p.job_title||'موظف')+' · '+esc(p.employee_number||'—')+'</small><small>'+Number(counts[p.id].daily)+' أعمال يومية · '+Number(counts[p.id].coverage)+' تغطيات · '+counts[p.id].ster.size+' دورات تعقيم</small></span><span class="manager-employee-status '+(p.is_active?'is-active':'is-inactive')+'">'+(p.is_active?'نشط':'غير نشط')+'</span><span class="manager-card-arrow">‹</span></button>').join(''):notice('لا يوجد موظفون مسجلون في هذا المركز.'))+'</div>'+
           '<p id="managerEmployeeEmpty" class="manager-directory-empty" hidden>لا توجد نتائج تطابق البحث أو التصفية.</p>';
@@ -1778,7 +1782,7 @@
           let visible=0;
           target.querySelectorAll('[data-open-employee]').forEach(card=>{
             const matchesQuery=(card.dataset.search||'').includes(q);
-            const matchesFilter=employeeFilter==='all'||(employeeFilter==='records'?card.dataset.hasRecords==='true':card.dataset.hasRecords==='false');
+            const matchesFilter=employeeFilter==='all'||(employeeFilter==='pending'?card.dataset.pendingReview==='true':employeeFilter==='records'?card.dataset.hasRecords==='true':card.dataset.hasRecords==='false');
             card.hidden=!(matchesQuery&&matchesFilter);if(!card.hidden)visible++;
           });
           const results=$('managerEmployeeResults');if(results)results.textContent='عرض '+visible+' من '+staffList.length+' موظف';
