@@ -881,7 +881,7 @@
       const [canvas,JsPDF]=await Promise.all([renderReportCanvas(source),loadJsPDF()]);
       const pdf=new JsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
       pdf.addImage(canvas.toDataURL('image/jpeg',0.94),'JPEG',0,0,210,297,undefined,'FAST');
-      const safe=(title||'mudamid-report').replace(/[^\\p{L}\\p{N}-]+/gu,'-').replace(/^-|-$/g,'')||'mudamid-report';
+      const safe=(title||'mudamid-report').replace(/[^a-zA-Z0-9-]+/g,'-').replace(/^-|-$/g,'')||'mudamid-report';
       pdf.save(safe+'.pdf');
     }catch(error){alert(error.message||'تعذر إنشاء ملف PDF.');}
     finally{if(button){button.disabled=false;button.textContent=oldText||'تحميل التقرير PDF';}}
