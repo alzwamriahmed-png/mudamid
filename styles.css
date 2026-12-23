@@ -1748,3 +1748,12 @@ body{background:var(--background);color:var(--text)}
  #dashboard #contentPanel:has(.manager-hero) .manager-directory-stats b{font-size:17px}
  #dashboard #contentPanel:has(.manager-hero) .manager-directory-stats small{font-size:8px}
 }
+
+/* Simple employee directory controls: no oversized statistic tiles */
+.manager-directory-tools{display:grid;gap:7px;margin:8px 0 5px}
+.manager-directory-search{min-height:38px;padding:0 10px;border-radius:10px}
+.manager-directory-search input{min-height:34px;font-size:12px}
+.manager-directory-filters{display:flex;flex-wrap:wrap;gap:5px}
+.manager-directory-filters button{min-height:30px;padding:4px 9px;font-size:10px;line-height:1.2;border-radius:8px}
+.manager-directory-results{margin:4px 0 8px;font-size:10px}
+@media(max-width:600px){.manager-directory-tools{gap:6px}.manager-directory-search{min-height:36px}.manager-directory-filters{gap:4px}.manager-directory-filters button{min-height:29px;padding:4px 7px;font-size:9px}}
