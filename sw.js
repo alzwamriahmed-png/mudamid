@@ -1,17 +1,16 @@
-const CACHE_NAME = "mudamid-shell-20261223-awards-v4";
+const CACHE_NAME = "mudamid-shell-20261223-awards-compact-v6";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261223-awards-v4",
+  "./styles.css?v=20261223-awards-compact-v6",
   "./supabase.js",
-  "./app.js?v=20261223-awards-v4",
+  "./app.js?v=20261223-awards-compact-v6",
   "./manifest.webmanifest?v=20261223-managerpanel2",
   "./assets/apple-touch-icon.png?v=20261223-managerpanel2",
   "./assets/mudamid-icon.svg?v=20261223-managerpanel2",
   "./test-lab.js?v=20261223-v50"
 ];
 
-// Activate the newly installed shell immediately after its required assets are cached.
 self.addEventListener("message", event => {
   if (event.data && event.data.type === "SKIP_WAITING") {
     event.waitUntil(self.skipWaiting());
@@ -43,6 +42,25 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Always revalidate HTML navigations so installed iOS apps don't stay on an old shell.
+  if (request.mode === "navigate" || url.pathname.endsWith("/index.html")) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response && response.ok) await cache.put("./index.html", response.clone());
+        return response;
+      } catch (error) {
+        return (await cache.match(request)) || (await cache.match("./index.html")) ||
+          new Response("لا يوجد اتصال بالإنترنت حالياً.", {
+            status: 503,
+            headers: { "Content-Type": "text/plain; charset=utf-8" }
+          });
+      }
+    })());
+    return;
+  }
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const cached = await cache.match(request);
@@ -52,10 +70,6 @@ self.addEventListener("fetch", event => {
       if (response && response.ok) await cache.put(request, response.clone());
       return response;
     } catch (error) {
-      if (request.mode === "navigate") {
-        const fallback = await cache.match("./index.html");
-        if (fallback) return fallback;
-      }
       return new Response("لا يوجد اتصال بالإنترنت حالياً.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" }
