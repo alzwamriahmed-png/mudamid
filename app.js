@@ -776,52 +776,58 @@
     if(window.html2canvas)return Promise.resolve(window.html2canvas);
     if(window.__mudamidHtml2CanvasPromise)return window.__mudamidHtml2CanvasPromise;
     window.__mudamidHtml2CanvasPromise=new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
+      const script=document.createElement('script');let settled=false;
+      const finish=error=>{if(settled)return;settled=true;clearTimeout(timer);if(error){window.__mudamidHtml2CanvasPromise=null;script.remove();reject(error);}else resolve(window.html2canvas);};
+      const timer=setTimeout(()=>finish(new Error('تأخر تحميل أداة الصورة. تحقق من الاتصال ثم أعد المحاولة.')),12000);
       script.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
-      script.onload=()=>window.html2canvas?resolve(window.html2canvas):reject(new Error('تعذر تشغيل أداة حفظ الصورة.'));
-      script.onerror=()=>reject(new Error('تعذر تحميل أداة حفظ الصورة. تحقق من الاتصال بالإنترنت.'));
+      script.onload=()=>window.html2canvas?finish():finish(new Error('تعذر تشغيل أداة حفظ الصورة.'));
+      script.onerror=()=>finish(new Error('تعذر تحميل أداة حفظ الصورة. تحقق من الاتصال بالإنترنت.'));
       document.head.appendChild(script);
     });
     return window.__mudamidHtml2CanvasPromise;
   }
+  function reportReady(targetId){const source=$(targetId);return !!(source&&source.dataset.reportReady==='true'&&source.textContent.trim());}
+  function setReportReady(targetId,ready){
+    const target=$(targetId);if(!target)return;target.dataset.reportReady=ready?'true':'false';
+    const map={achievementRows:['printAchievements','imageAchievements'],managerPerformanceRows:['managerPrintReport','managerImageReport'],saAchievementRows:['saPrint','saImage'],profileContent:['printProfile','imageProfile']};
+    (map[targetId]||[]).forEach(id=>{const b=$(id);if(b)b.disabled=!ready;});
+  }
   function printReport(targetId,title){
-    const source=$(targetId);if(!source){alert('لا يوجد تقرير جاهز للطباعة. اعرض التقرير أولاً.');return;}
+    const source=$(targetId);if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد الضغط على الطباعة.');return;}
     const root=document.createElement('section');root.id='mudamid-print-root';root.dir='rtl';
     const heading=document.createElement('h1');heading.textContent=title||'تقرير بصمة مضمد';root.appendChild(heading);
-    const clone=source.cloneNode(true);clone.removeAttribute('id');root.appendChild(clone);
-    document.body.appendChild(root);
-    const oldTitle=document.title;document.title=(title||'تقرير بصمة مضمد')+' - MUDAMID';
-    const cleanup=()=>{root.remove();document.title=oldTitle;window.removeEventListener('afterprint',cleanup);};
-    window.addEventListener('afterprint',cleanup,{once:true});
-    window.print();
-    setTimeout(cleanup,1800);
+    const clone=source.cloneNode(true);clone.removeAttribute('id');root.appendChild(clone);document.body.appendChild(root);
+    const oldTitle=document.title;document.title=(title||'تقرير بصمة مضمد')+' - MUDAMID';let cleaned=false;
+    const cleanup=()=>{if(cleaned)return;cleaned=true;root.remove();document.title=oldTitle;window.removeEventListener('afterprint',cleanup);};
+    window.addEventListener('afterprint',cleanup,{once:true});window.print();setTimeout(cleanup,60000);
   }
   async function downloadReportImage(targetId,title,button){
-    const source=$(targetId);if(!source){alert('لا يوجد تقرير جاهز لحفظه كصورة. اعرض التقرير أولاً.');return;}
+    const source=$(targetId);if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد حفظ الصورة.');return;}
     const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ تجهيز الصورة...';}
     try{
       const capture=await loadHtml2Canvas();
-      const canvas=await capture(source,{backgroundColor:'#ffffff',scale:2,useCORS:true,logging:false,windowWidth:Math.max(source.scrollWidth,source.clientWidth)});
+      const render=capture(source,{backgroundColor:'#ffffff',scale:1.5,useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(source.scrollWidth,source.clientWidth,320),windowHeight:Math.max(source.scrollHeight,source.clientHeight)});
+      const canvas=await Promise.race([render,new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز الصورة وقتاً طويلاً. أعد المحاولة أو استخدم الطباعة ثم حفظ PDF.')),20000))]);
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء ملف الصورة.')),'image/png'));
       const url=URL.createObjectURL(blob),link=document.createElement('a');
       const safe=(title||'mudamid-report').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')||'mudamid-report';
-      link.href=url;link.download=safe+'.png';document.body.appendChild(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1500);
+      link.href=url;link.download=safe+'.png';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
     }catch(error){alert(error.message||'تعذر حفظ التقرير كصورة.');}
     finally{if(button){button.disabled=false;button.textContent=oldText||'حفظ كصورة';}}
   }
   function wireReportActions(targetId,printId,imageId,title){
-    const printButton=$(printId),imageButton=$(imageId);
-    if(printButton)printButton.onclick=()=>printReport(targetId,title);
-    if(imageButton)imageButton.onclick=()=>downloadReportImage(targetId,title,imageButton);
+    const printButton=$(printId),imageButton=$(imageId),ready=reportReady(targetId);
+    if(printButton){printButton.disabled=!ready;printButton.onclick=()=>printReport(targetId,title);}
+    if(imageButton){imageButton.disabled=!ready;imageButton.onclick=()=>downloadReportImage(targetId,title,imageButton);}
   }
   async function superAdminAchievements(){
     const fromDefault=new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
     panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','saFrom','date','value="'+fromDefault+'" required')+formField('إلى تاريخ','saTo','date','value="'+today()+'" required')+'</div><button id="saLoad" class="primary" type="button">إنشاء تقرير جميع المراكز</button></div><div id="saAchievementRows">'+notice('حدد الفترة ثم أنشئ التقرير.')+'</div>');
     async function load(){
+      setReportReady('saAchievementRows',false);
       const from=$('saFrom').value,to=$('saTo').value;
       if(!from||!to||from>to){$('saAchievementRows').innerHTML=notice('الفترة المحددة غير صحيحة.');return;}
-      $('saAchievementRows').innerHTML=notice('جارٍ جمع بيانات المراكز...');
+      setReportReady('saAchievementRows',false);$('saAchievementRows').innerHTML=notice('جارٍ جمع بيانات المراكز...');
       try{
         const startAt=from+'T00:00:00+04:00',endAt=to+'T23:59:59.999+04:00';
         const collectAll=async build=>{
@@ -860,8 +866,8 @@
         const list=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
         const totals=list.reduce((t,c)=>{for(const k of ['daily','rooms','cotton','gauze','coverage','patients','pieces','external','initiatives','reports','openReports'])t[k]+=c[k];t.cycles+=c.cycles.size;return t;},{daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,pieces:0,external:0,initiatives:0,reports:0,openReports:0,cycles:0});
         $('saAchievementRows').innerHTML='<p class="small-note">الفترة: '+esc(from)+' إلى '+esc(to)+'</p><div class="stats-grid"><div class="stat"><b>'+totals.daily+'</b><small>سجلات أعمال يومية</small></div><div class="stat"><b>'+totals.coverage+'</b><small>فترات تغطية</small></div><div class="stat"><b>'+totals.cycles+'</b><small>دورات تعقيم</small></div><div class="stat"><b>'+totals.pieces+'</b><small>قطع معقمة</small></div><div class="stat"><b>'+totals.reports+'</b><small>بلاغات</small></div><div class="stat"><b>'+totals.openReports+'</b><small>بلاغات مفتوحة</small></div></div><div class="table-wrap"><table><thead><tr><th>المركز</th><th>الأعمال</th><th>الغرف</th><th>القطن</th><th>الشاش</th><th>غرفة المعاينة</th><th>المرضى الفعليون</th><th>نطاقات المرضى</th><th>دورات التعقيم</th><th>القطع</th><th>البلاغات</th></tr></thead><tbody>'+list.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+c.daily+'</td><td>'+c.rooms+'</td><td>'+c.cotton+'</td><td>'+c.gauze+'</td><td>'+c.coverage+'</td><td>'+c.patients+'</td><td>'+Object.entries(c.patientBands).filter(([,n])=>n).map(([k,n])=>coverageRangeLabels[k]+': '+n+' ('+coveragePercentText(k,null)+')').join('، ')+'</td><td>'+c.cycles.size+'</td><td>'+c.pieces+'</td><td>'+c.reports+' ('+c.openReports+' مفتوحة)</td></tr>').join('')+'</tbody><tfoot><tr><th>الإجمالي</th><th>'+totals.daily+'</th><th>'+totals.rooms+'</th><th>'+totals.cotton+'</th><th>'+totals.gauze+'</th><th>'+totals.coverage+'</th><th>'+totals.patients+'</th><th>—</th><th>'+totals.cycles+'</th><th>'+totals.pieces+'</th><th>'+totals.reports+'</th></tr></tfoot></table></div><div class="inline-actions report-export-actions"><button class="outline" type="button" id="saPrint">طباعة / حفظ PDF</button><button class="outline" type="button" id="saImage">حفظ كصورة</button></div>';
-        wireReportActions('saAchievementRows','saPrint','saImage','التقرير الشامل للمراكز');
-      }catch(err){$('saAchievementRows').innerHTML=notice('تعذر إنشاء تقرير المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
+        setReportReady('saAchievementRows',true);wireReportActions('saAchievementRows','saPrint','saImage','التقرير الشامل للمراكز');
+      }catch(err){setReportReady('saAchievementRows',false);$('saAchievementRows').innerHTML=notice('تعذر إنشاء تقرير المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
     }
     $('saLoad').onclick=load;load();
   }
@@ -870,9 +876,10 @@
     const defaultFrom=new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
     panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','aTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">طباعة / حفظ PDF</button><button id="imageAchievements" class="outline" type="button">حفظ كصورة</button></div></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
     async function load(){
+      setReportReady('achievementRows',false);
       const from=$('aFrom').value,to=$('aTo').value;
       if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة المحددة غير صحيحة.');return;}
-      $('achievementRows').innerHTML=notice('جارٍ جمع أعمالك من جميع الأقسام...');
+      setReportReady('achievementRows',false);$('achievementRows').innerHTML=notice('جارٍ جمع أعمالك من جميع الأقسام...');
       try{
         const startAt=from+'T00:00:00+04:00',endAt=to+'T23:59:59.999+04:00';
         const [daily,coverage,sterilization,external,initiatives,reports]=await Promise.all([
@@ -900,7 +907,8 @@
           section('المهام الخارجية',ex,x=>'<article class="record"><b>'+esc(x.task_title)+'</b><small>'+esc(x.task_date)+' · '+esc(x.destination||'')+'</small>'+(x.task_description?'<p>'+esc(x.task_description)+'</p>':'')+(x.notes?'<p>'+esc(x.notes)+'</p>':'')+'</article>','لا توجد مهام خارجية خلال الفترة.')+
           section('المبادرات والإنجازات',ini,x=>'<article class="record"><b>'+esc(x.title)+'</b><small>'+esc(x.initiative_date)+' · '+esc(({pending:'بانتظار المراجعة',approved:'معتمدة',rejected:'مرفوضة'}[x.status]||x.status))+'</small>'+(x.description?'<p>'+esc(x.description)+'</p>':'')+(x.review_note?'<p>ملاحظة المراجعة: '+esc(x.review_note)+'</p>':'')+'</article>','لا توجد مبادرات خلال الفترة.')+
           section('البلاغات المرسلة',rp,x=>'<article class="record"><b>'+esc(x.title)+'</b><small>'+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+' · '+esc(({new:'جديد',in_progress:'قيد المعالجة',closed:'مغلق'}[x.status]||x.status))+'</small><p>'+esc(x.description)+'</p>'+(x.closing_reason?'<p>سبب الإغلاق: '+esc(x.closing_reason)+'</p>':'')+'</article>','لا توجد بلاغات مرسلة خلال الفترة.');
-      }catch(error){$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+(error.message||'تحقق من اتصالك وصلاحيات الحساب.'));}
+        setReportReady('achievementRows',true);
+      }catch(error){setReportReady('achievementRows',false);$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+(error.message||'تحقق من اتصالك وصلاحيات الحساب.'));}
     }
     $('loadAchievements').onclick=load;
     wireReportActions('achievementRows','printAchievements','imageAchievements','تقرير إنجازاتي');
@@ -925,6 +933,7 @@
         '<h3>السيرة الوظيفية والتنقلات بين المراكز</h3>'+
         (history.length?'<ul>'+history.map(h=>'<li><b>'+esc(h.center_name||'مركز صحي')+'</b>'+(h.wilayat?' — '+esc(h.wilayat):'')+
         ' — من '+esc(h.start_date||'—')+' إلى '+esc(h.end_date||'حتى الآن')+'</li>').join('')+'</ul>':notice('لا توجد انتقالات مسجلة بعد.'))+'</div>';
+      setReportReady('profileContent',true);
       $('profileForm').onsubmit=async e=>{
         e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');
         try{const {error:saveError}=await db.rpc('mudamid_update_my_profile',{p_phone:$('pPhone').value.trim()||null,p_is_profile_visible:$('pVisible').checked});
@@ -1421,8 +1430,10 @@
     const defaultFrom=new Date(Date.now()-29*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
     target.innerHTML='<h3>تقرير إنجازات مسؤول التمريض</h3><p class="small-note">هذا التقرير يوثق الإجراءات التي نفذتها أنت، ولا يحكم على جودة العمل تلقائياً.</p><div class="data-form"><div class="two-fields">'+formField('من تاريخ','managerReportFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','managerReportTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="managerLoadReport" class="primary" type="button">عرض التقرير</button><button id="managerPrintReport" class="outline" type="button">طباعة / حفظ PDF</button><button id="managerImageReport" class="outline" type="button">حفظ كصورة</button></div></div><div id="managerPerformanceRows">'+notice('جارٍ إنشاء التقرير...')+'</div>';
     async function load(){
+      setReportReady('managerPerformanceRows',false);
       const from=$('managerReportFrom').value,to=$('managerReportTo').value;
       if(!from||!to||from>to){$('managerPerformanceRows').innerHTML=notice('الفترة المحددة غير صحيحة.');return;}
+      setReportReady('managerPerformanceRows',false);
       const warnings=[];
       const optional=async(label,query)=>{
         try{const result=await query;if(result.error){warnings.push(label+': '+result.error.message);return {data:[]};}return result;}
@@ -1460,10 +1471,11 @@
         '<h4>البلاغات التي أغلقتها</h4>'+((closed.data||[]).length?(closed.data||[]).map(x=>'<article class="record"><b>'+esc(closedReportTitles[x.report_id]||'بلاغ')+'</b><small>'+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(x.body||'تم إغلاق البلاغ.')+'</p></article>').join(''):notice('لا توجد عمليات إغلاق بلاغات بواسطتك خلال الفترة.'))+
         '<h4>مراجعات أعمال الموظفين</h4>'+((reviews.data||[]).length?(reviews.data||[]).map(x=>'<article class="record"><b>'+esc(({daily_task:'عمل يومي',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'}[x.work_type]||x.work_type))+'</b><small>'+esc(({approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة'}[x.review_status]||x.review_status))+' · '+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small><p>'+esc(x.note)+'</p></article>').join(''):notice('لا توجد مراجعات خلال الفترة.'))+
         '<h4>إجراءات أخرى</h4><p>متابعات البلاغات: '+(updates.data||[]).length+' · طلبات الاستعادة المعالجة: '+(recovery.data||[]).length+' · الرسائل المرسلة: '+(messages.data||[]).length+'</p>';
+      setReportReady('managerPerformanceRows',true);
     }
-    $('managerLoadReport').onclick=()=>load().catch(e=>$('managerPerformanceRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message));
+    $('managerLoadReport').onclick=()=>load().catch(e=>{setReportReady('managerPerformanceRows',false);$('managerPerformanceRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);});
     wireReportActions('managerPerformanceRows','managerPrintReport','managerImageReport','تقرير إنجازات مسؤول التمريض');
-    await load().catch(e=>$('managerPerformanceRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message));
+    await load().catch(e=>{setReportReady('managerPerformanceRows',false);$('managerPerformanceRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);});
   }
 
   async function centerAdminEmployeeDetail(employeeId){
