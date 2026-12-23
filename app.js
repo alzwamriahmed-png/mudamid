@@ -165,10 +165,12 @@
       if(summary)summary.insertAdjacentElement('afterend',target);
       else $('dashboard')?.appendChild(target);
     }
+    target.hidden=false;
     renderMyAwards('employeeAwardsPanel');
   }
   function homePanel(){
     const content=$('contentPanel');
+    const existingAwardsPanel=$('employeeAwardsPanel');if(existingAwardsPanel)existingAwardsPanel.hidden=employee?.role!=='employee';
     const welcome=$('dashboard').querySelector('.welcome'),motivationCard=$('dashboard').querySelector('.motivation'),summary=$('workSummary'),sectionHead=$('dashboard').querySelector('.section-head'),tiles=$('dashboard').querySelector('.tiles'),workspace=$('superAdminWorkspace');
     if(employee?.role==='center_admin'){
       if(welcome)welcome.hidden=true;if(motivationCard)motivationCard.hidden=true;if(summary)summary.hidden=true;if(sectionHead)sectionHead.hidden=true;if(tiles)tiles.hidden=true;if(workspace)workspace.hidden=true;
