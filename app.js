@@ -90,6 +90,49 @@
   const busy = (form, yes, label) => { const b=form.querySelector('[type=submit]'); if(!b)return; if(yes){b.dataset.old=b.textContent;b.disabled=true;b.textContent=label;}else{b.disabled=false;if(b.dataset.old){b.textContent=b.dataset.old;delete b.dataset.old;}} };
   function view(which){['login','register','resetPassword','dashboard'].forEach(id=>$(id).hidden=id!==which);$('logout').hidden=which!=='dashboard';}
   function roleLabel(r){return ({super_admin:'المسؤول العام للمنصة',center_admin:'مسؤول التمريض',employee:'موظف',admin:'حساب إداري قديم غير نشط'})[r]||'موظف';}
+  async function showFirstLoginWelcome(user,data){
+    if(!user?.id||!data||!['employee','center_admin'].includes(data.role))return;
+    const modal=$('firstLoginWelcome');
+    if(!modal)return;
+    try{
+      const {data:seen,error}=await db.from('mudamid_welcome_dismissals').select('user_id').eq('user_id',user.id).maybeSingle();
+      if(error)throw error;
+      if(seen)return;
+    }catch(error){
+      console.warn('تعذر التحقق من حالة رسالة الترحيب الأولى.',error);
+      return;
+    }
+    const isManager=data.role==='center_admin';
+    $('firstWelcomeTitle').textContent=isManager?'أهلاً بك… مسؤولاً عن رسالة عظيمة 🌿':'أهلاً بك في بصمة مضمد 🌿';
+    $('firstWelcomeText').textContent=isManager
+      ?'نرحب بك ونقدر المسؤولية التي تحملها في قيادة فريق التمريض وتنظيم العمل ومتابعة الإنجاز. المسؤولية أمانة وعدل وقدوة وحسن تعامل.'
+      :'نرحب بك في أسرتنا، ونسعد بانضمامك إلى المسيرة الإنسانية النبيلة. كل جهد تبذله وكل يد تمدها بالعون يترك أثراً.';
+    $('firstWelcomeDua').textContent=isManager
+      ?'نسأل الله أن يعينك على أداء الأمانة، ويرزقك الحكمة والعدل والرفق بالفريق، ويجعل قيادتك سبباً في الخير والتميز.'
+      :'نسأل الله أن يبارك في وقتك وعملك، ويكتب لك الأجر والتوفيق، ويجعل ما تقدمه في ميزان حسناتك.';
+    $('firstWelcomeSignature').textContent=isManager
+      ?'قائدٌ يقدّر الإنسان… يصنع فريقاً متميزاً.'
+      :'بصمتك في العمل… أثرٌ في حياة الآخرين.';
+    const button=$('firstWelcomeDone'),status=$('firstWelcomeStatus');
+    modal.hidden=false;
+    button.disabled=false;
+    button.textContent='ابدأ رحلتك';
+    status.textContent='';
+    button.onclick=async()=>{
+      button.disabled=true;
+      button.textContent='جارٍ الحفظ...';
+      const {error}=await db.from('mudamid_welcome_dismissals').insert({user_id:user.id});
+      if(error){
+        const {data:confirmed,error:checkError}=await db.from('mudamid_welcome_dismissals').select('user_id').eq('user_id',user.id).maybeSingle();
+        if(!checkError&&confirmed){modal.hidden=true;return;}
+        button.disabled=false;
+        button.textContent='ابدأ رحلتك';
+        status.textContent='تعذر حفظ تأكيد الاستلام. تحقق من الاتصال ثم حاول مرة أخرى.';
+        return;
+      }
+      modal.hidden=true;
+    };
+  }
   function chooseMotivation(){let p=-1;try{const saved=localStorage.getItem('mudamid_last_motivation');p=saved===null?-1:Number(saved);}catch(e){}let n=Math.floor(Math.random()*motivation.length);if(n===p)n=(n+1)%motivation.length;try{localStorage.setItem('mudamid_last_motivation',String(n));}catch(e){}return motivation[n];}
   async function loadEmployee(user){
     const {data,error}=await db.from('employees').select('id,full_name,username,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible,role,center_id,is_active').eq('auth_user_id',user.id).eq('is_active',true).maybeSingle();
@@ -118,6 +161,7 @@
       adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات';
     }
     view('dashboard');homePanel();
+    await showFirstLoginWelcome(user,data);
     await showAnnualOccasionGreeting(data.id);
     if(['employee','center_admin'].includes(data.role))showPendingCenterMessage();
   }
