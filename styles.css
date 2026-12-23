@@ -2421,3 +2421,11 @@ body{background:var(--background);color:var(--text)}
 #dashboard #contentPanel:has(.manager-hero) .manager-employee-info b{font-size:12px}
 #dashboard #contentPanel:has(.manager-hero) .manager-employee-info small{font-size:9px;line-height:1.45}
 #dashboard #contentPanel:has(.manager-hero) .manager-employee-status{font-size:8px;padding:4px 6px}
+
+/* Employee workspace: add a direct pending-review filter and keep cards calm on mobile */
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-filters{grid-template-columns:repeat(2,minmax(0,1fr));}
+#dashboard #contentPanel:has(.manager-hero) .manager-directory-filters button{min-height:36px;font-size:9px;}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-pending{color:var(--primary);font-weight:750;}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-card{align-items:center;min-height:62px;}
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-info{gap:3px;}
+@media(min-width:520px){#dashboard #contentPanel:has(.manager-hero) .manager-directory-filters{grid-template-columns:repeat(4,minmax(0,1fr));}}
