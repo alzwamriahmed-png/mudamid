@@ -1,10 +1,10 @@
-const CACHE_NAME = "mudamid-shell-20261223-superadmin-workspace-v2";
+const CACHE_NAME = "mudamid-shell-20261223-superadmin-workspace-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261223-superadmin-workspace-v2",
+  "./styles.css?v=20261223-superadmin-workspace-v3",
   "./supabase.js",
-  "./app.js?v=20261223-superadmin-workspace-v2",
+  "./app.js?v=20261223-superadmin-workspace-v3",
   "./manifest.webmanifest?v=20261223-managerpanel2",
   "./assets/apple-touch-icon.png?v=20261223-managerpanel2",
   "./assets/mudamid-icon.svg?v=20261223-managerpanel2",
