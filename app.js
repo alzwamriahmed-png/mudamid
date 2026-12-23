@@ -37,14 +37,14 @@
     const adminTile=document.querySelector('[data-admin-only="true"]');
     const isSuperAdmin=data.role==='super_admin';
     document.querySelectorAll('#dashboard [data-section]').forEach(tile=>{
-      if(isSuperAdmin) tile.hidden=tile.dataset.section!=='management';
+      if(isSuperAdmin) tile.hidden=false;
       else if(tile.dataset.employeeOnly==='true') tile.hidden=data.role!=='employee';
       else if(tile.dataset.adminOnly==='true') tile.hidden=!['super_admin','center_admin'].includes(data.role);
       else tile.hidden=false;
     });
     if(adminTile&&isSuperAdmin){
-      adminTile.querySelector('b').textContent='القسم التجميعي';
-      adminTile.querySelector('small').textContent='جميع أقسام التطبيق والتقارير الشاملة';
+      adminTile.querySelector('b').textContent='إدارة المنصة';
+      adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات والحسابات';
     }else if(adminTile){
       adminTile.querySelector('b').textContent='إدارة المنصة والمركز';
       adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات';
@@ -83,7 +83,9 @@
     if(welcome)welcome.hidden=false;if(motivationCard)motivationCard.hidden=false;if(sectionHead)sectionHead.hidden=false;if(tiles)tiles.hidden=false;
     if(employee?.role==='super_admin'){
       content.hidden=false;
-      content.innerHTML='<div class="panel-head"><div><h2>لوحة المسؤول العام</h2><p>جميع أقسام المنصة والتقارير في مكان واحد.</p></div></div><div class="notice">افتح القسم التجميعي للوصول إلى أقسام التطبيق، وإدارة المراكز والتسجيلات، ومراجعة تقارير المنصة.</div>';
+      content.hidden=true;
+      if($('workSummary'))$('workSummary').hidden=true;
+      return;
       if($('workSummary'))$('workSummary').hidden=true;
       return;
     }
@@ -1762,23 +1764,11 @@
     if(!['super_admin','center_admin'].includes(employee.role))return;
     const isSuper=employee.role==='super_admin';
     if(!isSuper){await centerAdminManagement();return;}
-    const sectionShortcuts=[
-      ['profile','الملف الوظيفي','بيانات الموظف والسيرة والتنقلات','◉'],
-      ['daily-work','الأعمال اليومية','الأعمال والكميات المنجزة','✓'],
-      ['coverage','غرفة المعاينة','تغطية أو مساعدة وعدد المرضى ونسبتهم','◷'],
-      ['sterilization','التعقيم','دورات التعقيم والأدوات والصور','✚'],
-      ['reports','البلاغات','المشكلات والأعطال والنواقص','!'],
-      ['external-tasks','المهام الخارجية','التكليفات خارج المركز','➜'],
-      ['initiatives','المبادرات','مبادرات وإنجازات المراكز','★'],
-      ['achievements','منجز والتقارير','استعراض السجلات والتقارير','▤'],
-      ['account','إعدادات الحساب','إعدادات الحساب وكلمة المرور','⚙']
-    ];
-    const shortcutHtml=isSuper?'<section class="super-aggregate"><div class="super-section-heading"><div><h3>الأقسام</h3><p>جميع أقسام التطبيق مجمّعة هنا. اختر القسم لفتحه.</p></div><span class="status">قسم واحد · '+sectionShortcuts.length+' أقسام فرعية</span></div><div class="super-section-grid">'+sectionShortcuts.map(x=>'<button type="button" class="super-section-tile" data-super-section="'+x[0]+'"><span class="super-section-icon">'+x[3]+'</span><span><b>'+x[1]+'</b><small>'+x[2]+'</small></span><span class="super-section-arrow">‹</span></button>').join('')+'</div></section>':'';
+    const shortcutHtml='';
     const overviewHtml=isSuper?'<section class="super-overview"><div class="super-overview-head"><div><h3>التقرير الشامل للتطبيق</h3><p>مؤشرات المراكز والموظفين والتسجيلات والأمان والملفات.</p></div><button type="button" class="outline small-btn" id="refreshSuperOverview">تحديث</button></div><div id="superAdminOverview">'+notice('جارٍ جمع مؤشرات التطبيق...')+'</div></section>':'';
     panel(titles.management,overviewHtml+shortcutHtml+'<div class="admin-tabs">'+(isSuper?'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="center-admin-requests">طلبات مسؤولي التمريض</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="activation-codes">رموز التفعيل</button><button class="outline" data-admin-tab="centers">المراكز</button><button class="outline" data-admin-tab="audit">سجل التعديلات</button>':'<button class="outline" data-admin-tab="requests">طلبات الموظفين</button><button class="outline" data-admin-tab="password-recovery">استعادة كلمة المرور</button><button class="outline" data-admin-tab="employees">الموظفون</button>')+'</div><div id="adminContent">'+notice('اختر أحد تبويبات الإدارة.')+'</div>');
     document.querySelectorAll('[data-admin-tab]').forEach(b=>b.onclick=()=>adminTab(b.dataset.adminTab));
     if(isSuper){
-      document.querySelectorAll('[data-super-section]').forEach(b=>b.onclick=()=>openSection(b.dataset.superSection).catch(e=>alert(e.message||'تعذر فتح القسم.')));
       $('refreshSuperOverview').onclick=renderSuperAdminOverview;
       renderSuperAdminOverview();
     }
