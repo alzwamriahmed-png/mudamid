@@ -2507,3 +2507,20 @@ body{background:var(--background);color:var(--text)}
 #dashboard #contentPanel .manager-pending-card .manager-attachments{margin-top:7px}
 #dashboard #contentPanel .manager-work-nav-modern{display:none!important}
 @media(min-width:560px){#dashboard #contentPanel .manager-pending-work{padding:15px}#dashboard #contentPanel .manager-pending-card{padding:13px}}
+
+/* Manager review clarity and center-wide pending queue */
+.manager-pending-card>p{color:#145b73;font-size:15px;font-weight:800;line-height:1.8;background:#eef7fa;border:1px solid #d6eaf0;border-radius:10px;padding:10px 12px;letter-spacing:.1px}
+.manager-global-pending-toggle{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 12px;width:100%;margin:12px 0;padding:14px 15px;border:1px solid #c9e3e9;border-radius:14px;background:linear-gradient(135deg,#edf8fa,#f7fbfc);color:#164e60;text-align:right;cursor:pointer}
+.manager-global-pending-toggle span{font-size:14px;font-weight:850}
+.manager-global-pending-toggle b{grid-column:2;grid-row:1/3;display:grid;place-items:center;min-width:42px;height:42px;border-radius:13px;background:#176b78;color:#fff;font-size:18px;font-weight:900}
+.manager-global-pending-toggle small{font-size:11px;color:#58727b}
+.manager-global-pending{display:grid;gap:8px;margin:0 0 14px}
+.manager-global-pending-head{display:flex;align-items:center;justify-content:space-between;padding:4px 2px;color:var(--text)}
+.manager-global-pending-head b{font-size:13px;font-weight:850}
+.manager-global-pending-head span{font-size:11px;color:var(--muted)}
+.manager-global-pending-item{display:grid;grid-template-columns:1fr auto;gap:4px 10px;width:100%;padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);text-align:right;color:var(--text)}
+.manager-global-pending-item b{font-size:12px;font-weight:800}
+.manager-global-pending-item small{font-size:10px;color:var(--muted)}
+.manager-global-pending-item p{grid-column:1/-1;margin:3px 0 0;color:#145b73;font-size:12px;font-weight:800;line-height:1.7}
+.manager-global-pending-type{font-size:10px;font-weight:800;color:#176b78}
+.manager-global-pending[hidden]{display:none!important}
