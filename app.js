@@ -118,26 +118,59 @@
       adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات';
     }
     view('dashboard');homePanel();
-    showBandageDayGreeting(data.id);
+    await showAnnualOccasionGreeting(data.id);
     if(['employee','center_admin'].includes(data.role))showPendingCenterMessage();
   }
-  // Annual Omani Bandaging Day greeting, using Oman local date
-  let bandageGreetingStorageKey=null;
-  function showBandageDayGreeting(employeeId){
+  // In-app annual celebrations use Oman local dates only; no device push notifications.
+  async function showAnnualOccasionGreeting(employeeId){
     const banner=$('omanBandageDay');
     if(!banner||!employeeId)return;
-    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
-    const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
-    if(values.month!=='06'||values.day!=='17')return;
-    bandageGreetingStorageKey='mudamid-bandage-day-'+values.year+'-'+employeeId;
-    try{if(localStorage.getItem(bandageGreetingStorageKey)==='shown')return;}catch(e){}
+    const date=today();
+    const fixed=[
+      {key:'nursing-day',date:date.slice(0,4)+'-05-12',title:'اليوم العالمي للتمريض',kicker:'12 مايو · اليوم العالمي للتمريض',message:'إلى كل فرد في أسرة التمريض: شكراً لعلمكم وإنسانيتكم وصبركم وعطائكم اليومي. أنتم قلب الرعاية الصحية، وبجهودكم تصنعون الطمأنينة والأمل.',signature:'كل التقدير لكم · فريق بصمة مضمد'},
+      {key:'bandage-day',date:date.slice(0,4)+'-06-17',title:'يوم المضمد العُماني',kicker:'17 يونيو · يوم المضمد العُماني',message:'إلى كل مضمد ومضمّضة في سلطنة عُمان: أنتم عنوان العطاء والرحمة، وبأيديكم المخلصة تصنعون فرقاً في حياة الناس كل يوم. نفخر برسالتكم، ونثمّن إخلاصكم وجهودكم التي تستحق كل تقدير. واصلوا التألق؛ فأنتم بصمة أثر لا تُنسى.',signature:'بكل فخر وامتنان · فريق بصمة مضمد'},
+      {key:'oman-women-day',date:date.slice(0,4)+'-10-17',title:'يوم المرأة العُمانية',kicker:'17 أكتوبر · يوم المرأة العُمانية',message:'نحتفي بالمرأة العُمانية وبعطائها وإسهاماتها في خدمة الوطن والمجتمع، ونخص بالتقدير كل امرأة تعمل بإخلاص في القطاع الصحي وتترك أثراً إنسانياً كل يوم.',signature:'كل عام والمرأة العُمانية مصدر فخر وإلهام'},
+      {key:'oman-youth-day',date:date.slice(0,4)+'-10-26',title:'يوم الشباب العُماني',kicker:'26 أكتوبر · يوم الشباب العُماني',message:'إلى شباب عُمان الطموح: أنتم طاقة الحاضر وأمل المستقبل. بعلمكم ومبادرتكم وإصراركم تتجدد فرص التطوير والتميز. واصلوا التعلم وصناعة الأثر.',signature:'كل عام وشباب عُمان بخير · فريق بصمة مضمد'}
+    ];
+    let event=fixed.find(item=>item.date===date)||null;
+    if(!event){
+      try{
+        const {data,error}=await db.from('mudamid_occasion_dates').select('occasion_key,occasion_year,event_date').eq('event_date',date).limit(1);
+        if(!error&&data?.length){
+          const row=data[0];
+          const islamic={
+            ramadan:{key:'ramadan',title:'تهنئة بحلول شهر رمضان',kicker:'رمضان المبارك',message:'مبارك عليكم شهر رمضان المبارك. نسأل الله أن يجعله شهر خير ورحمة وبركة، وأن يبارك جهودكم ويعينكم على أداء رسالتكم الإنسانية.',signature:'رمضان كريم · فريق بصمة مضمد'},
+            eid_fitr:{key:'eid-fitr',title:'عيد الفطر المبارك',kicker:'عيد الفطر المبارك',message:'كل عام وأنتم بخير. تقبّل الله صيامكم وطاعاتكم، وأعاد العيد عليكم وعلى أحبتكم بالصحة والفرح والطمأنينة.',signature:'عيدكم مبارك · فريق بصمة مضمد'},
+            eid_adha:{key:'eid-adha',title:'عيد الأضحى المبارك',kicker:'عيد الأضحى المبارك',message:'أضحى مبارك. نسأل الله أن يتقبل صالح أعمالكم، وأن يعيده عليكم وعلى عائلاتكم بالخير واليُمن والبركات.',signature:'كل عام وأنتم بخير · فريق بصمة مضمد'}
+          };
+          event=islamic[row.occasion_key]||null;
+          if(event)event.date=row.event_date;
+        }
+      }catch(error){console.warn('تعذر تحميل تواريخ المناسبات العُمانية.',error);}
+    }
+    if(!event)return;
+    const year=event.date.slice(0,4);
+    const storageKey='mudamid-occasion-'+event.key+'-'+year+'-'+employeeId;
+    try{if(localStorage.getItem(storageKey)==='shown')return;}catch(e){}
+    banner.classList.toggle('is-bandage-day',event.key==='bandage-day');
+    const fireworks=banner.querySelector('.bandage-fireworks');
+    if(fireworks)fireworks.hidden=event.key!=='bandage-day';
+    const kicker=banner.querySelector('.bandage-day-kicker');
+    const heading=banner.querySelector('.bandage-day-content strong');
+    const body=banner.querySelector('.bandage-day-content p');
+    const signature=banner.querySelector('.bandage-day-content small');
+    if(kicker)kicker.textContent=event.kicker;
+    if(heading)heading.textContent=event.title;
+    if(body)body.textContent=event.message;
+    if(signature)signature.textContent=event.signature;
+    banner.dataset.storageKey=storageKey;
     banner.hidden=false;
     const closeButton=$('closeBandageDay');
     if(closeButton&&!closeButton.dataset.bound){
       closeButton.dataset.bound='true';
       closeButton.addEventListener('click',()=>{
         banner.hidden=true;
-        try{if(bandageGreetingStorageKey)localStorage.setItem(bandageGreetingStorageKey,'shown');}catch(e){}
+        try{if(banner.dataset.storageKey)localStorage.setItem(banner.dataset.storageKey,'shown');}catch(e){}
       });
     }
   }
@@ -2252,6 +2285,51 @@
     $('refreshSuperOverview').onclick=renderSuperAdminOverview;
     await renderSuperAdminOverview();
   }
+  async function showOccasionsAdmin(){
+    if(employee?.role!=='super_admin')return;
+    const defaultYear=Number(today().slice(0,4))+1;
+    panel('المناسبات والتهاني','<p class="super-page-intro">تظهر التهاني تلقائياً داخل التطبيق فقط. المناسبات الثابتة مبرمجة مسبقاً، أما رمضان والعيدان فتُحدّث تواريخها هنا بعد الإعلان الرسمي في سلطنة عُمان.</p>'+
+      '<div class="occasion-admin-card"><label for="occasionAdminYear">السنة الميلادية</label><input id="occasionAdminYear" type="number" min="2026" max="2100" value="'+defaultYear+'">'+
+      '<div class="occasion-admin-fields">'+
+      '<label>بداية شهر رمضان<input id="occasionRamadan" type="date"></label>'+
+      '<label>عيد الفطر<input id="occasionEidFitr" type="date"></label>'+
+      '<label>عيد الأضحى<input id="occasionEidAdha" type="date"></label>'+
+      '</div><p class="occasion-admin-hint">أدخل التاريخ المعتمد لكل مناسبة عند صدور الإعلان العُماني الرسمي. اترك الحقل فارغاً إذا لم يُعلن التاريخ بعد.</p>'+
+      '<button type="button" class="primary" id="saveOccasionDates">حفظ تواريخ المناسبات</button><p id="occasionAdminMessage" class="hint" role="status"></p></div>');
+    const yearInput=$('occasionAdminYear');
+    const fields={ramadan:$('occasionRamadan'),eid_fitr:$('occasionEidFitr'),eid_adha:$('occasionEidAdha')};
+    async function loadDates(){
+      const year=Number(yearInput.value);
+      if(!Number.isInteger(year)||year<2026||year>2100){message('occasionAdminMessage','أدخل سنة صحيحة بين 2026 و2100.',true);return;}
+      message('occasionAdminMessage','جارٍ تحميل التواريخ...');
+      const {data,error}=await db.from('mudamid_occasion_dates').select('occasion_key,event_date').eq('occasion_year',year);
+      if(error){message('occasionAdminMessage','تعذر تحميل تواريخ المناسبات: '+error.message,true);return;}
+      Object.entries(fields).forEach(([key,input])=>{input.value=(data||[]).find(row=>row.occasion_key===key)?.event_date||'';});
+      message('occasionAdminMessage','يمكنك تحديث التواريخ عند صدور الإعلان الرسمي.');
+    }
+    yearInput.addEventListener('change',loadDates);
+    $('saveOccasionDates').addEventListener('click',async()=>{
+      const year=Number(yearInput.value);
+      if(!Number.isInteger(year)||year<2026||year>2100){message('occasionAdminMessage','أدخل سنة صحيحة بين 2026 و2100.',true);return;}
+      for(const [key,input] of Object.entries(fields)){
+        const value=input.value;
+        if(value&&Number(value.slice(0,4))!==year){message('occasionAdminMessage','تاريخ كل مناسبة يجب أن يكون ضمن السنة المحددة.',true);return;}
+      }
+      const button=$('saveOccasionDates');button.disabled=true;button.textContent='جارٍ الحفظ...';
+      try{
+        for(const [key,input] of Object.entries(fields)){
+          let result;
+          if(input.value)result=await db.from('mudamid_occasion_dates').upsert({occasion_key:key,occasion_year:year,event_date:input.value,updated_by:employee.id},{onConflict:'occasion_key,occasion_year'});
+          else result=await db.from('mudamid_occasion_dates').delete().eq('occasion_key',key).eq('occasion_year',year);
+          if(result.error)throw result.error;
+        }
+        message('occasionAdminMessage','تم حفظ التواريخ بنجاح. ستظهر التهنئة تلقائياً في يومها داخل التطبيق.');
+      }catch(error){message('occasionAdminMessage','تعذر حفظ التواريخ: '+error.message,true);}
+      finally{button.disabled=false;button.textContent='حفظ تواريخ المناسبات';}
+    });
+    await loadDates();
+  }
+
   async function showSuperAdminView(view){
     if(employee?.role!=='super_admin')return;
     document.querySelectorAll('[data-super-nav]').forEach(button=>{const active=button.dataset.superNav===view;button.classList.toggle('is-active',active);button.setAttribute('aria-current',active?'page':'false');});
@@ -2263,6 +2341,7 @@
         '<button type="button" class="super-home-card" data-super-home="platform"><span class="super-home-icon">⚙</span><b>إدارة المنصة</b><small>الطلبات ورموز التفعيل والاستعادة وسجل التعديلات</small></button>'+
         '<button type="button" class="super-home-card" data-super-home="report"><span class="super-home-icon">▤</span><b>التقرير الشامل</b><small>مؤشرات التطبيق والأداء والأمان والملفات</small></button>'+
         '<button type="button" class="super-home-card" data-super-home="feedback"><span class="super-home-icon">✎</span><b>ملاحظات التطبيق</b><small>مشكلات واقتراحات وطلبات تطوير</small></button>'+
+        '<button type="button" class="super-home-card" data-super-home="occasions"><span class="super-home-icon">✦</span><b>المناسبات والتهاني</b><small>تحديث تواريخ رمضان والعيدين وفق إعلان عُمان</small></button>'+
         '</section><section class="super-home-note"><b>مساحة إدارة موحدة</b><p>اختر القسم من الشريط العلوي للوصول السريع، أو استخدم البطاقات المختصرة أدناه.</p></section>');
       document.querySelectorAll('[data-super-home]').forEach(button=>button.onclick=()=>showSuperAdminView(button.dataset.superHome));
       return;
@@ -2278,6 +2357,7 @@
     if(view==='platform'){await management('audit');return;}
     if(view==='report'){await superAdminReport();return;}
     if(view==='feedback'){await appFeedbackAdmin();return;}
+    if(view==='occasions'){await showOccasionsAdmin();return;}
   }
   async function openSection(id){
     if(!employee||!sections.includes(id))return;if(id==='management'&&!['super_admin','center_admin'].includes(employee.role))return;
