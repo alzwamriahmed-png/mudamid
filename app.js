@@ -837,9 +837,9 @@
     const oldText=button?.textContent;
     if(button){button.disabled=true;button.textContent='جارٍ تجهيز الصورة...';}
     try{
-      const canvas=targetId==='managerPerformanceRows'?await renderManagerReportCanvas(source):await renderReportCanvas(source);
+      const canvas=targetId==='managerPerformanceRows'?await renderManagerReportCanvas(source):(targetId==='achievementRows'?await renderEmployeeReportCanvas(source):await renderReportCanvas(source));
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء ملف الصورة.')),'image/png'));
-      const safe=targetId==='managerPerformanceRows'?managerReportFileName(source,'png'):(title||'mudamid-report').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')+'.png';
+      const safe=targetId==='managerPerformanceRows'?managerReportFileName(source,'png'):(targetId==='achievementRows'?employeeReportFileName(source,'png'):(title||'mudamid-report').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')+'.png');
       const file=new File([blob],safe,{type:'image/png'});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
         await navigator.share({files:[file],title:title||'تقرير بصمة مضمد',text:'لحفظ التقرير في الاستديو اختر «حفظ الصورة» من قائمة المشاركة.'});
@@ -880,6 +880,25 @@
     const date=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
     return 'تقرير-أعمال-مسؤول-التمريض-'+clean+'-'+date+'.'+extension;
   }
+  function employeeReportFileName(source,extension){
+    const person=(source.querySelector('.employee-cv-identity b')?.textContent||employee.full_name||'الموظف').trim();
+    const clean=person.replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'').slice(0,48)||'الموظف';
+    const date=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
+    return 'تقرير-إنجازات-الموظف-'+clean+'-'+date+'.'+extension;
+  }
+  async function renderEmployeeReportCanvas(source){
+    const capture=await loadHtml2Canvas(),stage=document.createElement('div');
+    stage.setAttribute('aria-hidden','true');
+    stage.style.cssText='position:fixed;left:-12000px;top:0;width:794px;overflow:visible;background:#fff;direction:rtl;pointer-events:none;z-index:-1;';
+    const clone=source.cloneNode(true);clone.removeAttribute('id');
+    clone.style.cssText+=';display:block!important;width:794px!important;max-width:none!important;height:auto!important;min-height:0!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;background:#fff!important;';
+    stage.appendChild(clone);document.body.appendChild(stage);
+    try{
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const height=Math.max(1123,clone.scrollHeight,clone.getBoundingClientRect().height);
+      return await Promise.race([capture(clone,{backgroundColor:'#fff',scale:2,useCORS:true,allowTaint:false,logging:false,width:794,height,windowWidth:794,windowHeight:height,scrollX:0,scrollY:0}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز تقرير الموظف وقتاً طويلاً. أعد المحاولة.')),60000))]);
+    }finally{stage.remove();}
+  }
   async function renderManagerReportCanvas(source){
     const capture=await loadHtml2Canvas();
     const stage=document.createElement('div');
@@ -902,22 +921,32 @@
     if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد تحميل PDF.');return;}
     const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ إنشاء PDF...';}
     try{
-      const [canvas,JsPDF]=await Promise.all([targetId==='managerPerformanceRows'?renderManagerReportCanvas(source):renderReportCanvas(source),loadJsPDF()]);
+      const [canvas,JsPDF]=await Promise.all([targetId==='managerPerformanceRows'?renderManagerReportCanvas(source):(targetId==='achievementRows'?renderEmployeeReportCanvas(source):renderReportCanvas(source)),loadJsPDF()]);
       const pdf=new JsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-      pdf.setProperties({title:title||'تقرير بصمة مضمد',subject:'التقرير الإجمالي لأعمال مسؤول التمريض',author:'بصمة مضمد | MUDAMID',creator:'MUDAMID'});
+      pdf.setProperties({title:title||'تقرير بصمة مضمد',subject:targetId==='achievementRows'?'التقرير التفصيلي لإنجازات الموظف':'التقرير الإجمالي لأعمال مسؤول التمريض',author:'بصمة مضمد | MUDAMID',creator:'MUDAMID'});
       if(targetId==='managerPerformanceRows'){
         pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST');
+      }else if(targetId==='achievementRows'){
+        const pagePixels=1123,pageWidth=210,pageHeight=297,pageCanvas=document.createElement('canvas'),ctx=pageCanvas.getContext('2d');
+        const pages=Math.ceil(canvas.height/pagePixels);
+        for(let page=0;page<pages;page++){
+          const sliceHeight=Math.min(pagePixels,canvas.height-page*pagePixels);
+          pageCanvas.width=canvas.width;pageCanvas.height=sliceHeight;ctx.clearRect(0,0,pageCanvas.width,pageCanvas.height);
+          ctx.drawImage(canvas,0,page*pagePixels,canvas.width,sliceHeight,0,0,canvas.width,sliceHeight);
+          if(page>0)pdf.addPage();
+          pdf.addImage(pageCanvas.toDataURL('image/png'),'PNG',0,0,pageWidth,pageHeight*(sliceHeight/pagePixels),undefined,'FAST');
+        }
       }else{
         const pageW=210,pageH=297,scale=Math.min(pageW/canvas.width,pageH/canvas.height);
         const imageW=canvas.width*scale,imageH=canvas.height*scale;
         pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
       }
-      const blob=pdf.output('blob'),file=new File([blob],targetId==='managerPerformanceRows'?managerReportFileName(source,'pdf'):'Mudamid-Report.pdf',{type:'application/pdf'});
+      const blob=pdf.output('blob'),file=new File([blob],targetId==='managerPerformanceRows'?managerReportFileName(source,'pdf'):(targetId==='achievementRows'?employeeReportFileName(source,'pdf'):'Mudamid-Report.pdf'),{type:'application/pdf'});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
         await navigator.share({files:[file],title:'تقرير أعمال مسؤول التمريض',text:'اختر «حفظ في الملفات» لحفظ نسخة PDF على جهازك.'});
       }else{
         const url=URL.createObjectURL(blob),link=document.createElement('a');
-        link.href=url;link.download='Mudamid-Manager-Report.pdf';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
+        link.href=url;link.download=targetId==='managerPerformanceRows'?managerReportFileName(source,'pdf'):(targetId==='achievementRows'?employeeReportFileName(source,'pdf'):'Mudamid-Report.pdf');link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
         setTimeout(()=>URL.revokeObjectURL(url),60000);
         if(/iPhone|iPad|iPod/i.test(navigator.userAgent))alert('إذا فُتح ملف PDF للمعاينة، اضغط مشاركة ثم اختر «حفظ في الملفات».');
       }
@@ -926,7 +955,7 @@
   }
   function wireReportActions(targetId,printId,imageId,title){
     const printButton=$(printId),imageButton=$(imageId),ready=reportReady(targetId);
-    if(printButton){printButton.disabled=!ready;printButton.onclick=()=>targetId==='managerPerformanceRows'?downloadReportPdf(targetId,title,printButton):printReport(targetId,title);}
+    if(printButton){printButton.disabled=!ready;printButton.onclick=()=>['managerPerformanceRows','achievementRows'].includes(targetId)?downloadReportPdf(targetId,title,printButton):printReport(targetId,title);}
     if(imageButton){imageButton.disabled=!ready;imageButton.onclick=()=>downloadReportImage(targetId,title,imageButton);}
   }
   async function superAdminAchievements(){
@@ -983,7 +1012,7 @@
   async function achievements(){
     if(employee.role==='super_admin')return superAdminAchievements();
     const defaultFrom=new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
-    panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','aTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">طباعة / حفظ PDF</button><button id="imageAchievements" class="outline" type="button">حفظ كصورة</button></div></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
+    panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','aTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">تحميل التقرير PDF</button><button id="imageAchievements" class="outline" type="button">حفظ التقرير كصورة</button></div><p class="small-note">يشمل التقرير جميع أقسام أعمالك وتفاصيلها. يتوزع PDF تلقائياً على صفحات A4 عند الحاجة؛ وعلى iPhone اختر «حفظ في الملفات» أو «حفظ الصورة» من قائمة المشاركة.</p></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
     async function load(){
       setReportReady('achievementRows',false);
       const from=$('aFrom').value,to=$('aTo').value;
@@ -991,20 +1020,23 @@
       setReportReady('achievementRows',false);$('achievementRows').innerHTML=notice('جارٍ جمع أعمالك من جميع الأقسام...');
       try{
         const startAt=from+'T00:00:00+04:00',endAt=to+'T23:59:59.999+04:00';
-        const [daily,coverage,sterilization,external,initiatives,reports]=await Promise.all([
+        const [daily,coverage,sterilization,external,initiatives,reports,centerResult]=await Promise.all([
           db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity,room_preparation_count,additional_work').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date'),
           db.from('coverage_records').select('coverage_date,start_time,end_time,coverage_type,patients_range,patients_count,notes').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date'),
           db.from('sterilization_log').select('batch_id,item_name,quantity,sterilization_date,sterilization_method,result,notes').eq('employee_id',employee.id).gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date'),
           db.from('external_tasks').select('task_date,task_title,destination,task_description,notes').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date'),
           db.from('center_initiatives').select('title,description,initiative_date,status,review_note').eq('created_by',employee.id).gte('initiative_date',from).lte('initiative_date',to).order('initiative_date'),
-          db.from('incident_reports').select('title,category,status,created_at,description,closing_reason').eq('reporter_employee_id',employee.id).gte('created_at',startAt).lte('created_at',endAt).order('created_at')
+          db.from('incident_reports').select('title,category,status,created_at,description,closing_reason').eq('reporter_employee_id',employee.id).gte('created_at',startAt).lte('created_at',endAt).order('created_at'),
+          db.from('health_centers').select('center_name').eq('id',employee.center_id).maybeSingle()
         ]);
-        for(const result of [daily,coverage,sterilization,external,initiatives,reports])if(result.error)throw result.error;
+        for(const result of [daily,coverage,sterilization,external,initiatives,reports,centerResult])if(result.error)throw result.error;
         const d=daily.data||[],c=coverage.data||[],st=sterilization.data||[],ex=external.data||[],ini=initiatives.data||[],rp=reports.data||[];
         const totalCotton=d.reduce((a,x)=>a+Number(x.cotton_quantity||0),0),totalGauze=d.reduce((a,x)=>a+Number(x.gauze_quantity||0),0),totalRooms=d.reduce((a,x)=>a+Number(x.room_preparation_count||0),0);
         const totalPieces=st.reduce((a,x)=>a+Number(x.quantity||0),0),cycles=new Set(st.map(x=>x.batch_id).filter(Boolean)).size;
         const section=(title,items,render,empty)=>'<h4>'+title+' ('+items.length+')</h4>'+(items.length?items.map(render).join(''):notice(empty));
-        $('achievementRows').innerHTML='<p class="small-note">الفترة: '+esc(from)+' إلى '+esc(to)+'</p><div class="stats-grid">'+
+        const centerName=centerResult.data?.center_name||'المركز الصحي',employeeName=employee.full_name||employee.name||'الموظف',employeeNumber=employee.employee_number||'غير مسجل';
+        const totalPatients=c.reduce((sum,x)=>sum+Number(x.patients_count||0),0),reportTotal=d.length+c.length+cycles+ex.length+ini.length+rp.length;
+        $('achievementRows').innerHTML='<article class="employee-premium-report manager-premium-report" dir="rtl"><header class="manager-premium-cover employee-cv-cover"><div class="manager-premium-brand">بصمة مضمد <span>· MUDAMID</span></div><div class="employee-cv-heading"><div><div class="manager-premium-kicker">السجل المهني للإنجاز</div><h2>التقرير التفصيلي<br>لأعمال الموظف</h2><p>ملخص موثق للأعمال اليومية والمهام والإنجازات</p></div><div class="employee-cv-total"><b>'+reportTotal+'</b><span>إجمالي السجلات</span></div></div><div class="manager-premium-period">الفترة: <b>'+esc(from)+'</b> — <b>'+esc(to)+'</b></div></header><section class="manager-premium-identity employee-cv-identity"><div><small>اسم الموظف</small><b>'+esc(employeeName)+'</b></div><div><small>الرقم الوظيفي</small><b>'+esc(employeeNumber)+'</b></div><div><small>المركز الصحي</small><b>'+esc(centerName)+'</b></div><div><small>تاريخ إصدار التقرير</small><b>'+esc(new Date().toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</b></div></section><section class="employee-cv-summary"><h3>مؤشرات الإنجاز</h3><div class="employee-cv-kpis"><div><b>'+d.length+'</b><span>الأعمال اليومية</span></div><div><b>'+totalRooms+'</b><span>الغرف المجهزة</span></div><div><b>'+totalCotton+'</b><span>كمية القطن</span></div><div><b>'+totalGauze+'</b><span>كمية الشاش</span></div><div><b>'+c.length+'</b><span>فترات المعاينة</span></div><div><b>'+totalPatients+'</b><span>المرضى المسجلون</span></div><div><b>'+cycles+'</b><span>دورات التعقيم</span></div><div><b>'+totalPieces+'</b><span>القطع المعقمة</span></div><div><b>'+ex.length+'</b><span>المهام الخارجية</span></div><div><b>'+ini.length+'</b><span>المبادرات</span></div><div><b>'+rp.length+'</b><span>البلاغات المرسلة</span></div></div></section><div class="employee-cv-details"><p class="employee-cv-period">تفاصيل الأعمال المسجلة خلال الفترة</p><div class="stats-grid">'+
           '<div class="stat"><b>'+d.length+'</b><small>سجلات أعمال يومية</small></div><div class="stat"><b>'+totalRooms+'</b><small>غرف مجهزة</small></div>'+
           '<div class="stat"><b>'+totalCotton+'</b><small>كمية القطن</small></div><div class="stat"><b>'+totalGauze+'</b><small>كمية الشاش</small></div>'+
           '<div class="stat"><b>'+c.length+'</b><small>فترات المعاينة</small></div><div class="stat"><b>'+cycles+'</b><small>دورات التعقيم</small></div>'+
@@ -1015,7 +1047,7 @@
           section('دورات التعقيم',st,x=>'<article class="record"><b>'+esc(x.item_name||'أداة معقمة')+' · '+Number(x.quantity||0)+' قطعة</b><small>'+new Date(x.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+' · '+esc(x.sterilization_method||'')+'</small>'+(x.result?'<p>النتيجة: '+esc(x.result)+'</p>':'')+(x.notes?'<p>'+esc(x.notes)+'</p>':'')+'</article>','لا توجد دورات تعقيم خلال الفترة.')+
           section('المهام الخارجية',ex,x=>'<article class="record"><b>'+esc(x.task_title)+'</b><small>'+esc(x.task_date)+' · '+esc(x.destination||'')+'</small>'+(x.task_description?'<p>'+esc(x.task_description)+'</p>':'')+(x.notes?'<p>'+esc(x.notes)+'</p>':'')+'</article>','لا توجد مهام خارجية خلال الفترة.')+
           section('المبادرات والإنجازات',ini,x=>'<article class="record"><b>'+esc(x.title)+'</b><small>'+esc(x.initiative_date)+' · '+esc(({pending:'بانتظار المراجعة',approved:'معتمدة',rejected:'مرفوضة'}[x.status]||x.status))+'</small>'+(x.description?'<p>'+esc(x.description)+'</p>':'')+(x.review_note?'<p>ملاحظة المراجعة: '+esc(x.review_note)+'</p>':'')+'</article>','لا توجد مبادرات خلال الفترة.')+
-          section('البلاغات المرسلة',rp,x=>'<article class="record"><b>'+esc(x.title)+'</b><small>'+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+' · '+esc(({new:'جديد',in_progress:'قيد المعالجة',closed:'مغلق'}[x.status]||x.status))+'</small><p>'+esc(x.description)+'</p>'+(x.closing_reason?'<p>سبب الإغلاق: '+esc(x.closing_reason)+'</p>':'')+'</article>','لا توجد بلاغات مرسلة خلال الفترة.');
+          section('البلاغات المرسلة',rp,x=>'<article class="record"><b>'+esc(x.title)+'</b><small>'+new Date(x.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+' · '+esc(({new:'جديد',in_progress:'قيد المعالجة',closed:'مغلق'}[x.status]||x.status))+'</small><p>'+esc(x.description)+'</p>'+(x.closing_reason?'<p>سبب الإغلاق: '+esc(x.closing_reason)+'</p>':'')+'</article>','لا توجد بلاغات مرسلة خلال الفترة.')+'</div><footer class="manager-premium-footer employee-cv-footer"><b>بصمة مضمد | MUDAMID</b><span>تقرير تفصيلي مستخرج من سجلات الموظف المسجلة في النظام.</span></footer></div></article>';
         setReportReady('achievementRows',true);
       }catch(error){setReportReady('achievementRows',false);$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+(error.message||'تحقق من اتصالك وصلاحيات الحساب.'));}
     }
