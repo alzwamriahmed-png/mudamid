@@ -153,7 +153,7 @@
       if(awards.error)throw awards.error;if(total.error)throw total.error;
       const rows=awards.data||[];
       const latest=rows[0];
-      target.innerHTML='<details class="employee-awards-details"><summary class="employee-awards-summary"><span class="awards-summary-icon">🏅</span><span class="awards-summary-copy"><b>أوسمتي</b><small>'+ (latest?'آخر وسام: '+esc(latest.goal?.title||'إنجاز جديد'):'ابدأ رحلتك نحو أول وسام') +'</small></span><span class="awards-count"><b>'+rows.length+'</b><small>وسام</small></span><span class="awards-expand" aria-hidden="true">⌄</span></summary><div class="employee-awards-content"><p class="employee-awards-intro">إنجازاتك الموثقة والأهداف التي حققتها.</p>'+
+      target.innerHTML='<details class="employee-awards-details"><summary class="employee-awards-summary"><span class="awards-summary-icon">'+esc(latest?.goal?.badge_icon||'🏅')+'</span><span class="awards-summary-copy"><b>أوسمتي</b><small>'+ (latest?'آخر وسام: '+esc(latest.goal?.title||'إنجاز جديد'):'ابدأ رحلتك نحو أول وسام') +'</small></span><span class="awards-count"><b>'+rows.length+'</b><small>وسام</small></span><span class="awards-expand" aria-hidden="true">⌄</span></summary><div class="employee-awards-content"><p class="employee-awards-intro">إنجازاتك الموثقة والأهداف التي حققتها.</p>'+
         (rows.length?'<div class="employee-awards-grid">'+rows.map(a=>'<article class="employee-award-card"><span class="employee-award-icon">'+esc(a.goal?.badge_icon||'🏅')+'</span><div><b>'+esc(a.goal?.title||'وسام إنجاز')+'</b><small>'+esc(a.goal?.description||'')+'</small><time>'+esc(new Date(a.awarded_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</time></div></article>').join('')+'</div>':'<div class="employee-awards-empty"><b>رحلتك نحو أول وسام تبدأ من هنا</b><p>واصل توثيق أعمالك الفعلية، وسيمنحك التطبيق الأوسمة تلقائياً عند تحقيق الأهداف.</p></div>')+
         '<p class="employee-awards-foot">1000 هدف موزعة على 10 مسارات إنجاز.</p></div></details>';
     }catch(error){target.innerHTML=notice('تعذر تحميل الأوسمة: '+(error.message||'تحقق من الاتصال والصلاحيات.'));}
@@ -163,9 +163,8 @@
     let target=$('employeeAwardsPanel');
     if(!target){
       target=document.createElement('section');target.id='employeeAwardsPanel';target.className='employee-awards-panel';
-      const summary=$('workSummary');
-      if(summary)summary.insertAdjacentElement('afterend',target);
-      else $('dashboard')?.appendChild(target);
+      const dashboard=$('dashboard');
+      if(dashboard)dashboard.appendChild(target);
     }
     target.hidden=false;
     renderMyAwards('employeeAwardsPanel');
@@ -429,6 +428,7 @@
       '<label for="appFeedbackTitle">عنوان مختصر</label><input id="appFeedbackTitle" maxlength="120" required placeholder="مثال: زر حفظ التقرير لا يعمل"><label for="appFeedbackDetails">التفاصيل</label><textarea id="appFeedbackDetails" maxlength="2000" rows="3" required placeholder="اشرح الملاحظة باختصار..."></textarea>'+
       '<p class="app-feedback-privacy">يرجى عدم كتابة أسماء المرضى أو أي بيانات صحية أو شخصية.</p><button type="submit" class="primary">إرسال للمسؤول العام</button><p id="appFeedbackMessage" class="hint" aria-live="polite"></p></form>'+
       '<section class="app-feedback-history"><div class="app-feedback-history-head"><b>ملاحظاتي السابقة</b><small>آخر 5 رسائل</small></div><div id="appFeedbackHistory">'+notice('جارٍ تحميل الملاحظات...')+'</div></section>');
+    $('contentPanel')?.scrollIntoView({behavior:'smooth',block:'start'});
     const form=$('appFeedbackForm');
     form.onsubmit=async event=>{event.preventDefault();message('appFeedbackMessage','');const values={reporter_employee_id:employee.id,center_id:employee.center_id||null,category:$('appFeedbackCategory').value,title:$('appFeedbackTitle').value.trim(),details:$('appFeedbackDetails').value.trim()};if(values.title.length<3||values.details.length<5){message('appFeedbackMessage','أضف عنواناً وتفاصيل أوضح.',true);return;}busy(form,true,'جارٍ الإرسال...');try{const {error}=await db.from('app_feedback').insert(values);if(error)throw error;form.reset();message('appFeedbackMessage','وصلت ملاحظتك إلى المسؤول العام. شكراً لمساهمتك.');await loadMyAppFeedback();}catch(error){message('appFeedbackMessage',error.message||'تعذر إرسال الملاحظة. حاول مرة أخرى.',true);}finally{busy(form,false);}};
     await loadMyAppFeedback();
@@ -437,7 +437,7 @@
     const target=$('appFeedbackHistory');if(!target||!employee)return;
     try{const {data,error}=await db.from('app_feedback').select('id,category,title,status,admin_reply,created_at').eq('reporter_employee_id',employee.id).order('created_at',{ascending:false}).limit(5);if(error)throw error;
       target.innerHTML=(data||[]).length?(data||[]).map(item=>'<article class="app-feedback-history-item"><div><b>'+esc(item.title)+'</b><span class="app-feedback-status status-'+esc(item.status)+'">'+esc(appFeedbackStatuses[item.status]||item.status)+'</span></div><small>'+esc(appFeedbackCategories[item.category]||item.category)+' · '+esc(new Date(item.created_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+(item.admin_reply?'<p class="app-feedback-reply"><b>رد المسؤول:</b> '+esc(item.admin_reply)+'</p>':'')+'</article>').join(''):notice('لم ترسل ملاحظات بعد.');
-    }catch(error){target.innerHTML=notice('تعذر تحميل ملاحظاتك السابقة.');}
+    }catch(error){target.innerHTML=notice('تعذر تحميل ملاحظاتك السابقة: '+(error.message||'تحقق من الاتصال والصلاحيات.'));}
   }
   async function refreshAppFeedbackBadge(){
     const badge=$('appFeedbackBadge');if(!badge||employee?.role!=='super_admin')return;
@@ -2298,7 +2298,7 @@
   document.querySelectorAll('[data-super-nav]').forEach(button=>button.addEventListener('click',()=>showSuperAdminView(button.dataset.superNav).catch(error=>alert(error.message||'تعذر فتح القسم.'))));
   $('appFeedbackShortcut')?.addEventListener('click',()=>openAppFeedback().catch(error=>alert(error.message||'تعذر فتح الملاحظات.')));
   document.querySelectorAll('[data-summary-period]').forEach(b=>b.addEventListener('click',()=>renderWorkSummary(b.dataset.summaryPeriod)));
-  db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;view('login');}});
+  db.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){recoveryMode=true;view('resetPassword');}if(event==='SIGNED_OUT'&&!recoveryMode&&!signingUp){employee=null;if($('appFeedbackShortcut'))$('appFeedbackShortcut').hidden=true;view('login');}});
   async function start(){if(recoveryMode){view('resetPassword');return;}view('login');try{const {data,error}=await db.auth.getSession();if(error)throw error;if(data.session?.user)await loadEmployee(data.session.user);}catch(e){await db.auth.signOut({scope:'local'}).catch(()=>{});view('login');message('loginMessage',e.message||'تعذر استعادة الجلسة.',true);}}
   start();
 
@@ -2388,7 +2388,7 @@
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
       const scope=new URL('./',location.href).href;
       let registration=await navigator.serviceWorker.getRegistration(scope);
-      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261223-managerpanel3',{updateViaCache:'none'});
+      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261223-network-first-v7',{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
         registration.waiting.postMessage({type:'SKIP_WAITING'});
@@ -2541,5 +2541,5 @@
   if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
   refreshInstallButton();
 
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261223-managerpanel3',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261223-network-first-v7',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 })();
