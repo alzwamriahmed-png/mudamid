@@ -580,7 +580,7 @@
   }
   async function superAdminRecordSection(kind){
     const config={
-      'daily-work':{table:'daily_tasks',date:'task_date',select:'id,employee_id,task_date,task_title,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,notes,attachment_paths'},
+      'daily-work':{table:'daily_tasks',date:'task_date',select:'id,employee_id,task_date,task_title,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,additional_work_items,attachment_metadata,notes,attachment_paths'},
       coverage:{table:'coverage_records',date:'coverage_date',select:'id,employee_id,center_id,coverage_date,start_time,end_time,coverage_type,patients_range,patients_count,notes,attachment_paths'},
       'external-tasks':{table:'external_tasks',date:'task_date',select:'id,employee_id,center_id,task_title,task_date,destination,task_description,notes,attachment_path'}
     }[kind];
@@ -607,7 +607,7 @@
       $('superAdminRecords').innerHTML=rowsData.length?rowsData.map((r,i)=>{
         const person=peopleMap[r.employee_id],center=centerAt(person,r),employeeName=person?.full_name||'موظف غير معروف';
         let details='';
-        if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'');
+        if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b><strong>'+Number(item.quantity||0)+'</strong></span>').join('')+'</div>':'');
         else if(kind==='coverage')details='<p>نوع المشاركة: '+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+' · '+esc(String(r.start_time||'').slice(0,5))+' – '+esc(String(r.end_time||'').slice(0,5))+'</p><p>المرضى: '+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · النسبة من 500: '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</p>';
         else details='<p>'+esc(r.destination||'الوجهة غير محددة')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'');
         if(r.notes)details+='<p class="small-note">'+esc(r.notes)+'</p>';
@@ -618,7 +618,7 @@
         const target=$('super-admin-attach-'+i);if(!target||!paths.length)continue;
         for(const path of paths){
           const signed=await db.storage.from('mudamid-files').createSignedUrl(path,300);
-          if(signed.data?.signedUrl)target.innerHTML+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح المرفق</a>';
+          if(signed.data?.signedUrl){const meta=(r.attachment_metadata||[]).find(item=>item&&item.path===path);const captured=meta?.captured_at?new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}):'';target.innerHTML+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح المرفق'+(captured?' · '+esc(captured):'')+'</a>';}
         }
       }
     }catch(err){$('superAdminRecords').innerHTML=notice('تعذر تحميل سجلات المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
@@ -2037,7 +2037,7 @@
     const {data:person,error:personError}=await db.from('employees').select('id,full_name,employee_number,email,contact_email,phone,job_title,hire_date,is_active,center_id').eq('id',employeeId).eq('center_id',employee.center_id).maybeSingle();
     if(personError)throw personError;if(!person)throw new Error('الموظف غير موجود ضمن مركزك.');
     const [daily,coverage,ster,external,initiatives,reviews]=await Promise.all([
-      db.from('daily_tasks').select('id,task_date,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,notes,attachment_paths,created_at').eq('employee_id',employeeId).order('task_date',{ascending:false}).limit(1000),
+      db.from('daily_tasks').select('id,task_date,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,additional_work_items,attachment_paths,attachment_metadata,notes,created_at').eq('employee_id',employeeId).order('task_date',{ascending:false}).limit(1000),
       db.from('coverage_records').select('id,coverage_date,start_time,end_time,coverage_type,patients_range,patients_count,notes,attachment_paths,created_at').eq('employee_id',employeeId).eq('center_id',employee.center_id).order('coverage_date',{ascending:false}).limit(1000),
       db.from('sterilization_log').select('id,batch_id,item_name,quantity,sterilization_date,sterilization_method,result,notes,photo_path,created_at').eq('employee_id',employeeId).order('sterilization_date',{ascending:false}).limit(1000),
       db.from('external_tasks').select('id,task_title,task_date,destination,task_description,notes,attachment_path,created_at').eq('employee_id',employeeId).eq('center_id',employee.center_id).order('task_date',{ascending:false}).limit(1000),
@@ -2090,7 +2090,7 @@
     for(const r of daily.data||[]){
       const paths=(r.attachment_paths||[]).filter(Boolean),uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
       const evidenceNote=paths.length?'<p class="manager-evidence-status">'+(duplicatePaths.length?'⚠ '+duplicatePaths.length+' صورة مكررة في سجلات أخرى · ':'✓ ')+uniquePaths.length+' صورة غير مكررة ضمن سجلات هذا الموظف. راجع محتوى الصورة عند الحاجة للتأكد من ارتباطها بالعمل.</p>':'<p class="manager-evidence-status muted">لا توجد صور مرفقة لهذا السجل.</p>';
-      html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
+      html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b><strong>'+Number(item.quantity||0)+'</strong></span>').join('')+'</div>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+(Array.isArray(r.attachment_metadata)&&r.attachment_metadata.length?'<div class="manager-capture-times">'+r.attachment_metadata.map(meta=>meta?.captured_at?'<small>وقت التصوير: '+esc(new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'').join('')+'</div>':'')+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
     }
     html+='</div></details>';
     html+='<details class="manager-section-fold"><summary><span>غرفة المعاينة</span><span class="manager-section-count">'+coverage.data.length+' سجل</span></summary><div class="manager-section-content">';
