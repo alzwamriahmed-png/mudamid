@@ -118,7 +118,7 @@
     }
     view('dashboard');homePanel();
     showBandageDayGreeting(data.id);
-    if(data.role==='employee')showPendingCenterMessage();
+    if(['employee','center_admin'].includes(data.role))showPendingCenterMessage();
   }
   // Annual Omani Bandaging Day greeting, using Oman local date
   let bandageGreetingStorageKey=null;
@@ -140,6 +140,33 @@
       });
     }
   }
+
+  async function renderMyAwards(targetId){
+    const target=$(targetId);if(!target||!employee||!['employee','center_admin'].includes(employee.role))return;
+    target.innerHTML='<div class="awards-loading">جارٍ تحميل أوسمتك...</div>';
+    try{
+      const [awards,total]=await Promise.all([
+        db.from('mudamid_employee_awards').select('id,awarded_at,goal:mudamid_achievement_goals(title,description,badge_icon,track_name,level,threshold)').eq('employee_id',employee.id).order('awarded_at',{ascending:false}).limit(1000),
+        db.from('mudamid_achievement_goals').select('id',{count:'exact',head:true})
+      ]);
+      if(awards.error)throw awards.error;if(total.error)throw total.error;
+      const rows=awards.data||[];
+      target.innerHTML='<div class="employee-awards-head"><div><span class="awards-eyebrow">MUDAMID · إنجازاتك</span><h3>أوسمتي</h3><p>كل وسام هنا حصلت عليه تلقائياً بعد تحقيق هدف موثق.</p></div><div class="awards-count"><b>'+rows.length+'</b><small>وسام</small></div></div>'+
+        (rows.length?'<div class="employee-awards-grid">'+rows.map(a=>'<article class="employee-award-card"><span class="employee-award-icon">'+esc(a.goal?.badge_icon||'🏅')+'</span><div><b>'+esc(a.goal?.title||'وسام إنجاز')+'</b><small>'+esc(a.goal?.description||'')+'</small><time>'+esc(new Date(a.awarded_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</time></div></article>').join('')+'</div>':'<div class="employee-awards-empty"><span>🏅</span><b>رحلتك نحو أول وسام تبدأ من هنا</b><p>واصل توثيق أعمالك الفعلية، وسيمنحك التطبيق الأوسمة تلقائياً عند تحقيق الأهداف.</p></div>')+
+        '<p class="employee-awards-foot">توجد '+Number(total.count||1000)+' هدفاً متدرجاً ضمن 10 مسارات للإنجاز.</p>';
+    }catch(error){target.innerHTML=notice('تعذر تحميل الأوسمة: '+(error.message||'تحقق من الاتصال والصلاحيات.'));}
+  }
+  function ensureEmployeeAwardsPanel(){
+    if(!employee||!['employee','center_admin'].includes(employee.role))return;
+    let target=$('employeeAwardsPanel');
+    if(!target){
+      target=document.createElement('section');target.id='employeeAwardsPanel';target.className='employee-awards-panel';
+      const summary=$('workSummary');
+      if(summary)summary.insertAdjacentElement('afterend',target);
+      else $('dashboard')?.appendChild(target);
+    }
+    renderMyAwards('employeeAwardsPanel');
+  }
   function homePanel(){
     const content=$('contentPanel');
     const welcome=$('dashboard').querySelector('.welcome'),motivationCard=$('dashboard').querySelector('.motivation'),summary=$('workSummary'),sectionHead=$('dashboard').querySelector('.section-head'),tiles=$('dashboard').querySelector('.tiles'),workspace=$('superAdminWorkspace');
@@ -158,6 +185,7 @@
     activeSummaryPeriod='all';
     renderWorkSummary('all');
     subscribeWorkSummaryRealtime();
+    ensureEmployeeAwardsPanel();
   }
   function updateSummaryClock(){
     try{
@@ -1274,6 +1302,7 @@
       centerMessageTimer=setTimeout(async()=>{
         try{await db.rpc('mudamid_mark_center_message_delivered',{p_delivery_id:item.delivery_id});}catch(e){}
         banner.hidden=true;
+        if(employee&&['employee','center_admin'].includes(employee.role))setTimeout(showPendingCenterMessage,300);
       },10000);
     }catch(e){console.warn('Center message could not be loaded:',e.message||e);}
   }
@@ -1392,6 +1421,7 @@
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
       '<button type="button" data-manager-tab="employees">الموظفون</button>'+
+      '<button type="button" data-manager-tab="awards">أوسمتي</button>'+
       '<button type="button" data-manager-tab="reports">البلاغات <span id="managerReportsBadge" class="manager-badge" hidden>0</span></button>'+
       '<button type="button" data-manager-tab="recovery">استعادة كلمة المرور <span id="managerRecoveryBadge" class="manager-badge" hidden>0</span></button>'+
       '<button type="button" data-manager-tab="messages">الرسائل والتنبيهات</button>'+
@@ -1495,6 +1525,9 @@
       if(tab==='overview'){
         target.innerHTML='<section class="manager-welcome manager-welcome-compact"><p>مرحباً بك في لوحة إدارة المركز. اختر أحد الأقسام أعلاه لمتابعة أعمال فريقك وإدارة احتياجات المركز.</p></section>';
         target.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.managerTab));
+      }else if(tab==='awards'){
+        target.innerHTML='<section id="managerMyAwards" class="manager-my-awards"></section>';
+        await renderMyAwards('managerMyAwards');
       }else if(tab==='employees'){
         const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
         if(error)throw error;
