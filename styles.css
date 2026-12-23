@@ -1627,3 +1627,51 @@ body{background:var(--background);color:var(--text)}
 .manager-employee-status.is-inactive{background:#f2f2f2;color:#666}
 .manager-directory-empty{padding:18px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);text-align:center;font-size:12px}
 @media(max-width:600px){.manager-directory-heading h3{font-size:16px}.manager-directory-stats{gap:6px}.manager-directory-stats article{padding:10px 4px}.manager-directory-stats b{font-size:20px}.manager-directory-stats small{font-size:9px}.manager-directory-filters button{font-size:9px}.manager-employee-card{padding:11px 9px;gap:7px}.manager-employee-status{font-size:8px;padding:4px 5px}}
+
+
+/* Center-admin dashboard refinement: priorities first, then a quieter center summary */
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities{
+ margin:0 0 12px;padding:13px;border-color:#dce8e4;background:#fff;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities-head h3{font-size:14px}
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities-clear{
+ display:flex;align-items:center;justify-content:center;min-height:42px;
+ background:#f3f8f5;color:#527267;font-weight:650;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-summary-heading{
+ display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 2px 8px;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-summary-heading h3{
+ margin:0;color:#294754;font-size:14px;font-weight:800;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-summary-heading p{
+ margin:0;color:#87948e;font-size:10px;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-kpis{margin:0 0 14px;gap:8px}
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi{
+ min-height:88px;display:flex;flex-direction:column;justify-content:center;
+ border-color:#e5ece9;border-radius:13px;box-shadow:0 2px 8px rgba(25,60,65,.025);
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi b{font-size:22px}
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi span{line-height:1.45}
+#dashboard #contentPanel:has(.manager-hero) .manager-updated{padding-top:2px}
+#dashboard #contentPanel:has(.manager-hero) .manager-navigation{
+ padding:11px 12px 9px;border-color:#dfe9e5;box-shadow:0 2px 9px rgba(25,60,65,.025);
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-tabs button{
+ min-height:38px;padding:8px 12px;font-size:11px;border-radius:10px;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-tabs button.active{
+ box-shadow:inset 0 0 0 1px rgba(23,107,103,.06);font-weight:800;
+}
+@media(max-width:700px){
+ #dashboard #contentPanel:has(.manager-hero) .manager-priorities{padding:10px;margin-bottom:11px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-summary-heading{margin:0 2px 7px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-summary-heading h3{font-size:13px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-summary-heading p{font-size:9px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-kpis{gap:7px;margin-bottom:12px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-kpi{min-height:79px;padding:9px;border-radius:11px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-kpi b{font-size:20px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-navigation{padding:10px 9px 8px}
+ #dashboard #contentPanel:has(.manager-hero) .manager-tabs button{min-height:36px;padding:7px 10px}
+}
