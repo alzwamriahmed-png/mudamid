@@ -398,7 +398,7 @@
       if(error)throw error;
       const centers=data||[];
       const emptyLabel=centers.length?'اختر المركز الصحي':'لا توجد مراكز نشطة حالياً';
-      employeeSelect.innerHTML='<option value="">'+emptyLabel+'</option>'+centers.map(c=>'<option value="'+esc(c.center_name)+'">'+esc(c.center_name)+'</option>').join('');
+      employeeSelect.innerHTML='<option value="">'+emptyLabel+'</option>'+centers.map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('');
       adminSelect.innerHTML='<option value="">'+emptyLabel+'</option>'+centers.map(c=>'<option value="'+c.id+'">'+esc(c.center_name)+'</option>').join('');
     }catch(err){
       employeeSelect.innerHTML='<option value="">تعذر تحميل المراكز</option>';
@@ -408,15 +408,15 @@
   }
   async function signUp(e){
     e.preventDefault();message('registerMessage','');
-    const requestType=$('regType').value,full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_name=requestType==='employee'?$('regCenter').value.trim():'',center_id=requestType==='center_admin'?$('regAdminCenter').value:'',activation_code=requestType==='center_admin'?$('regActivationCode').value.trim():'',phone=$('regPhone').value.trim()||null,password=$('regPassword').value,confirm=$('regConfirm').value;
-    if(full_name.length<3||employee_number.length<2||!email||(requestType==='employee'&&center_name.length<2)||(requestType==='center_admin'&&(!center_id||!activation_code))){message('registerMessage','أكمل البيانات المطلوبة بشكل صحيح.',true);return;}
+    const requestType=$('regType').value,full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_id=requestType==='employee'?$('regCenter').value:$('regAdminCenter').value,activation_code=requestType==='center_admin'?$('regActivationCode').value.trim():'',phone=$('regPhone').value.trim()||null,password=$('regPassword').value,confirm=$('regConfirm').value;
+    if(full_name.length<3||employee_number.length<2||!email||(requestType==='employee'&&!center_id)||(requestType==='center_admin'&&(!center_id||!activation_code))){message('registerMessage','أكمل البيانات المطلوبة بشكل صحيح.',true);return;}
     if(password.length<8){message('registerMessage','كلمة المرور يجب أن تكون 8 أحرف على الأقل.',true);return;}
     if(password!==confirm){message('registerMessage','كلمتا المرور غير متطابقتين.',true);return;}
     busy($('registerForm'),true,'جارٍ إرسال الطلب...');
     try{
       const metadata=requestType==='center_admin'
         ?{signup_source:'mudamid_center_admin',full_name,employee_number,phone,center_id,activation_code}
-        :{signup_source:'mudamid',full_name,employee_number,phone,center_name};
+        :{signup_source:'mudamid',full_name,employee_number,phone,center_id,contact_email:email||null};
       signingUp=true;const {data,error}=await db.auth.signUp({email,password,options:{data:metadata,emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
       if(!data.user)throw new Error('لم نستلم تأكيد إنشاء الحساب. أعد المحاولة لاحقاً.');
