@@ -1,8 +1,8 @@
-const CACHE_NAME = "mudamid-shell-20261223-managerpanel5";
+const CACHE_NAME = "mudamid-shell-20261223-managerpanel6";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261223-v36",
+  "./styles.css?v=20261223-v37",
   "./supabase.js",
   "./app.js?v=20261223-v71",
   "./manifest.webmanifest?v=20261223-managerpanel2",
