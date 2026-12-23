@@ -977,10 +977,11 @@
       '<button type="button" data-manager-tab="manager-report">تقارير إنجازاتي</button>'+
       '<button type="button" data-manager-tab="requests">طلبات التسجيل</button>'+
       '</nav></section>'+
+      '<div id="managerWorkspace" class="manager-workspace">'+notice('اختر أحد أقسام الإدارة.')+'</div>'+
       '<section id="managerPriorities" class="manager-priorities" aria-live="polite">'+notice('جارٍ تحميل الأولويات...')+'</section>'+
       '<div class="manager-summary-heading"><h3>ملخص المركز</h3><p>مؤشرات العمل تتحدث تلقائياً.</p></div>'+
       '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'+
-      '<div id="managerWorkspace">'+notice('اختر أحد أقسام الإدارة.')+'</div>');
+      );
     document.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>{
       document.querySelectorAll('[data-manager-tab]').forEach(x=>x.classList.toggle('active',x===b));
       centerAdminTab(b.dataset.managerTab);
@@ -1067,6 +1068,7 @@
 
   async function centerAdminTab(tab){
     const target=$('managerWorkspace');if(!target)return;
+    document.querySelectorAll('[data-manager-tab]').forEach(b=>b.classList.toggle('active',b.dataset.managerTab===tab));
     target.innerHTML=notice('جارٍ تحميل القسم...');
     try{
       if(tab==='overview'){
