@@ -837,11 +837,7 @@
     const oldText=button?.textContent;
     if(button){button.disabled=true;button.textContent='جارٍ تجهيز الصورة...';}
     try{
-      const capture=await loadHtml2Canvas();
-      const canvas=await Promise.race([
-        capture(source,{backgroundColor:'#ffffff',scale:Math.min(2,Math.max(1.5,(window.devicePixelRatio||1))),useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(source.scrollWidth,source.clientWidth,320),windowHeight:Math.max(source.scrollHeight,source.clientHeight),scrollX:0,scrollY:0}),
-        new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز الصورة وقتاً طويلاً. قلّل نطاق التقرير ثم أعد المحاولة.')),30000))
-      ]);
+      const canvas=await renderReportCanvas(source);
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء ملف الصورة.')),'image/png'));
       const safe=(title||'mudamid-report').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')||'mudamid-report';
       const file=new File([blob],safe+'.png',{type:'image/png'});
@@ -859,9 +855,40 @@
       if(button){button.disabled=false;button.textContent=oldText||'حفظ كصورة';}
     }
   }
+  function loadJsPDF(){
+    if(window.jspdf?.jsPDF)return Promise.resolve(window.jspdf.jsPDF);
+    if(window.__mudamidJsPdfPromise)return window.__mudamidJsPdfPromise;
+    window.__mudamidJsPdfPromise=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';script.async=true;
+      script.onload=()=>window.jspdf?.jsPDF?resolve(window.jspdf.jsPDF):reject(new Error('تعذر تحميل أداة PDF.'));
+      script.onerror=()=>reject(new Error('تعذر تحميل أداة PDF. تحقق من الاتصال بالإنترنت.'));
+      document.head.appendChild(script);
+    });
+    return window.__mudamidJsPdfPromise;
+  }
+  async function renderReportCanvas(source){
+    const capture=await loadHtml2Canvas();
+    return Promise.race([
+      capture(source,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(source.scrollWidth,source.clientWidth,320),windowHeight:Math.max(source.scrollHeight,source.clientHeight),scrollX:0,scrollY:0}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز التقرير وقتاً طويلاً. أعد المحاولة.')),30000))
+    ]);
+  }
+  async function downloadReportPdf(targetId,title,button){
+    const source=$(targetId);
+    if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد تحميل PDF.');return;}
+    const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ إنشاء PDF...';}
+    try{
+      const [canvas,JsPDF]=await Promise.all([renderReportCanvas(source),loadJsPDF()]);
+      const pdf=new JsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.94),'JPEG',0,0,210,297,undefined,'FAST');
+      const safe=(title||'mudamid-report').replace(/[^\\p{L}\\p{N}-]+/gu,'-').replace(/^-|-$/g,'')||'mudamid-report';
+      pdf.save(safe+'.pdf');
+    }catch(error){alert(error.message||'تعذر إنشاء ملف PDF.');}
+    finally{if(button){button.disabled=false;button.textContent=oldText||'تحميل التقرير PDF';}}
+  }
   function wireReportActions(targetId,printId,imageId,title){
     const printButton=$(printId),imageButton=$(imageId),ready=reportReady(targetId);
-    if(printButton){printButton.disabled=!ready;printButton.onclick=()=>printReport(targetId,title);}
+    if(printButton){printButton.disabled=!ready;printButton.onclick=()=>targetId==='managerPerformanceRows'?downloadReportPdf(targetId,title,printButton):printReport(targetId,title);}
     if(imageButton){imageButton.disabled=!ready;imageButton.onclick=()=>downloadReportImage(targetId,title,imageButton);}
   }
   async function superAdminAchievements(){
@@ -1472,7 +1499,7 @@
   async function centerAdminPerformanceReport(){
     const target=$('managerWorkspace');
     const defaultFrom=new Date(Date.now()-29*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
-    target.innerHTML='<section class="manager-report-toolbar"><div><h3>التقرير الإجمالي لأعمال مسؤول التمريض</h3><p class="small-note">تقرير رسمي موثق للإجراءات الإدارية والمراجعات التي نفذتها خلال الفترة المحددة.</p></div><div class="two-fields">'+formField('من تاريخ','managerReportFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','managerReportTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="managerLoadReport" class="primary" type="button">تحديث التقرير</button><button id="managerPrintReport" class="outline" type="button">طباعة / حفظ PDF</button><button id="managerImageReport" class="outline" type="button">حفظ الصورة في الاستديو</button></div><p class="small-note">على iPhone اختر «حفظ الصورة» من قائمة المشاركة لحفظ PNG في تطبيق الصور.</p></section><div id="managerPerformanceRows">'+notice('جارٍ إعداد التقرير...')+'</div>';
+    target.innerHTML='<section class="manager-report-toolbar"><div><h3>التقرير الإجمالي لأعمال مسؤول التمريض</h3><p class="small-note">تقرير رسمي موثق للإجراءات الإدارية والمراجعات التي نفذتها خلال الفترة المحددة.</p></div><div class="two-fields">'+formField('من تاريخ','managerReportFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','managerReportTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="managerLoadReport" class="primary" type="button">تحديث التقرير</button><button id="managerPrintReport" class="outline" type="button">تحميل التقرير PDF</button><button id="managerImageReport" class="outline" type="button">حفظ الصورة في الاستديو</button></div><p class="small-note">على iPhone اختر «حفظ الصورة» من قائمة المشاركة لحفظ PNG في تطبيق الصور.</p></section><div id="managerPerformanceRows">'+notice('جارٍ إعداد التقرير...')+'</div>';
     async function load(){
       setReportReady('managerPerformanceRows',false);
       const from=$('managerReportFrom').value,to=$('managerReportTo').value;
@@ -1491,22 +1518,21 @@
       const closedRows=closed.data||[],reviewRows=reviews.data||[],updateRows=updates.data||[],recoveryRows=recovery.data||[],messageRows=messages.data||[];
       const reviewIds=reviewRows.map(r=>r.id),reviewReplies=reviewIds.length?await optional('ردود الموظفين',db.from('employee_work_review_replies').select('id,review_id,author_employee_id,body,created_at').in('review_id',reviewIds)):{data:[]};
       const uniqueReviews=new Set(reviewRows.map(r=>r.work_type+':'+r.work_id)).size,approved=reviewRows.filter(r=>r.review_status==='approved').length,correction=reviewRows.filter(r=>r.review_status==='needs_correction').length,observation=reviewRows.filter(r=>r.review_status==='observation').length;
-      const uniqueClosed=new Set(closedRows.map(r=>r.report_id)).size,closedIds=[...new Set(closedRows.map(r=>r.report_id).filter(Boolean))],closedTitles=closedIds.length?await optional('عناوين البلاغات',db.from('incident_reports').select('id,title').in('id',closedIds)):{data:[]};
-      const titleMap=Object.fromEntries((closedTitles.data||[]).map(r=>[r.id,r.title])),replyRows=reviewReplies.data||[];
-      const total=reviewRows.length+updateRows.length+recoveryRows.length+messageRows.length;
-      const fmt=n=>Number(n||0).toLocaleString('ar-OM'),dt=v=>new Date(v).toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
+      const uniqueClosed=new Set(closedRows.map(r=>r.report_id)).size,replyRows=reviewReplies.data||[];
+      const followUps=Math.max(0,updateRows.length-closedRows.length),total=reviewRows.length+updateRows.length+recoveryRows.length+messageRows.length;
+      const fmt=n=>Number(n||0).toLocaleString('ar-OM');
       const centerName=centerResult.data?.center_name||'المركز الصحي',fullName=employee.full_name||employee.name||'مسؤول التمريض',number=employee.employee_number||'غير مسجل';
-      const types={daily_task:'الأعمال اليومية',coverage_record:'غرفة المعاينة',sterilization_batch:'دورة تعقيم',external_task:'مهمة خارجية',center_initiative:'مبادرة أو إنجاز'},states={approved:'مطابق',needs_correction:'يحتاج إلى تصحيح',observation:'ملاحظة مسجلة'};
-      const cards=[['إجمالي الإجراءات',total],['مراجعات الأعمال',reviewRows.length],['إغلاقات البلاغات',closedRows.length],['الرسائل الإدارية',messageRows.length]].map(x=>'<article class="manager-kpi manager-premium-kpi"><small>'+x[0]+'</small><b>'+fmt(x[1])+'</b><span>إجراء مسجل</span></article>').join('');
-      const rows=(arr,kind)=>arr.length?arr.map(x=>'<article class="manager-premium-row"><div><b>'+esc(kind==='close'?(titleMap[x.report_id]||'بلاغ مغلق'):kind==='review'?(types[x.work_type]||x.work_type||'عمل موظف'):kind==='update'?'متابعة بلاغ':kind==='recovery'?(x.event_type==='code_issued'?'إصدار رمز استعادة':'رفض طلب استعادة'):(x.title||'رسالة إدارية'))+'</b><p>'+esc(kind==='close'?(x.body||'تم إغلاق البلاغ.'):kind==='review'?(states[x.review_status]||x.review_status||'مراجعة')+(x.note?' · '+x.note:''):kind==='update'?(x.body||'تم تسجيل متابعة.'):kind==='recovery'?'إجراء متعلق باستعادة الحساب':x.audience==='center'?'إلى جميع موظفي المركز':'رسالة إدارية')+'</p></div><time>'+esc(dt(x.created_at))+'</time></article>').join(''):'<p class="small-note">لا توجد سجلات خلال الفترة المحددة.</p>';
-      $('managerPerformanceRows').innerHTML='<article id="managerPremiumReport" class="manager-premium-report" dir="rtl">'+
-        '<header class="manager-premium-cover"><div class="manager-premium-brand">بصمة مضمد <span>· MUDAMID</span></div><div class="manager-premium-kicker">التقرير الإداري الرسمي</div><h2>التقرير الإجمالي لأعمال<br>مسؤول التمريض</h2><p>ملخص موثق للأعمال والإجراءات الإدارية المنفذة</p><div class="manager-premium-period">الفترة: <b>'+esc(from)+'</b> — <b>'+esc(to)+'</b></div></header>'+
-        '<section class="manager-premium-identity"><div><small>اسم مسؤول التمريض</small><b>'+esc(fullName)+'</b></div><div><small>الرقم الوظيفي</small><b>'+esc(number)+'</b></div><div><small>اسم المركز الصحي</small><b>'+esc(centerName)+'</b></div><div><small>تاريخ إصدار التقرير</small><b>'+esc(new Date().toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</b></div></section>'+
-        '<section class="manager-premium-summary"><h3>الملخص التنفيذي</h3><div class="manager-kpis manager-report-kpis">'+cards+'</div><p>إجمالي الإجراءات الإدارية المسجلة خلال الفترة: <b>'+fmt(total)+'</b>. ويشمل ذلك المراجعات والردود والمتابعات وإغلاقات البلاغات وإجراءات الاستعادة والرسائل.</p></section>'+
-        '<section class="manager-premium-section"><h3>مؤشرات مراجعة الأعمال</h3><div class="manager-premium-breakdown">'+[['أعمال تمت مراجعتها',uniqueReviews],['مطابق',approved],['يحتاج إلى تصحيح',correction],['ملاحظات مسجلة',observation],['ردود الموظفين',replyRows.length],['بلاغات فريدة أُغلقت',uniqueClosed]].map(x=>'<div><b>'+fmt(x[1])+'</b><span>'+x[0]+'</span></div>').join('')+'</div></section>'+
-        '<section class="manager-premium-section"><h3>البلاغات التي أُغلقت</h3>'+rows(closedRows,'close')+'</section><section class="manager-premium-section"><h3>مراجعات أعمال الموظفين</h3>'+rows(reviewRows,'review')+'</section><section class="manager-premium-section"><h3>متابعات البلاغات</h3>'+rows(updateRows.slice(0,100),'update')+'</section><section class="manager-premium-section"><h3>إجراءات استعادة الحسابات</h3>'+rows(recoveryRows,'recovery')+'</section><section class="manager-premium-section"><h3>الرسائل الإدارية</h3>'+rows(messageRows,'message')+'</section>'+
+      const metrics=[['إجمالي الإجراءات',total],['مراجعات أعمال الموظفين',reviewRows.length],['البلاغات المغلقة',uniqueClosed],['متابعات البلاغات',followUps],['إجراءات استعادة الحساب',recoveryRows.length],['الرسائل الإدارية',messageRows.length]];
+      const metricCards=metrics.map(x=>'<div class="manager-cv-metric"><b>'+fmt(x[1])+'</b><span>'+x[0]+'</span></div>').join('');
+      const statusCards=[['مطابق',approved],['يحتاج إلى تصحيح',correction],['ملاحظات مسجلة',observation],['ردود الموظفين',replyRows.length]].map(x=>'<div class="manager-cv-status"><b>'+fmt(x[1])+'</b><span>'+x[0]+'</span></div>').join('');
+      $('managerPerformanceRows').innerHTML='<article id="managerPremiumReport" class="manager-premium-report manager-cv-report" dir="rtl">'+
+        '<header class="manager-premium-cover manager-cv-cover"><div class="manager-premium-brand">بصمة مضمد <span>· MUDAMID</span></div><div class="manager-cv-heading"><div><div class="manager-premium-kicker">ملف الأداء الإداري</div><h2>السيرة المهنية<br>لأعمال مسؤول التمريض</h2><p>ملخص الإنجاز والإجراءات الإدارية</p></div><div class="manager-cv-total"><b>'+fmt(total)+'</b><span>إجمالي إجراء</span></div></div><div class="manager-premium-period">الفترة: <b>'+esc(from)+'</b> — <b>'+esc(to)+'</b></div></header>'+
+        '<section class="manager-premium-identity manager-cv-identity"><div><small>مسؤول التمريض</small><b>'+esc(fullName)+'</b></div><div><small>الرقم الوظيفي</small><b>'+esc(number)+'</b></div><div><small>المركز الصحي</small><b>'+esc(centerName)+'</b></div><div><small>تاريخ إصدار التقرير</small><b>'+esc(new Date().toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</b></div></section>'+
+        '<section class="manager-cv-section"><h3>ملخص الأعمال والإنجازات</h3><div class="manager-cv-metrics">'+metricCards+'</div></section>'+
+        '<section class="manager-cv-section"><h3>جودة مراجعة أعمال الموظفين</h3><div class="manager-cv-statuses">'+statusCards+'</div><p class="manager-cv-note">تمت مراجعة <b>'+fmt(uniqueReviews)+'</b> عملاً مختلفاً، مع تسجيل نتائج المراجعة ومتابعة ردود الموظفين.</p></section>'+
+        '<section class="manager-cv-section manager-cv-highlight"><h3>المسؤوليات المنفذة خلال الفترة</h3><p>إغلاق البلاغات ومتابعتها، مراجعة أعمال الموظفين وتوثيق الملاحظات، متابعة طلبات استعادة الحسابات، وإصدار الرسائل الإدارية للمركز.</p></section>'+
         (warnings.length?'<aside class="manager-premium-warning">تنبيه: بعض البيانات لم تُحمّل بالكامل: '+warnings.map(esc).join(' · ')+'</aside>':'')+
-        '<footer class="manager-premium-footer"><b>بصمة مضمد | MUDAMID</b><span>أُنشئ هذا التقرير آلياً من السجلات الإدارية المسجلة في النظام.</span></footer></article>';
+        '<footer class="manager-premium-footer manager-cv-footer"><b>بصمة مضمد | MUDAMID</b><span>تقرير آلي مستخرج من السجلات الإدارية المعتمدة في النظام.</span></footer></article>';
       setReportReady('managerPerformanceRows',true);
     }
     $('managerLoadReport').onclick=()=>load().catch(e=>{setReportReady('managerPerformanceRows',false);$('managerPerformanceRows').innerHTML=notice('تعذر إنشاء التقرير: '+e.message);});
