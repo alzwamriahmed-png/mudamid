@@ -966,8 +966,8 @@
     const managerTitle='مسؤول التمريض'+(employee.job_title?' · '+employee.job_title:'');
     const managerMotivation=employee.motivationText||chooseMotivation();
     panel('لوحة مسؤول التمريض',
-      '<section class="manager-hero"><div class="manager-hero-copy"><small>MUDAMID · لوحة إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p><div class="manager-motivation"><span aria-hidden="true">✦</span><p>'+esc(managerMotivation)+'</p></div></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
-      '<section class="manager-navigation"><div class="manager-navigation-heading"><span>مساحة إدارة المركز</span><small>اختر القسم الذي تريد إدارته</small></div>'+
+      '<section class="manager-hero manager-hero-compact"><div class="manager-hero-copy"><small>MUDAMID · إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
+      '<section class="manager-navigation"><div class="manager-navigation-heading"><span>الأقسام</span><small>اختر القسم</small></div>'+
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
       '<button type="button" data-manager-tab="employees">الموظفون</button>'+
@@ -1018,7 +1018,7 @@
         '<article class="manager-kpi"><small>أعمال المركز اليوم</small><b>'+workCount+'</b><span>سجلات وأعمال مسجلة اليوم</span></article>'+
         '<article class="manager-kpi"><small>البلاغات المفتوحة</small><b class="'+((openReports.count||0)?'danger-text':'')+'">'+Number(openReports.count||0)+'</b><span>حتى إغلاقها ومعالجتها</span></article>'+
         '<article class="manager-kpi"><small>طلبات استعادة كلمة المرور</small><b class="'+(openCount?'danger-text':'')+'">'+openCount+'</b><span>طلبات استعادة نشطة بانتظار التأكيد أو الإجراء</span></article>'+
-        '<article class="manager-kpi"><small>بلاغات أغلقتها أنت</small><b>'+Number(closedByMe.count||0)+'</b><span>إجمالي البلاغات المغلقة بواسطتك</span></article>'+
+        '<p class="manager-closed-summary">بلاغات أغلقتها أنت: <b>'+Number(closedByMe.count||0)+'</b></p>'+
         '<p class="manager-updated">تحديث تلقائي للمؤشرات كل 25 ثانية · آخر تحديث '+new Date().toLocaleTimeString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>';
       await refreshCenterAdminPriorities();
       const rb=$('managerReportsBadge'),pb=$('managerRecoveryBadge');
@@ -1070,7 +1070,7 @@
     target.innerHTML=notice('جارٍ تحميل القسم...');
     try{
       if(tab==='overview'){
-        target.innerHTML='<section class="manager-welcome"><div class="manager-welcome-heading"><span>مساحة إدارة المركز</span><h3>نظرة عامة</h3><p>تابع احتياجات المركز وادعم فريقك من مكان واحد.</p></div><div class="manager-quick-grid"><button data-manager-tab="employees">ملفات الموظفين</button><button data-manager-tab="reports">متابعة البلاغات</button><button data-manager-tab="messages">إرسال رسالة للموظفين</button><button data-manager-tab="manager-report">تقارير إنجازاتي</button></div></section>';
+        target.innerHTML='<section class="manager-welcome manager-welcome-compact"><p>مرحباً بك في لوحة إدارة المركز. اختر أحد الأقسام أعلاه لمتابعة أعمال فريقك وإدارة احتياجات المركز.</p></section>';
         target.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.managerTab));
       }else if(tab==='employees'){
         const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
