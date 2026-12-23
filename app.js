@@ -142,7 +142,7 @@
   }
 
   async function renderMyAwards(targetId){
-    const target=$(targetId);if(!target||!employee||!['employee','center_admin'].includes(employee.role))return;
+    const target=$(targetId);if(!target||!employee||employee.role!=='employee')return;
     target.innerHTML='<div class="awards-loading">جارٍ تحميل أوسمتك...</div>';
     try{
       const [awards,total]=await Promise.all([
@@ -157,7 +157,7 @@
     }catch(error){target.innerHTML=notice('تعذر تحميل الأوسمة: '+(error.message||'تحقق من الاتصال والصلاحيات.'));}
   }
   function ensureEmployeeAwardsPanel(){
-    if(!employee||!['employee','center_admin'].includes(employee.role))return;
+    if(!employee||employee.role!=='employee')return;
     let target=$('employeeAwardsPanel');
     if(!target){
       target=document.createElement('section');target.id='employeeAwardsPanel';target.className='employee-awards-panel';
@@ -1423,7 +1423,6 @@
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
       '<button type="button" data-manager-tab="employees">الموظفون</button>'+
-      '<button type="button" data-manager-tab="awards">أوسمتي</button>'+
       '<button type="button" data-manager-tab="reports">البلاغات <span id="managerReportsBadge" class="manager-badge" hidden>0</span></button>'+
       '<button type="button" data-manager-tab="recovery">استعادة كلمة المرور <span id="managerRecoveryBadge" class="manager-badge" hidden>0</span></button>'+
       '<button type="button" data-manager-tab="messages">الرسائل والتنبيهات</button>'+
@@ -1527,9 +1526,6 @@
       if(tab==='overview'){
         target.innerHTML='<section class="manager-welcome manager-welcome-compact"><p>مرحباً بك في لوحة إدارة المركز. اختر أحد الأقسام أعلاه لمتابعة أعمال فريقك وإدارة احتياجات المركز.</p></section>';
         target.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.managerTab));
-      }else if(tab==='awards'){
-        target.innerHTML='<section id="managerMyAwards" class="manager-my-awards"></section>';
-        await renderMyAwards('managerMyAwards');
       }else if(tab==='employees'){
         const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
         if(error)throw error;
