@@ -406,25 +406,33 @@
       message('registerMessage','تعذر تحميل المراكز الصحية. حاول تحديث الصفحة.',true);
     }
   }
+  async function makeInternalAuthEmail(employeeNumber){
+    if(!window.crypto?.subtle||!window.TextEncoder)throw new Error('تعذر إنشاء معرّف تسجيل آمن. افتح التطبيق عبر الاتصال الآمن ثم أعد المحاولة.');
+    const normalized=String(employeeNumber||'').trim().toLowerCase();
+    const digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(normalized));
+    const hash=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+    return 'mudamid-'+hash+'@mudamid.invalid';
+  }
   async function signUp(e){
     e.preventDefault();message('registerMessage','');
     const requestType=$('regType').value,full_name=$('regName').value.trim(),employee_number=$('regNumber').value.trim(),email=$('regEmail').value.trim().toLowerCase(),center_id=requestType==='employee'?$('regCenter').value:$('regAdminCenter').value,activation_code=requestType==='center_admin'?$('regActivationCode').value.trim():'',phone=$('regPhone').value.trim()||null,password=$('regPassword').value,confirm=$('regConfirm').value;
-    if(full_name.length<3||employee_number.length<2||!email||(requestType==='employee'&&!center_id)||(requestType==='center_admin'&&(!center_id||!activation_code))){message('registerMessage','أكمل البيانات المطلوبة بشكل صحيح.',true);return;}
+    if(full_name.length<3||employee_number.length<2||(requestType==='employee'&&!center_id)||(requestType==='center_admin'&&(!center_id||!activation_code))){message('registerMessage','أكمل البيانات المطلوبة بشكل صحيح.',true);return;}
     if(password.length<8){message('registerMessage','كلمة المرور يجب أن تكون 8 أحرف على الأقل.',true);return;}
     if(password!==confirm){message('registerMessage','كلمتا المرور غير متطابقتين.',true);return;}
     busy($('registerForm'),true,'جارٍ إرسال الطلب...');
     try{
+      const authEmail=email||await makeInternalAuthEmail(employee_number);
       const metadata=requestType==='center_admin'
-        ?{signup_source:'mudamid_center_admin',full_name,employee_number,phone,center_id,activation_code}
+        ?{signup_source:'mudamid_center_admin',full_name,employee_number,phone,center_id,activation_code,contact_email:email||null}
         :{signup_source:'mudamid',full_name,employee_number,phone,center_id,contact_email:email||null};
-      signingUp=true;const {data,error}=await db.auth.signUp({email,password,options:{data:metadata,emailRedirectTo:location.origin+location.pathname}});
+      signingUp=true;const {data,error}=await db.auth.signUp({email:authEmail,password,options:{data:metadata,emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
       if(!data.user)throw new Error('لم نستلم تأكيد إنشاء الحساب. أعد المحاولة لاحقاً.');
       if(data.session)await db.auth.signOut({scope:'local'});
       $('registerForm').reset();$('regType').value='employee';syncRegistrationType();view('register');
       message('registerMessage',requestType==='center_admin'
-        ?'تم إرسال طلب مسؤول التمريض. ستصلك رسالة تأكيد البريد إن كانت مطلوبة، ولن يتفعل الحساب إلا بعد مراجعة وموافقة صاحب التطبيق.'
-        :'تم إنشاء طلب التسجيل. إذا طُلب تأكيد البريد، افتح رسالة التأكيد أولاً. لن تتمكن من الدخول حتى يراجع المسؤول طلبك ويعتمده.',false);
+        ?'تم إرسال طلب مسؤول التمريض بنجاح. لن تحتاج إلى تأكيد البريد، ولن يتفعل الحساب إلا بعد مراجعة وموافقة المسؤول العام.'
+        :'تم إرسال طلب التسجيل بنجاح. لن تحتاج إلى تأكيد البريد، ولن تتمكن من الدخول حتى يراجع مسؤول التمريض طلبك ويعتمده.',false);
     }catch(err){message('registerMessage','تعذر إرسال الطلب: '+(err.message||'تحقق من البيانات وحاول مجدداً.'),true);}
     finally{signingUp=false;busy($('registerForm'),false);}
   }
@@ -1298,13 +1306,13 @@
   async function profile(){
     panel(titles.profile,'<div id="profileContent">'+notice('جارٍ تحميل الملف...')+'</div><div class="inline-actions report-export-actions"><button id="printProfile" class="primary" type="button">طباعة / حفظ PDF</button><button id="imageProfile" class="outline" type="button">حفظ كصورة</button></div>');
     try{
-      const {data,error}=await db.from('employees').select('full_name,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible').eq('id',employee.id).single();
+      const {data,error}=await db.from('employees').select('full_name,employee_number,email,contact_email,phone,job_title,hire_date,professional_bio,is_profile_visible').eq('id',employee.id).single();
       if(error)throw error;
       const {data:cvData,error:cvError}=await db.rpc('mudamid_get_employee_cv',{p_employee_id:employee.id});
       if(cvError)throw cvError;
       const history=Array.isArray(cvData?.center_history)?cvData.center_history:[];
       $('profileContent').innerHTML='<div class="cv-sheet"><h2>'+esc(data.full_name)+'</h2><p>'+esc(data.job_title||'مضمد')+'</p>'+
-        '<p>الرقم الوظيفي: '+esc(data.employee_number||'—')+'</p><p>البريد الإلكتروني: '+esc(data.email||'—')+'</p>'+
+        '<p>الرقم الوظيفي: '+esc(data.employee_number||'—')+'</p><p>البريد الإلكتروني: '+esc(data.contact_email||'لم يُضف')+'</p>'+
         '<p>رقم الهاتف: '+esc(data.phone||'غير مسجل')+'</p><p>تاريخ التعيين: '+esc(data.hire_date||'—')+'</p>'+
         '<h3>النبذة المهنية</h3><p>'+esc(data.professional_bio||'لم تُضف نبذة مهنية بعد.')+'</p>'+
         '<form id="profileForm" class="data-form"><h3>إعدادات الملف والخصوصية</h3>'+
@@ -1670,13 +1678,13 @@
         await centerAdminPerformanceReport();
       }else if(tab==='requests'){
         const {data,error}=await db.from('registration_requests')
-          .select('id,full_name,email,employee_number,requested_center_name,created_at,phone')
+          .select('id,full_name,email,contact_email,employee_number,requested_center_name,created_at,phone')
           .eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending')
           .order('created_at',{ascending:true});
         if(error)throw error;
         target.innerHTML=(data||[]).length?(data||[]).map(r=>
           '<article class="record"><b>'+esc(r.full_name)+'</b>'+
-          '<small>'+esc(r.employee_number||'—')+' · '+esc(r.email)+'</small>'+
+          '<small>'+esc(r.employee_number||'—')+' · '+esc(r.contact_email||'لم يُضف بريداً')+'</small>'+
           '<small>تاريخ الطلب: '+new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</small>'+
           '<div class="admin-request" data-center-registration="'+r.id+'">'+
           '<input class="center-registration-note" placeholder="ملاحظة للمراجعة (اختياري)">'+
@@ -1919,7 +1927,7 @@
   async function centerAdminEmployeeDetail(employeeId){
     const target=$('managerWorkspace');
     target.innerHTML=notice('جارٍ تحميل ملف الموظف وأعماله...');
-    const {data:person,error:personError}=await db.from('employees').select('id,full_name,employee_number,email,phone,job_title,hire_date,is_active,center_id').eq('id',employeeId).eq('center_id',employee.center_id).maybeSingle();
+    const {data:person,error:personError}=await db.from('employees').select('id,full_name,employee_number,email,contact_email,phone,job_title,hire_date,is_active,center_id').eq('id',employeeId).eq('center_id',employee.center_id).maybeSingle();
     if(personError)throw personError;if(!person)throw new Error('الموظف غير موجود ضمن مركزك.');
     const [daily,coverage,ster,external,initiatives,reviews]=await Promise.all([
       db.from('daily_tasks').select('id,task_date,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,notes,attachment_paths,created_at').eq('employee_id',employeeId).order('task_date',{ascending:false}).limit(1000),
@@ -1966,7 +1974,7 @@
       return html+'</div>';
     };
     const reviewForm=(type,id)=>'<form class="manager-review-form" data-review-form data-work-type="'+type+'" data-work-id="'+id+'" data-employee-id="'+employeeId+'"><label>نتيجة المراجعة</label><select class="review-status"><option value="approved">مطابق</option><option value="observation">ملاحظة</option><option value="needs_correction">يحتاج إلى تصحيح</option></select><label>ملاحظة جاهزة (اختياري)</label><select class="review-template"><option value="">بدون ملاحظة جاهزة</option><option value="تمت مراجعة العمل والتوثيق المرفق.">تمت مراجعة العمل والتوثيق المرفق.</option><option value="العمل موثق بصورة واضحة، شكراً لجهودك.">العمل موثق بصورة واضحة، شكراً لجهودك.</option><option value="يرجى إضافة صورة توضح دليل العمل.">يرجى إضافة صورة توضح دليل العمل.</option><option value="يرجى توضيح تفاصيل العمل المسجل.">يرجى توضيح تفاصيل العمل المسجل.</option><option value="يرجى تصحيح البيانات وإعادة توثيق العمل.">يرجى تصحيح البيانات وإعادة توثيق العمل.</option></select><label>ملاحظة كتابية (اختياري)</label><textarea class="review-note" maxlength="2000" placeholder="اكتب ملاحظة أو توضيحاً إضافياً..."></textarea><button class="primary small-btn" type="submit">حفظ المراجعة</button></form>';
-    let html='<button type="button" class="outline small-btn" id="managerBackEmployees">العودة إلى الموظفين</button><section class="manager-employee-profile"><div class="manager-avatar large">♙</div><div><h3>'+esc(person.full_name)+'</h3><p>'+esc(person.job_title||'موظف')+' · '+esc(person.employee_number||'—')+'</p><small>'+esc(person.email||'')+' · '+(person.is_active?'نشط':'غير نشط')+'</small></div></section>'+
+    let html='<button type="button" class="outline small-btn" id="managerBackEmployees">العودة إلى الموظفين</button><section class="manager-employee-profile"><div class="manager-avatar large">♙</div><div><h3>'+esc(person.full_name)+'</h3><p>'+esc(person.job_title||'موظف')+' · '+esc(person.employee_number||'—')+'</p><small>'+esc(person.contact_email||'لم يُضف بريداً')+' · '+(person.is_active?'نشط':'غير نشط')+'</small></div></section>'+
       '';
     const dailyPhotoCounts=new Map();
     for(const record of daily.data||[])for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
@@ -2066,19 +2074,19 @@
       const target=$('adminContent');target.innerHTML=notice('جارٍ التحميل...');
       try{
         if(tab==='requests'){
-          let q=db.from('registration_requests').select('id,full_name,email,employee_number,requested_center_name,center_id,status,created_at,phone').eq('request_type','employee').eq('status','pending').order('created_at',{ascending:true});
+          let q=db.from('registration_requests').select('id,full_name,email,contact_email,employee_number,requested_center_name,center_id,status,created_at,phone').eq('request_type','employee').eq('status','pending').order('created_at',{ascending:true});
           const {data,error}=await q;if(error)throw error;
           const centers=isSuper?await db.from('health_centers').select('id,center_name').eq('status','active').order('center_name'):{data:[]};
-          target.innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.full_name)+'</b><small>الرقم الوظيفي: '+esc(r.employee_number)+' · '+esc(r.email)+'</small><p>المركز المطلوب: '+esc(r.requested_center_name||'غير محدد')+'</p><div class="admin-request" data-request="'+r.id+'">'+(isSuper?'<select class="req-center"><option value="">اختر المركز المعتمد</option>'+(centers.data||[]).map(c=>'<option value="'+c.id+'" '+(r.center_id===c.id?'selected':'')+'>'+esc(c.center_name)+'</option>').join('')+'</select>':'<p class="small-note">مراجعة الطلب ضمن المركز الصحي المسجل.</p>')+'<input class="req-note" placeholder="ملاحظة للمراجعة (اختياري)"><div class="inline-actions"><button class="primary small-btn" data-approve="'+r.id+'">اعتماد</button><button class="outline small-btn" data-reject="'+r.id+'">رفض</button></div></div></article>').join(''):notice('لا توجد طلبات معلقة.');
+          target.innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.full_name)+'</b><small>الرقم الوظيفي: '+esc(r.employee_number)+' · '+esc(r.contact_email||'لم يُضف بريداً')+'</small><p>المركز المطلوب: '+esc(r.requested_center_name||'غير محدد')+'</p><div class="admin-request" data-request="'+r.id+'">'+(isSuper?'<select class="req-center"><option value="">اختر المركز المعتمد</option>'+(centers.data||[]).map(c=>'<option value="'+c.id+'" '+(r.center_id===c.id?'selected':'')+'>'+esc(c.center_name)+'</option>').join('')+'</select>':'<p class="small-note">مراجعة الطلب ضمن المركز الصحي المسجل.</p>')+'<input class="req-note" placeholder="ملاحظة للمراجعة (اختياري)"><div class="inline-actions"><button class="primary small-btn" data-approve="'+r.id+'">اعتماد</button><button class="outline small-btn" data-reject="'+r.id+'">رفض</button></div></div></article>').join(''):notice('لا توجد طلبات معلقة.');
           document.querySelectorAll('[data-approve],[data-reject]').forEach(b=>b.onclick=async()=>{const wrap=b.closest('.admin-request'),id=b.dataset.approve||b.dataset.reject,centerSelect=wrap.querySelector('.req-center'),note=wrap.querySelector('.req-note').value.trim()||null;try{if(b.dataset.approve&&isSuper){const center=centerSelect?.value;if(!center)throw new Error('اختر المركز الصحي أولاً.');const {error:assignError}=await db.rpc('mudamid_assign_registration_center',{p_request_id:id,p_center_id:center});if(assignError)throw assignError;}const {error}=await db.rpc('mudamid_review_registration',{p_request_id:id,p_decision:b.dataset.approve?'approved':'rejected',p_note:note});if(error)throw error;adminTab('requests');}catch(e){alert(e.message||'تعذر تنفيذ الإجراء.');}});
         }else if(tab==='center-admin-requests'&&isSuper){
           const {data,error}=await db.from('registration_requests')
-            .select('id,full_name,email,employee_number,phone,requested_center_name,center_id,created_at,activation_code_id')
+            .select('id,full_name,email,contact_email,employee_number,phone,requested_center_name,center_id,created_at,activation_code_id')
             .eq('request_type','center_admin').eq('status','pending').order('created_at',{ascending:true});
           if(error)throw error;
           target.innerHTML=(data||[]).length?(data||[]).map(r=>
             '<article class="record"><b>'+esc(r.full_name)+'</b>'+
-            '<small>الرقم الوظيفي: '+esc(r.employee_number)+' · '+esc(r.email)+'</small>'+
+            '<small>الرقم الوظيفي: '+esc(r.employee_number)+' · '+esc(r.contact_email||'لم يُضف بريداً')+'</small>'+
             '<small>الهاتف: '+esc(r.phone||'غير مسجل')+'</small>'+
             '<p>المركز المطلوب إدارته: <b>'+esc(r.requested_center_name||'غير محدد')+'</b></p>'+
             '<small>تاريخ الطلب: '+esc(new Date(r.created_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>'+
@@ -2235,7 +2243,7 @@
           const centerId=tab.slice('center:'.length);
           const [{data:center,error:centerError},{data:staff,error:staffError}]=await Promise.all([
             db.from('health_centers').select('id,center_name,wilayat,governorate,status').eq('id',centerId).maybeSingle(),
-            db.from('employees').select('id,full_name,employee_number,email,phone,job_title,role,is_active,center_id').eq('center_id',centerId).order('full_name')
+            db.from('employees').select('id,full_name,employee_number,email,contact_email,phone,job_title,role,is_active,center_id').eq('center_id',centerId).order('full_name')
           ]);
           if(centerError)throw centerError;if(staffError)throw staffError;if(!center)throw new Error('المركز غير موجود أو لم يعد متاحاً.');
           const destinations=await db.from('health_centers').select('id,center_name').eq('status','active').neq('id',centerId).order('center_name');
@@ -2244,7 +2252,7 @@
             '<h3>'+esc(center.center_name)+'</h3><p>الحالة: <b>'+(center.status==='active'?'نشط':'موقوف مؤقتاً')+'</b> · الولاية: '+esc(center.wilayat||'—')+' · المحافظة: '+esc(center.governorate||'—')+'</p>'+
             '<h3>موظفو المركز ومسؤولو التمريض</h3>'+
             ((staff||[]).length?'<div class="table-wrap"><table><thead><tr><th>الاسم</th><th>الرقم الوظيفي</th><th>البريد الإلكتروني</th><th>المسمى</th><th>الدور</th><th>الحالة</th><th>الإدارة</th></tr></thead><tbody>'+
-              staff.map(r=>{const protectedAccount=['super_admin','admin'].includes(r.role)||r.id===employee.id;return '<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(r.email||'—')+'</td><td>'+esc(r.job_title||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+(r.is_active?'نشط':'غير نشط')+'</td><td>'+
+              staff.map(r=>{const protectedAccount=['super_admin','admin'].includes(r.role)||r.id===employee.id;return '<tr><td>'+esc(r.full_name)+'</td><td>'+esc(r.employee_number||'—')+'</td><td>'+esc(r.contact_email||'—')+'</td><td>'+esc(r.job_title||'—')+'</td><td>'+esc(roleLabel(r.role))+'</td><td>'+(r.is_active?'نشط':'غير نشط')+'</td><td>'+
                 (protectedAccount?'محمي':'<div class="account-admin-actions">'+(r.is_active?'<button type="button" class="outline small-btn" data-account-action="deactivate" data-account-id="'+r.id+'">إيقاف</button>':'<button type="button" class="outline small-btn" data-account-action="activate" data-account-id="'+r.id+'">تفعيل</button>')+'<button type="button" class="danger small-btn" data-account-action="delete" data-account-id="'+r.id+'">حذف نهائي</button></div>')+
                 (!protectedAccount&&r.is_active?'<div class="account-role-editor"><select data-center-role="'+r.id+'"><option value="employee" '+(r.role==='employee'?'selected':'')+'>موظف</option><option value="center_admin" '+(r.role==='center_admin'?'selected':'')+'>مسؤول التمريض</option></select><button class="outline small-btn" data-center-save-role="'+r.id+'">حفظ الدور</button></div>':'')+
               '</td></tr>';}).join('')+'</tbody></table></div>':notice('لا يوجد موظفون مرتبطون بهذا المركز حالياً.'))+
