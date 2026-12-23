@@ -1718,3 +1718,11 @@ body{background:var(--background);color:var(--text)}
  #dashboard #contentPanel:has(.manager-hero) .manager-priorities{padding:9px 10px;margin-bottom:9px}
  #dashboard #contentPanel:has(.manager-hero) .manager-closed-summary{margin:-3px 2px 9px}
 }
+
+
+/* Make the selected center-admin section unmistakably visible directly below the tabs. */
+#dashboard #contentPanel:has(.manager-hero) .manager-workspace{
+  display:block;position:relative;min-height:52px;margin:0 0 12px;padding:12px;
+  border:1px solid #dce8e4;border-radius:14px;background:#fff;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-workspace:empty{display:block;min-height:52px}
