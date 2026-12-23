@@ -71,7 +71,7 @@ declare
 begin
  v_employee_id:=coalesce(nullif(v_row->>'employee_id','')::uuid,nullif(v_row->>'created_by','')::uuid);
  if v_employee_id is null then return new; end if;
- select * into v_employee from public.employees where id=v_employee_id and is_active=true and role in('employee','center_admin');
+ select * into v_employee from public.employees where id=v_employee_id and is_active=true and role='employee';
  if not found then return new; end if;
  select jsonb_build_object(
   'daily_records',(select count(*) from public.daily_tasks d where d.employee_id=v_employee_id and coalesce(d.status,'completed')='completed'),
