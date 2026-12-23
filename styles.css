@@ -1831,3 +1831,30 @@ body{background:var(--background);color:var(--text)}
   #mudamid-print-root h3,#mudamid-print-root h4{break-after:avoid-page;page-break-after:avoid}
   #mudamid-print-root .stats-grid,#mudamid-print-root .manager-kpis{break-inside:avoid;page-break-inside:avoid}
 }
+
+/* Premium center-admin performance report */
+.manager-premium-report{background:#fff;color:#18313b;border:1px solid #d7e1e3;border-radius:18px;overflow:hidden;max-width:100%;box-shadow:0 8px 28px rgba(16,47,58,.08);font-family:Arial,Tahoma,sans-serif}
+.manager-premium-cover{padding:28px 24px 24px;background:linear-gradient(135deg,#102f3c,#176b67);color:#fff;text-align:right}
+.manager-premium-brand{font-size:14px;font-weight:800}.manager-premium-brand span{opacity:.7;font-weight:500}
+.manager-premium-kicker{margin-top:26px;font-size:11px;letter-spacing:1px;color:#c9e5df}
+.manager-premium-cover h2{font-size:27px;line-height:1.5;margin:8px 0;font-weight:800}
+.manager-premium-cover>p{font-size:13px;color:#e0efed;margin:0}
+.manager-premium-period{display:inline-flex;gap:6px;flex-wrap:wrap;margin-top:18px;padding:8px 12px;border:1px solid rgba(255,255,255,.3);border-radius:9px;font-size:12px;color:#e5f3f0}
+.manager-premium-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:#f6f9f9;border-bottom:1px solid #e1e9e9}
+.manager-premium-identity>div{padding:15px 18px;border-bottom:1px solid #e4ebeb;min-width:0}
+.manager-premium-identity small,.manager-premium-identity b{display:block}.manager-premium-identity small{font-size:11px;color:#71838a;margin-bottom:5px}.manager-premium-identity b{font-size:14px;overflow-wrap:anywhere;color:#18313b}
+.manager-premium-summary,.manager-premium-section{padding:20px 20px 6px}
+.manager-premium-report h3{font-size:16px;color:#155e5b;margin:0 0 13px;font-weight:800}
+.manager-premium-kpi{background:#f6f9f9!important;border:1px solid #e0e9e8;border-radius:12px;box-shadow:none!important;padding:13px!important;min-width:0}
+.manager-premium-kpi small{font-size:11px!important;color:#61757b}.manager-premium-kpi b{font-size:24px!important;color:#155e5b}.manager-premium-kpi span{display:block;font-size:10px;color:#75878c}
+.manager-premium-summary>p{font-size:12px;color:#52676d;line-height:1.8;margin:12px 0}
+.manager-premium-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.manager-premium-breakdown>div{padding:12px 8px;background:#f6f9f9;border-radius:10px;text-align:center;border:1px solid #e3ebea}
+.manager-premium-breakdown b,.manager-premium-breakdown span{display:block}.manager-premium-breakdown b{font-size:20px;color:#155e5b}.manager-premium-breakdown span{font-size:10px;color:#64787d;line-height:1.5}
+.manager-premium-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #e8eeee}
+.manager-premium-row:last-child{border-bottom:0}.manager-premium-row>div{min-width:0}.manager-premium-row b{font-size:13px;color:#243e46}.manager-premium-row p{font-size:12px;color:#60747a;line-height:1.6;margin:4px 0 0;overflow-wrap:anywhere}.manager-premium-row time{font-size:10px;color:#71858a;white-space:nowrap}
+.manager-premium-warning{margin:16px 20px;padding:12px;background:#fff7e8;border:1px solid #f0d9a8;border-radius:9px;color:#75531a;font-size:11px}
+.manager-premium-footer{margin-top:20px;padding:16px 20px;background:#f1f6f5;border-top:1px solid #e0e9e8;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#587077;font-size:10px}
+.manager-premium-footer b{color:#155e5b}
+@media(max-width:430px){.manager-premium-cover{padding:22px 18px}.manager-premium-cover h2{font-size:23px}.manager-premium-identity>div{padding:12px}.manager-premium-identity b{font-size:12px}.manager-premium-summary,.manager-premium-section{padding:16px 14px 5px}.manager-premium-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-premium-row{display:block}.manager-premium-row time{display:block;margin-top:6px}}
+@media print{.manager-premium-report{box-shadow:none;border:0;border-radius:0}.manager-premium-cover{print-color-adjust:exact;-webkit-print-color-adjust:exact}.manager-premium-section,.manager-premium-row{break-inside:avoid;page-break-inside:avoid}}
