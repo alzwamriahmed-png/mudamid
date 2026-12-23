@@ -802,6 +802,12 @@
         .select('id,task_date,room_preparation_count,additional_work,additional_work_items,attachment_paths,attachment_metadata,cotton_quantity,gauze_quantity,created_at')
         .eq('employee_id',employee.id).order('created_at',{ascending:false}).limit(40);
       if(error)throw error;
+      const dailyIds=(data||[]).map(record=>record.id);
+      const dailyReviews=dailyIds.length?await db.from('employee_work_reviews').select('work_id,review_status,created_at').eq('employee_id',employee.id).eq('work_type','daily_task').in('work_id',dailyIds).order('created_at',{ascending:false}):{data:[],error:null};
+      if(dailyReviews.error)throw dailyReviews.error;
+      const approvedDailyIds=new Set();
+      const latestDailyReview=new Set();
+      for(const review of dailyReviews.data||[]){if(latestDailyReview.has(review.work_id))continue;latestDailyReview.add(review.work_id);if(review.review_status==='approved')approvedDailyIds.add(review.work_id);}
       $('dailyRows').innerHTML=(data||[]).length?(data||[]).map((record,index)=>{
         const extras=Array.isArray(record.additional_work_items)?record.additional_work_items:[];
         const legacy=record.additional_work?'<p class="daily-legacy-extra"><b>أعمال إضافية:</b> '+esc(record.additional_work)+'</p>':'';
@@ -810,8 +816,10 @@
         return '<article class="daily-history-card"><div class="daily-history-top"><b>'+esc(record.task_date)+'</b><small>حُفظ في '+esc(dateText)+'</small></div><div class="daily-history-stats"><span><strong>'+Number(record.room_preparation_count||0)+'</strong><small>غرف</small></span><span><strong>'+Number(record.cotton_quantity||0)+'</strong><small>قطن</small></span><span><strong>'+Number(record.gauze_quantity||0)+'</strong><small>شاش</small></span></div>'+extraHtml+legacy+'<div id="daily-attachments-'+index+'" class="daily-history-photos"></div></article>';
       }).join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
       for(let index=0;index<(data||[]).length;index++){
-        const record=data[index],paths=Array.isArray(record.attachment_paths)?record.attachment_paths:[],metadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
-        const target=$('daily-attachments-'+index);if(!target||!paths.length)continue;
+        const record=data[index],isApproved=approvedDailyIds.has(record.id),paths=isApproved?[]:(Array.isArray(record.attachment_paths)?record.attachment_paths:[]),metadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
+        const target=$('daily-attachments-'+index);if(!target)continue;
+        if(isApproved){target.innerHTML='<small class="daily-approved-evidence">✓ تم اعتماد التوثيق من مسؤول التمريض</small>';continue;}
+        if(!paths.length)continue;
         for(let photoIndex=0;photoIndex<paths.length;photoIndex++){
           const path=paths[photoIndex],signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
           if(!signed.data?.signedUrl)continue;
@@ -2091,13 +2099,16 @@
     const reviewForm=(type,id)=>'<form class="manager-review-form" data-review-form data-work-type="'+type+'" data-work-id="'+id+'" data-employee-id="'+employeeId+'"><label>نتيجة المراجعة</label><select class="review-status"><option value="approved">مطابق</option><option value="observation">ملاحظة</option><option value="needs_correction">يحتاج إلى تصحيح</option></select><label>ملاحظة جاهزة (اختياري)</label><select class="review-template"><option value="">بدون ملاحظة جاهزة</option><option value="تمت مراجعة العمل والتوثيق المرفق.">تمت مراجعة العمل والتوثيق المرفق.</option><option value="العمل موثق بصورة واضحة، شكراً لجهودك.">العمل موثق بصورة واضحة، شكراً لجهودك.</option><option value="يرجى إضافة صورة توضح دليل العمل.">يرجى إضافة صورة توضح دليل العمل.</option><option value="يرجى توضيح تفاصيل العمل المسجل.">يرجى توضيح تفاصيل العمل المسجل.</option><option value="يرجى تصحيح البيانات وإعادة توثيق العمل.">يرجى تصحيح البيانات وإعادة توثيق العمل.</option></select><label>ملاحظة كتابية (اختياري)</label><textarea class="review-note" maxlength="2000" placeholder="اكتب ملاحظة أو توضيحاً إضافياً..."></textarea><button class="primary small-btn" type="submit">حفظ المراجعة</button></form>';
     let html='<button type="button" class="outline small-btn" id="managerBackEmployees">العودة إلى الموظفين</button><section class="manager-employee-profile"><div class="manager-avatar large">♙</div><div><h3>'+esc(person.full_name)+'</h3><p>'+esc(person.job_title||'موظف')+' · '+esc(person.employee_number||'—')+'</p><small>'+esc(person.contact_email||'لم يُضف بريداً')+' · '+(person.is_active?'نشط':'غير نشط')+'</small></div></section>'+
       '';
+    const latestDailyReviewById=new Map();
+    for(const review of reviews.data||[])if(review.work_type==='daily_task'&&!latestDailyReviewById.has(review.work_id))latestDailyReviewById.set(review.work_id,review);
+    const approvedDailyIds=new Set([...latestDailyReviewById.entries()].filter(([,review])=>review.review_status==='approved').map(([id])=>id));
     const dailyPhotoCounts=new Map();
-    for(const record of daily.data||[])for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
+    for(const record of daily.data||[])if(!approvedDailyIds.has(record.id))for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
     html+='<details class="manager-section-fold"><summary><span>الأعمال اليومية</span><span class="manager-section-count">'+daily.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(daily.data||[]).length)html+=notice('لا توجد أعمال يومية مسجلة.');
     for(const r of daily.data||[]){
-      const paths=(r.attachment_paths||[]).filter(Boolean),uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
-      const evidenceNote=paths.length?'<p class="manager-evidence-status">'+(duplicatePaths.length?'⚠ '+duplicatePaths.length+' صورة مكررة في سجلات أخرى · ':'✓ ')+uniquePaths.length+' صورة غير مكررة ضمن سجلات هذا الموظف. راجع محتوى الصورة عند الحاجة للتأكد من ارتباطها بالعمل.</p>':'<p class="manager-evidence-status muted">لا توجد صور مرفقة لهذا السجل.</p>';
+      const isDailyApproved=approvedDailyIds.has(r.id),storedPaths=(r.attachment_paths||[]).filter(Boolean),paths=isDailyApproved?[]:storedPaths,uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
+      const evidenceNote=isDailyApproved?'<p class="manager-evidence-status">✓ تم اعتماد التوثيق. أُخفيت الصور بعد المراجعة وحُفظت نتيجة الاعتماد.</p>':(paths.length?'<p class="manager-evidence-status">'+(duplicatePaths.length?'⚠ '+duplicatePaths.length+' صورة مكررة في سجلات أخرى · ':'✓ ')+uniquePaths.length+' صورة غير مكررة ضمن سجلات هذا الموظف. راجع محتوى الصورة عند الحاجة للتأكد من ارتباطها بالعمل.</p>':'<p class="manager-evidence-status muted">لا توجد صور مرفقة لهذا السجل.</p>');
       html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+(Array.isArray(r.attachment_metadata)&&r.attachment_metadata.length?'<div class="manager-capture-times">'+r.attachment_metadata.map(meta=>meta?.captured_at?'<small>وقت التصوير: '+esc(new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'').join('')+'</div>':'')+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
     }
     html+='</div></details>';
