@@ -1,10 +1,10 @@
-const CACHE_NAME = "mudamid-shell-20261223-awards-compact-v6";
+const CACHE_NAME = "mudamid-shell-20261223-network-first-v7";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261223-awards-compact-v6",
+  "./styles.css?v=20261223-network-first-v7",
   "./supabase.js",
-  "./app.js?v=20261223-awards-compact-v6",
+  "./app.js?v=20261223-network-first-v7",
   "./manifest.webmanifest?v=20261223-managerpanel2",
   "./assets/apple-touch-icon.png?v=20261223-managerpanel2",
   "./assets/mudamid-icon.svg?v=20261223-managerpanel2",
@@ -42,35 +42,21 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always revalidate HTML navigations so installed iOS apps don't stay on an old shell.
-  if (request.mode === "navigate" || url.pathname.endsWith("/index.html")) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      try {
-        const response = await fetch(request, { cache: "no-store" });
-        if (response && response.ok) await cache.put("./index.html", response.clone());
-        return response;
-      } catch (error) {
-        return (await cache.match(request)) || (await cache.match("./index.html")) ||
-          new Response("لا يوجد اتصال بالإنترنت حالياً.", {
-            status: 503,
-            headers: { "Content-Type": "text/plain; charset=utf-8" }
-          });
-      }
-    })());
-    return;
-  }
-
+  // Network-first for every same-origin app resource. This prevents future JS/CSS
+  // releases from remaining stale in an installed iOS PWA even if a query version
+  // was not manually changed. Cache is only the offline fallback.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cached = await cache.match(request);
-    if (cached) return cached;
+    const cacheKey = request.mode === "navigate" || url.pathname.endsWith("/index.html")
+      ? "./index.html"
+      : request;
     try {
-      const response = await fetch(request);
-      if (response && response.ok) await cache.put(request, response.clone());
+      const response = await fetch(request, { cache: "no-store" });
+      if (response && response.ok) await cache.put(cacheKey, response.clone());
       return response;
     } catch (error) {
-      return new Response("لا يوجد اتصال بالإنترنت حالياً.", {
+      const cached = await cache.match(cacheKey);
+      return cached || new Response("لا يوجد اتصال بالإنترنت حالياً.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" }
       });
