@@ -115,6 +115,16 @@
   <div class="welcome-copy"><p class="welcome-kicker">مساحة العمل الشخصية</p><h1 id="welcomeTitle">مرحباً بك</h1><p id="employeeInfo" class="welcome-meta"></p></div>
   <div class="welcome-emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M32 8c-13 0-23 10-23 23 0 7 2 13 5 19M32 15c-9 0-16 7-16 16 0 8 2 15 5 22M32 22c-5 0-9 4-9 9 0 9 2 16 5 23M32 29c-2 0-3 1-3 3 0 9 2 16 5 22M40 13c8 3 13 10 13 19 0 8-2 15-6 22M44 24c3 2 4 5 4 9 0 6-1 12-4 17M32 8c7 0 13 3 17 8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></div>
  </div>
+ <section id="superAdminWorkspace" class="super-admin-workspace" hidden aria-label="لوحة المسؤول العام">
+  <nav class="super-admin-nav" aria-label="أقسام إدارة التطبيق">
+   <button type="button" data-super-nav="home" class="is-active">الرئيسية</button>
+   <button type="button" data-super-nav="reports">البلاغات</button>
+   <button type="button" data-super-nav="experience">تجربة الأعمال</button>
+   <button type="button" data-super-nav="centers">المراكز</button>
+   <button type="button" data-super-nav="platform">إدارة المنصة</button>
+   <button type="button" data-super-nav="report">التقرير الشامل</button>
+  </nav>
+ </section>
  <section id="centerMessageBanner" class="center-message-banner" hidden aria-live="polite"></section>
  <section class="motivation" aria-label="رسالة اليوم"><span class="motivation-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8m0-12.8L5.6 18.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><div><small>رسالة اليوم</small><p id="motivationText"></p></div></section>
  <section id="workSummary" class="work-summary" aria-label="ملخص أعمالي">
@@ -150,6 +160,6 @@
  </details>
 </footer>
 <script src="./supabase.js"></script>
-<script src="app.js?v=20261223-superadmin-separate-sections"></script>
+<script src="app.js?v=20261223-superadmin-workspace-v2"></script>
 <script src="test-lab.js?v=20261223-v50"></script>
 </body></html>
