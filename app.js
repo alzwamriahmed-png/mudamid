@@ -837,10 +837,10 @@
     const oldText=button?.textContent;
     if(button){button.disabled=true;button.textContent='جارٍ تجهيز الصورة...';}
     try{
-      const canvas=await renderReportCanvas(source);
+      const canvas=targetId==='managerPerformanceRows'?await renderManagerReportCanvas(source):await renderReportCanvas(source);
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('تعذر إنشاء ملف الصورة.')),'image/png'));
-      const safe=(title||'mudamid-report').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')||'mudamid-report';
-      const file=new File([blob],safe+'.png',{type:'image/png'});
+      const safe=targetId==='managerPerformanceRows'?managerReportFileName(source,'png'):(title||'mudamid-report').replace(/[^\p{L}\p{N}-]+/gu,'-').replace(/^-|-$/g,'')+'.png';
+      const file=new File([blob],safe,{type:'image/png'});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
         await navigator.share({files:[file],title:title||'تقرير بصمة مضمد',text:'لحفظ التقرير في الاستديو اختر «حفظ الصورة» من قائمة المشاركة.'});
       }else{
@@ -873,17 +873,46 @@
       new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز التقرير وقتاً طويلاً. أعد المحاولة.')),30000))
     ]);
   }
+  function managerReportFileName(source,extension){
+    const cells=[...source.querySelectorAll('.manager-cv-identity b')];
+    const person=(cells[0]?.textContent||'مسؤول-التمريض').trim();
+    const clean=person.replace(/[^\\p{L}\\p{N}-]+/gu,'-').replace(/^-|-$/g,'').slice(0,48)||'مسؤول-التمريض';
+    const date=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
+    return 'تقرير-أعمال-مسؤول-التمريض-'+clean+'-'+date+'.'+extension;
+  }
+  async function renderManagerReportCanvas(source){
+    const capture=await loadHtml2Canvas();
+    const stage=document.createElement('div');
+    stage.setAttribute('aria-hidden','true');
+    stage.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;overflow:hidden;background:#fff;direction:rtl;pointer-events:none;z-index:-1;';
+    const clone=source.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.style.cssText+=';display:flex!important;width:794px!important;max-width:none!important;height:1123px!important;min-height:1123px!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;background:#fff!important;';
+    stage.appendChild(clone);
+    document.body.appendChild(stage);
+    try{
+      return await Promise.race([
+        capture(clone,{backgroundColor:'#ffffff',scale:3,useCORS:true,allowTaint:false,logging:false,width:794,height:1123,windowWidth:794,windowHeight:1123,scrollX:0,scrollY:0}),
+        new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز نسخة التقرير عالية الجودة وقتاً طويلاً. أعد المحاولة.')),35000))
+      ]);
+    }finally{stage.remove();}
+  }
   async function downloadReportPdf(targetId,title,button){
     const source=$(targetId);
     if(!reportReady(targetId)){alert('انتظر حتى يظهر التقرير بالكامل، ثم أعد تحميل PDF.');return;}
     const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='جارٍ إنشاء PDF...';}
     try{
-      const [canvas,JsPDF]=await Promise.all([renderReportCanvas(source),loadJsPDF()]);
+      const [canvas,JsPDF]=await Promise.all([targetId==='managerPerformanceRows'?renderManagerReportCanvas(source):renderReportCanvas(source),loadJsPDF()]);
       const pdf=new JsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-      const pageW=210,pageH=297,scale=Math.min(pageW/canvas.width,pageH/canvas.height);
-      const imageW=canvas.width*scale,imageH=canvas.height*scale;
-      pdf.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
-      const blob=pdf.output('blob'),file=new File([blob],'Mudamid-Manager-Report.pdf',{type:'application/pdf'});
+      pdf.setProperties({title:title||'تقرير بصمة مضمد',subject:'التقرير الإجمالي لأعمال مسؤول التمريض',author:'بصمة مضمد | MUDAMID',creator:'MUDAMID'});
+      if(targetId==='managerPerformanceRows'){
+        pdf.addImage(canvas.toDataURL('image/png'),'PNG',0,0,210,297,undefined,'FAST');
+      }else{
+        const pageW=210,pageH=297,scale=Math.min(pageW/canvas.width,pageH/canvas.height);
+        const imageW=canvas.width*scale,imageH=canvas.height*scale;
+        pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
+      }
+      const blob=pdf.output('blob'),file=new File([blob],targetId==='managerPerformanceRows'?managerReportFileName(source,'pdf'):'Mudamid-Report.pdf',{type:'application/pdf'});
       if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
         await navigator.share({files:[file],title:'تقرير أعمال مسؤول التمريض',text:'اختر «حفظ في الملفات» لحفظ نسخة PDF على جهازك.'});
       }else{
