@@ -869,7 +869,7 @@
   async function renderReportCanvas(source){
     const capture=await loadHtml2Canvas();
     return Promise.race([
-      capture(source,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,windowWidth:Math.max(source.scrollWidth,source.clientWidth,320),windowHeight:Math.max(source.scrollHeight,source.clientHeight),scrollX:0,scrollY:0}),
+      capture(source,{backgroundColor:'#ffffff',scale:2,useCORS:true,allowTaint:false,logging:false,width:source.clientWidth,height:source.clientHeight,windowWidth:source.clientWidth,windowHeight:source.clientHeight,scrollX:0,scrollY:0}),
       new Promise((_,reject)=>setTimeout(()=>reject(new Error('استغرق تجهيز التقرير وقتاً طويلاً. أعد المحاولة.')),30000))
     ]);
   }
@@ -880,9 +880,18 @@
     try{
       const [canvas,JsPDF]=await Promise.all([renderReportCanvas(source),loadJsPDF()]);
       const pdf=new JsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-      pdf.addImage(canvas.toDataURL('image/jpeg',0.94),'JPEG',0,0,210,297,undefined,'FAST');
-      const safe=(title||'mudamid-report').replace(/[^a-zA-Z0-9-]+/g,'-').replace(/^-|-$/g,'')||'mudamid-report';
-      pdf.save(safe+'.pdf');
+      const pageW=210,pageH=297,scale=Math.min(pageW/canvas.width,pageH/canvas.height);
+      const imageW=canvas.width*scale,imageH=canvas.height*scale;
+      pdf.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,'FAST');
+      const blob=pdf.output('blob'),file=new File([blob],'Mudamid-Manager-Report.pdf',{type:'application/pdf'});
+      if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+        await navigator.share({files:[file],title:'تقرير أعمال مسؤول التمريض',text:'اختر «حفظ في الملفات» لحفظ نسخة PDF على جهازك.'});
+      }else{
+        const url=URL.createObjectURL(blob),link=document.createElement('a');
+        link.href=url;link.download='Mudamid-Manager-Report.pdf';link.rel='noopener';document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        if(/iPhone|iPad|iPod/i.test(navigator.userAgent))alert('إذا فُتح ملف PDF للمعاينة، اضغط مشاركة ثم اختر «حفظ في الملفات».');
+      }
     }catch(error){alert(error.message||'تعذر إنشاء ملف PDF.');}
     finally{if(button){button.disabled=false;button.textContent=oldText||'تحميل التقرير PDF';}}
   }
@@ -1499,7 +1508,7 @@
   async function centerAdminPerformanceReport(){
     const target=$('managerWorkspace');
     const defaultFrom=new Date(Date.now()-29*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
-    target.innerHTML='<section class="manager-report-toolbar"><div><h3>التقرير الإجمالي لأعمال مسؤول التمريض</h3><p class="small-note">تقرير رسمي موثق للإجراءات الإدارية والمراجعات التي نفذتها خلال الفترة المحددة.</p></div><div class="two-fields">'+formField('من تاريخ','managerReportFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','managerReportTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="managerLoadReport" class="primary" type="button">تحديث التقرير</button><button id="managerPrintReport" class="outline" type="button">تحميل التقرير PDF</button><button id="managerImageReport" class="outline" type="button">حفظ الصورة في الاستديو</button></div><p class="small-note">على iPhone اختر «حفظ الصورة» من قائمة المشاركة لحفظ PNG في تطبيق الصور.</p></section><div id="managerPerformanceRows">'+notice('جارٍ إعداد التقرير...')+'</div>';
+    target.innerHTML='<section class="manager-report-toolbar"><div><h3>التقرير الإجمالي لأعمال مسؤول التمريض</h3><p class="small-note">تقرير رسمي موثق للإجراءات الإدارية والمراجعات التي نفذتها خلال الفترة المحددة.</p></div><div class="two-fields">'+formField('من تاريخ','managerReportFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','managerReportTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="managerLoadReport" class="primary" type="button">تحديث التقرير</button><button id="managerPrintReport" class="outline" type="button">تحميل التقرير PDF</button><button id="managerImageReport" class="outline" type="button">حفظ الصورة في الاستديو</button></div><p class="small-note">الصورة تُحفظ عبر المشاركة إلى الصور. ملف PDF: على iPhone اختر «حفظ في الملفات»، وعلى الكمبيوتر يُنزّل مباشرة.</p></section><div id="managerPerformanceRows">'+notice('جارٍ إعداد التقرير...')+'</div>';
     async function load(){
       setReportReady('managerPerformanceRows',false);
       const from=$('managerReportFrom').value,to=$('managerReportTo').value;
