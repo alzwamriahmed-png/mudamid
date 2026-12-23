@@ -2279,3 +2279,18 @@ body{background:var(--background);color:var(--text)}
 .employee-awards-content .employee-award-icon{width:28px;height:28px;flex-basis:28px;font-size:15px}
 .employee-awards-content .employee-award-card b{font-size:9px}
 .employee-awards-content .employee-award-card small{font-size:8px}
+
+
+/* Annual occasions: compact greetings, with a distinct Omani Bandaging Day celebration */
+.bandage-day-banner:not(.is-bandage-day){padding:13px 18px;border-color:#dce8df;background:linear-gradient(115deg,#f1f8f5 0%,#fff 55%,#f7f5ec 100%);box-shadow:0 5px 18px rgba(31,75,61,.06)}
+.bandage-day-banner:not(.is-bandage-day) .bandage-day-content strong{font-size:clamp(17px,3.5vw,22px)}
+.bandage-day-banner:not(.is-bandage-day) .bandage-day-content p{font-size:12px;line-height:1.8}
+.bandage-day-banner.is-bandage-day{padding:20px 22px;border-color:#d7c18b;background:linear-gradient(115deg,#fff8e6 0%,#fff 48%,#eaf7f0 100%);box-shadow:0 10px 28px rgba(31,75,61,.11)}
+.bandage-day-banner.is-bandage-day .bandage-day-content strong{font-size:clamp(22px,4.5vw,29px)}
+.occasion-admin-card{display:grid;gap:10px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.occasion-admin-card>label{font-size:12px;font-weight:800}
+.occasion-admin-card input{width:100%;min-width:0;box-sizing:border-box}
+.occasion-admin-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.occasion-admin-fields label{display:grid;gap:6px;font-size:11px;font-weight:700}
+.occasion-admin-hint{margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+@media(max-width:600px){.occasion-admin-card{padding:11px}.occasion-admin-fields{grid-template-columns:1fr;gap:8px}.occasion-admin-fields label{grid-template-columns:1fr}.bandage-day-banner.is-bandage-day{padding:17px 14px}}
