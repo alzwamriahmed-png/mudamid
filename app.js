@@ -1,4 +1,5 @@
 'use strict';
+// Awards UI compact release: 2026-12-23
 (() => {
   const SUPABASE_URL = 'https://xtwsdhpwqfozxmxbyvyu.supabase.co';
   const KEY = 'sb_publishable_QTQxU5mAdUij3c8gPhjgvQ_KBQgBr7T';
