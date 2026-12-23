@@ -2003,3 +2003,41 @@ body{background:var(--background);color:var(--text)}
 .employee-compact-note{margin:22px 0 0;padding:12px 14px;border-right:3px solid #80b3a5;background:#f5f9f7;color:#73847d;font-size:10px;line-height:1.8}.employee-compact-footer{padding:18px 34px;background:#f7faf9;border-top:1px solid #e6eeeb;display:flex;justify-content:space-between;gap:12px;color:#83928b;font-size:10px}.employee-compact-footer b{color:#28685e}
 @media(max-width:520px){.employee-compact-report{min-height:0;border-radius:9px}.employee-compact-head{padding:22px 18px 18px}.employee-compact-title{margin-top:24px;gap:10px}.employee-compact-title h2{font-size:21px}.employee-compact-total{width:68px;height:68px;flex-basis:68px}.employee-compact-total b{font-size:22px}.employee-compact-identity{grid-template-columns:repeat(2,minmax(0,1fr))}.employee-compact-identity>div{padding:11px 10px}.employee-compact-identity b{font-size:10px}.employee-compact-body{padding:22px 17px}.employee-compact-kpis{gap:7px}.employee-compact-kpis>div{padding:11px 6px}.employee-compact-kpis b{font-size:20px}.employee-compact-kpis span{font-size:9px}.employee-compact-footer{padding:14px 17px}}
 @media print{.employee-compact-report{box-shadow:none;border:0;border-radius:0;min-height:0}.employee-compact-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+
+/* Super admin workspace — calmer hierarchy and compact navigation */
+#dashboard #contentPanel:has(.super-aggregate){overflow:hidden;border-color:#e2e9e8;background:#f8faf9}
+#dashboard #contentPanel:has(.super-aggregate)>.panel-head{padding:22px 24px 18px;background:linear-gradient(115deg,#173f4c 0%,#205e63 65%,#28736d 100%);border:0}
+#dashboard #contentPanel:has(.super-aggregate)>.panel-head h2{color:#fff;font-size:21px}
+#dashboard #contentPanel:has(.super-aggregate)>.panel-head p{color:rgba(255,255,255,.78);font-size:12px}
+#dashboard #contentPanel:has(.super-aggregate)>.panel-body{padding:18px 20px 22px}
+#dashboard #contentPanel:has(.super-aggregate) .super-overview,
+#dashboard #contentPanel:has(.super-aggregate) .super-aggregate{margin:0 0 14px;padding:16px;border:1px solid #e4ebea;border-radius:16px;background:#fff;box-shadow:0 4px 16px rgba(26,60,52,.035)}
+#dashboard #contentPanel:has(.super-aggregate) .super-overview-head h3,
+#dashboard #contentPanel:has(.super-aggregate) .super-section-heading h3{font-size:16px;color:#244650}
+#dashboard #contentPanel:has(.super-aggregate) .super-kpi{padding:13px 12px;border-radius:13px;background:#fbfcfb;border-color:#e8eeec}
+#dashboard #contentPanel:has(.super-aggregate) .super-kpi b{font-size:23px}
+#dashboard #contentPanel:has(.super-aggregate) .super-section-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#dashboard #contentPanel:has(.super-aggregate) .super-section-tile{min-height:72px;padding:11px;border-radius:13px;background:#fbfcfb;border-color:#e7edeb;transition:transform .16s,border-color .16s,box-shadow .16s}
+#dashboard #contentPanel:has(.super-aggregate) .super-section-tile:hover{transform:translateY(-2px);border-color:#b9d4ce;box-shadow:0 5px 14px rgba(26,60,52,.06)}
+#dashboard #contentPanel:has(.super-aggregate) .super-section-icon{width:38px;height:38px;flex-basis:38px;border-radius:11px;font-size:18px}
+#dashboard #contentPanel:has(.super-aggregate) .super-section-tile b{font-size:12px}
+#dashboard #contentPanel:has(.super-aggregate) .super-section-tile small{font-size:10px}
+#dashboard #contentPanel:has(.super-aggregate) .admin-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 13px;padding:10px;border:1px solid #e5ecea;border-radius:14px;background:#f1f6f4}
+#dashboard #contentPanel:has(.super-aggregate) .admin-tabs .outline{min-width:0;min-height:42px;padding:8px 10px;border-color:#dce7e3;border-radius:10px;background:#fff;font-size:11px}
+#dashboard #contentPanel:has(.super-aggregate) #adminContent{padding:15px;border:1px solid #e6ecea;border-radius:15px;background:#fff}
+#dashboard #contentPanel:has(.super-aggregate) #adminContent h3{margin-top:8px}
+@media(max-width:600px){
+ #dashboard #contentPanel:has(.super-aggregate)>.panel-head{padding:18px 15px 15px}
+ #dashboard #contentPanel:has(.super-aggregate)>.panel-body{padding:12px 10px 15px}
+ #dashboard #contentPanel:has(.super-aggregate) .super-overview,
+ #dashboard #contentPanel:has(.super-aggregate) .super-aggregate{padding:12px;margin-bottom:11px}
+ #dashboard #contentPanel:has(.super-aggregate) .super-section-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #dashboard #contentPanel:has(.super-aggregate) .super-section-tile{min-height:68px;padding:8px;gap:7px}
+ #dashboard #contentPanel:has(.super-aggregate) .super-section-icon{width:32px;height:32px;flex-basis:32px;font-size:15px}
+ #dashboard #contentPanel:has(.super-aggregate) .super-section-tile b{font-size:11px}
+ #dashboard #contentPanel:has(.super-aggregate) .super-section-tile small{font-size:9px}
+ #dashboard #contentPanel:has(.super-aggregate) .admin-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px}
+ #dashboard #contentPanel:has(.super-aggregate) .admin-tabs .outline{min-height:40px;font-size:10px;padding:7px 6px}
+ #dashboard #contentPanel:has(.super-aggregate) #adminContent{padding:11px 10px}
+}
