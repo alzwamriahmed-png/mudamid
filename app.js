@@ -2108,7 +2108,7 @@
     const reviewedDailyIds=new Set(latestDailyReviewById.keys());
     const dailyPhotoCounts=new Map();
     for(const record of daily.data||[])if(!reviewedDailyIds.has(record.id))for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
-    html+='<details class="manager-section-fold"><summary><span>الأعمال اليومية</span><span class="manager-section-count">'+daily.data.length+' سجل</span></summary><div class="manager-section-content">';
+    html+='<details class="manager-section-fold" data-employee-section="daily"><summary><span>الأعمال اليومية</span><span class="manager-section-count">'+daily.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(daily.data||[]).length)html+=notice('لا توجد أعمال يومية مسجلة.');
     for(const r of daily.data||[]){
       const isDailyReviewed=reviewedDailyIds.has(r.id),storedPaths=(r.attachment_paths||[]).filter(Boolean),paths=isDailyReviewed?[]:storedPaths,uniquePaths=paths.filter(path=>dailyPhotoCounts.get(path)===1),duplicatePaths=paths.filter(path=>dailyPhotoCounts.get(path)>1);
@@ -2116,24 +2116,24 @@
       html+='<details class="record manager-work-record manager-daily-record"><summary><span>سجل يومي · '+esc(r.task_date)+'</span><span class="manager-record-meta">'+Number(r.room_preparation_count||0)+' غرف · '+Number(r.cotton_quantity||0)+' قطن · '+Number(r.gauze_quantity||0)+' شاش</span></summary><div class="manager-daily-body"><div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(paths)+(Array.isArray(r.attachment_metadata)&&r.attachment_metadata.length?'<div class="manager-capture-times">'+r.attachment_metadata.map(meta=>meta?.captured_at?'<small>وقت التصوير: '+esc(new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'').join('')+'</div>':'')+evidenceNote+await reviewHistory('daily_task',r.id)+'<details class="manager-review-fold"><summary>إضافة ملاحظة أو مراجعة</summary>'+reviewForm('daily_task',r.id)+'</details></div></details>';
     }
     html+='</div></details>';
-    html+='<details class="manager-section-fold"><summary><span>غرفة المعاينة</span><span class="manager-section-count">'+coverage.data.length+' سجل</span></summary><div class="manager-section-content">';
+    html+='<details class="manager-section-fold" data-employee-section="coverage"><summary><span>غرفة المعاينة</span><span class="manager-section-count">'+coverage.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(coverage.data||[]).length)html+=notice('لا توجد سجلات تغطية.');
     for(const r of coverage.data||[]){
-      html+='<article class="record manager-work-record"><b>'+esc(r.coverage_date)+' · '+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+'</b><p>'+esc(String(r.start_time||'').slice(0,5))+' إلى '+esc(String(r.end_time||'').slice(0,5))+' · المرضى: '+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</p>'+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(r.attachment_paths)+await reviewHistory('coverage_record',r.id)+reviewForm('coverage_record',r.id)+'</article>';
+      html+='<article class="record manager-work-record"><b>'+esc(r.coverage_date)+' · '+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+'</b><p>'+esc(String(r.start_time||'').slice(0,5))+' إلى '+esc(String(r.end_time||'').slice(0,5))+' · المرضى: '+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</p>'+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(r.attachment_paths) +await reviewHistory('coverage_record',r.id)+'<details class="manager-review-fold"><summary>مراجعة هذا السجل</summary>'+reviewForm('coverage_record',r.id)+'</details>'+'</article>';
     }
-    html+='</div></details><details class="manager-section-fold"><summary><span>التعقيم</span><span class="manager-section-count">'+new Set((ster.data||[]).map(x=>x.batch_id)).size+' دورة</span></summary><div class="manager-section-content">';
+    html+='</div></details><details class="manager-section-fold" data-employee-section="ster"><summary><span>التعقيم</span><span class="manager-section-count">'+new Set((ster.data||[]).map(x=>x.batch_id)).size+' دورة</span></summary><div class="manager-section-content">';
     const batches=new Map();for(const r of ster.data||[]){if(!batches.has(r.batch_id))batches.set(r.batch_id,[]);batches.get(r.batch_id).push(r);}
     if(!batches.size)html+=notice('لا توجد دورات تعقيم مسجلة.');
     for(const [batchId,items] of batches){
       const first=items[0],photo=evidenceMap[batchId]?.photo_path||first.photo_path;
-      html+='<article class="record manager-work-record"><b>دورة تعقيم · '+new Date(first.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</b><ul>'+items.map(x=>'<li>'+esc(x.item_name)+' · '+Number(x.quantity)+' قطعة · '+esc(x.sterilization_method||'—')+'</li>').join('')+'</ul>'+(first.notes?'<p>'+esc(first.notes)+'</p>':'')+(photo?'<div id="manager-ster-photo-'+batchId+'"></div>':'')+await reviewHistory('sterilization_batch',batchId)+reviewForm('sterilization_batch',batchId)+'</article>';
+      html+='<article class="record manager-work-record"><b>دورة تعقيم · '+new Date(first.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</b><ul>'+items.map(x=>'<li>'+esc(x.item_name)+' · '+Number(x.quantity)+' قطعة · '+esc(x.sterilization_method||'—')+'</li>').join('')+'</ul>'+(first.notes?'<p>'+esc(first.notes)+'</p>':'')+(photo?'<div id="manager-ster-photo-'+batchId+'"></div>':'') +await reviewHistory('sterilization_batch',batchId)+'<details class="manager-review-fold"><summary>مراجعة دورة التعقيم</summary>'+reviewForm('sterilization_batch',batchId)+'</details>'+'</article>';
     }
-    html+='</div></details><details class="manager-section-fold"><summary><span>المهام الخارجية</span><span class="manager-section-count">'+external.data.length+' مهمة</span></summary><div class="manager-section-content">';
+    html+='</div></details><details class="manager-section-fold" data-employee-section="external"><summary><span>المهام الخارجية</span><span class="manager-section-count">'+external.data.length+' مهمة</span></summary><div class="manager-section-content">';
     if(!(external.data||[]).length)html+=notice('لا توجد مهام خارجية مسجلة.');
     for(const r of external.data||[]){
-      html+='<article class="record manager-work-record"><b>'+esc(r.task_title)+' · '+esc(r.task_date)+'</b><p>'+esc(r.destination||'—')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(r.attachment_path?[r.attachment_path]:[])+await reviewHistory('external_task',r.id)+reviewForm('external_task',r.id)+'</article>';
+      html+='<article class="record manager-work-record"><b>'+esc(r.task_title)+' · '+esc(r.task_date)+'</b><p>'+esc(r.destination||'—')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'')+(r.notes?'<p>'+esc(r.notes)+'</p>':'')+await attachHtml(r.attachment_path?[r.attachment_path]:[]) +await reviewHistory('external_task',r.id)+'<details class="manager-review-fold"><summary>مراجعة هذه المهمة</summary>'+reviewForm('external_task',r.id)+'</details>'+'</article>';
     }
-    html+='</div></details><details class="manager-section-fold"><summary><span>المبادرات والإنجازات</span><span class="manager-section-count">'+initiatives.data.length+' سجل</span></summary><div class="manager-section-content">';
+    html+='</div></details><details class="manager-section-fold" data-employee-section="initiatives"><summary><span>المبادرات والإنجازات</span><span class="manager-section-count">'+initiatives.data.length+' سجل</span></summary><div class="manager-section-content">';
     if(!(initiatives.data||[]).length)html+=notice('لا توجد مبادرات مسجلة باسم الموظف.');
     for(const r of initiatives.data||[]){
       html+='<article class="record manager-work-record"><b>'+esc(r.title)+' · '+esc(r.initiative_date)+'</b>'+
@@ -2141,7 +2141,7 @@
         '<small>حالة المبادرة: '+esc(({pending:'بانتظار المراجعة',approved:'معتمدة',rejected:'مرفوضة'}[r.status]||r.status))+'</small>'+
         (r.review_note?'<p class="small-note">ملاحظة الاعتماد: '+esc(r.review_note)+'</p>':'')+
         await attachHtml(r.attachment_path?[r.attachment_path]:[])+
-        await reviewHistory('center_initiative',r.id)+reviewForm('center_initiative',r.id)+'</article>';
+        await reviewHistory('center_initiative',r.id)+'<details class="manager-review-fold"><summary>مراجعة هذه المبادرة</summary>'+reviewForm('center_initiative',r.id)+'</details>'+'</article>';
     }
     html+='</div></details><details class="manager-section-fold"><summary><span>سجل المراجعات والردود</span><span class="manager-section-count">'+reviews.data.length+' مراجعة</span></summary><div class="manager-section-content">';
     if(!(reviews.data||[]).length)html+=notice('لم تُسجل ملاحظات مراجعة لهذا الموظف بعد.');
