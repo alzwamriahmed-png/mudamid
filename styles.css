@@ -3064,3 +3064,67 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
   background:#f7fbf7!important;
   border-color:#d5e6d8!important;
 }
+
+
+/* MUDAMID: align center-nursing-admin workspace colors with employee/super-admin */
+#dashboard #contentPanel:has(.manager-hero) .manager-navigation,
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities,
+#dashboard #contentPanel:has(.manager-hero) .manager-workspace,
+#dashboard #contentPanel:has(.manager-hero) .manager-summary,
+#dashboard #contentPanel:has(.manager-hero) .manager-kpis,
+#dashboard #contentPanel:has(.manager-hero) .manager-overview-hint{
+  background:#f4f9f4!important;
+  border-color:#d5e6d8!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-card,
+#dashboard #contentPanel:has(.manager-hero) .manager-kpi,
+#dashboard #contentPanel:has(.manager-hero) .manager-employee-card,
+#dashboard #contentPanel:has(.manager-hero) .manager-overview-premium>div,
+#dashboard #contentPanel:has(.manager-hero) .manager-overview-pending,
+#dashboard #contentPanel:has(.manager-hero) .manager-pending-card,
+#dashboard #contentPanel:has(.manager-hero) .manager-global-pending-item,
+#dashboard #contentPanel:has(.manager-hero) .manager-profile-hero,
+#dashboard #contentPanel:has(.manager-hero) .manager-work-shortcut,
+#dashboard #contentPanel:has(.manager-hero) .manager-section-fold,
+#dashboard #contentPanel:has(.manager-hero) .manager-work-record{
+  background:#f7fbf7!important;
+  border-color:#d5e6d8!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-section-content,
+#dashboard #contentPanel:has(.manager-hero) .manager-review-fold,
+#dashboard #contentPanel:has(.manager-hero) .manager-work-nav{
+  background:#edf5ee!important;
+  border-color:#d5e6d8!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-section-fold[open]>summary{
+  background:#e5f1e7!important;
+  border-color:#d5e6d8!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-work-shortcut-icon,
+#dashboard #contentPanel:has(.manager-hero) .manager-overview-icon,
+#dashboard #contentPanel:has(.manager-hero) .manager-priority-icon{
+  background:#e1efe3!important;
+  color:#28734f!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-navigation,
+#dashboard #contentPanel:has(.manager-hero) .manager-priorities,
+#dashboard #contentPanel:has(.manager-hero) .manager-workspace,
+#dashboard #contentPanel:has(.manager-hero) .manager-summary{
+  color:#244b35!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-tabs button{
+  background:#f7fbf7!important;
+  border-color:#d5e6d8!important;
+  color:#315c43!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-tabs button.active{
+  background:#28734f!important;
+  border-color:#28734f!important;
+  color:#fff!important;
+}
+/* Preserve the distinct amber warning state for pending items */
+#dashboard #contentPanel:has(.manager-hero) .has-pending,
+#dashboard #contentPanel:has(.manager-hero) .manager-pending-work{
+  background:#fffaf0!important;
+  border-color:#ead9b6!important;
+}
