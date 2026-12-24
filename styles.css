@@ -2805,3 +2805,50 @@ body{background:var(--background)}
 .summary-periods{background:#e6f0e7}
 #dashboard .welcome{background:linear-gradient(118deg,#1c5439,#28734f);box-shadow:0 12px 28px rgba(28,84,57,.13)}
 #dashboard .welcome-kicker{color:#c8e2cf}
+
+
+/* Workspace release: soft green identity and always-available app controls */
+body:has(#dashboard:not([hidden])) .top-actions .footer-service-button,
+body:has(#login:not([hidden])) .top-actions .footer-service-button{
+  display:inline-flex!important;
+  color:var(--primary-dark);
+  background:#ffffff;
+  border:1px solid #cfe1d2;
+  box-shadow:0 2px 8px rgba(28,84,57,.06);
+}
+body:has(#dashboard:not([hidden])) .top-actions .footer-service-button:active{background:#e8f3e9}
+body:has(#dashboard:not([hidden])) .top-actions .update-app-button.has-update{color:#946a20}
+body:has(#dashboard:not([hidden])) .top-actions .app-info-button{display:inline-grid!important}
+#dashboard{background:transparent}
+#dashboard .tile,
+#dashboard .stat,
+#dashboard .manager-kpi,
+#dashboard .manager-priority-card,
+#dashboard .record{
+  background-color:#fbfefb;
+  border-color:#d5e6d8;
+}
+#dashboard .tile-icon{background:#e6f2e7;color:var(--primary)}
+#dashboard #contentPanel:has(.manager-hero){background:transparent}
+#dashboard .manager-hero{
+  background:linear-gradient(125deg,#e7f2e8 0%,#f5faf5 100%);
+  border:1px solid #cfe2d2;
+  box-shadow:0 7px 20px rgba(28,84,57,.07);
+  color:var(--text);
+}
+#dashboard .manager-hero small{color:#557b64}
+#dashboard .manager-hero h2{color:#214b35}
+#dashboard .manager-hero p{color:#60786a}
+#dashboard .manager-fingerprint{
+  background:var(--primary);
+  color:#fff;
+  border:1px solid #236747;
+}
+#dashboard .manager-motivation{background:#eaf4eb;border:1px solid #d9e9db}
+#dashboard .manager-motivation span{color:var(--primary)}
+#dashboard .manager-motivation p{color:#496653}
+@media(max-width:600px){
+  .top-actions{gap:4px}
+  .top-actions .footer-service-button{min-height:27px;padding:4px 7px;font-size:9px}
+  .top-actions .app-info-button{width:23px;height:23px}
+}
