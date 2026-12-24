@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest?v=20261223-managerpanel2">
 <link rel="icon" type="image/png" href="./assets/apple-touch-icon.png?v=20261223-managerpanel2">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=20261223-managerpanel2">
-<link rel="stylesheet" href="styles.css?v=20261224-login-services-v1">
+<link rel="stylesheet" href="styles.css?v=20261224-login-quiet-v2">
 <title>MUDAMID | بصمة مضمد</title>
 </head>
 <body>
@@ -94,6 +94,27 @@
    <button type="button" class="text-button" id="recoveryBack">العودة إلى تسجيل الدخول</button>
   </section>
 
+<footer class="app-footer" aria-label="خدمات ومعلومات التطبيق">
+ <div class="app-footer-inner">
+  <div class="app-footer-actions">
+   <details class="app-about">
+    <summary><span aria-hidden="true">ⓘ</span><span>حول التطبيق</span></summary>
+    <div class="app-about-content">
+     <strong>بصمة مضمد · MUDAMID</strong>
+     <p>منصة لتنظيم وتوثيق أعمال المضمدين في المراكز الصحية بسلطنة عُمان.</p>
+    </div>
+   </details>
+   <button type="button" id="installApp" class="footer-service-button install-app-button"><span aria-hidden="true">＋</span><span>تثبيت</span></button>
+   <button type="button" id="refreshApp" class="footer-service-button update-app-button" aria-label="تحديث التطبيق">↻ تحديث<span id="updateAppBadge" class="update-app-badge" hidden aria-label="يوجد تحديث جديد">1</span></button>
+   <button id="appFeedbackShortcut" type="button" class="app-feedback-shortcut" hidden><span aria-hidden="true">✎</span><span>ملاحظات التطبيق</span></button>
+  </div>
+  <div class="app-footer-credits">
+   <p dir="rtl">تصميم وبرمجة: Ahmed ALZAWAMRI | فكرة: Fatima Ali © 2026. جميع الحقوق محفوظة.</p>
+   <p dir="ltr" lang="en">Designed &amp; Developed by Ahmed ALZAWAMRI | Concept by Fatima Ali © 2026. All Rights Reserved.</p>
+  </div>
+ </div>
+</footer>
+
 </section>
 
 <section id="register" class="login-wrap" hidden>
@@ -171,26 +192,7 @@
  <section id="contentPanel" class="panel" aria-live="polite" hidden></section>
 </section>
 </main>
-<section id="installHelp" class="install-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="install-card"><button type="button" id="closeInstallHelp" class="install-close" aria-label="إغلاق">×</button><div class="install-symbol" aria-hidden="true">＋</div><h2 id="installHelpTitle">تثبيت MUDAMID على جهازك</h2><p id="installHelpIntro">أضف التطبيق إلى الشاشة الرئيسية للوصول إليه بسرعة.</p><ol id="installSteps"><li>اضغط زر المشاركة في Safari <span class="share-symbol" aria-hidden="true">□↑</span>.</li><li>مرّر الخيارات واختر <b>إضافة إلى الشاشة الرئيسية</b>.</li><li>اضغط <b>إضافة</b>، وستظهر أيقونة MUDAMID على الشاشة.</li></ol><p class="install-note">إذا لم يظهر خيار «إضافة إلى الشاشة الرئيسية»، تأكد أنك تفتح الرابط في Safari وليس داخل متصفح تطبيق آخر.</p><button type="button" id="installHelpDone" class="primary">حسناً</button></div></section><footer class="app-footer" aria-label="خدمات ومعلومات التطبيق">
- <div class="app-footer-inner">
-  <div class="app-footer-actions">
-   <details class="app-about">
-    <summary><span aria-hidden="true">ⓘ</span><span>حول التطبيق</span></summary>
-    <div class="app-about-content">
-     <strong>بصمة مضمد · MUDAMID</strong>
-     <p>منصة لتنظيم وتوثيق أعمال المضمدين في المراكز الصحية بسلطنة عُمان.</p>
-    </div>
-   </details>
-   <button type="button" id="installApp" class="footer-service-button install-app-button"><span aria-hidden="true">＋</span><span>تثبيت</span></button>
-   <button type="button" id="refreshApp" class="footer-service-button update-app-button" aria-label="تحديث التطبيق">↻ تحديث<span id="updateAppBadge" class="update-app-badge" hidden aria-label="يوجد تحديث جديد">1</span></button>
-   <button id="appFeedbackShortcut" type="button" class="app-feedback-shortcut" hidden><span aria-hidden="true">✎</span><span>ملاحظات التطبيق</span></button>
-  </div>
-  <div class="app-footer-credits">
-   <p dir="rtl">تصميم وبرمجة: Ahmed ALZAWAMRI | فكرة: Fatima Ali © 2026. جميع الحقوق محفوظة.</p>
-   <p dir="ltr" lang="en">Designed &amp; Developed by Ahmed ALZAWAMRI | Concept by Fatima Ali © 2026. All Rights Reserved.</p>
-  </div>
- </div>
-</footer>
+<section id="installHelp" class="install-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="install-card"><button type="button" id="closeInstallHelp" class="install-close" aria-label="إغلاق">×</button><div class="install-symbol" aria-hidden="true">＋</div><h2 id="installHelpTitle">تثبيت MUDAMID على جهازك</h2><p id="installHelpIntro">أضف التطبيق إلى الشاشة الرئيسية للوصول إليه بسرعة.</p><ol id="installSteps"><li>اضغط زر المشاركة في Safari <span class="share-symbol" aria-hidden="true">□↑</span>.</li><li>مرّر الخيارات واختر <b>إضافة إلى الشاشة الرئيسية</b>.</li><li>اضغط <b>إضافة</b>، وستظهر أيقونة MUDAMID على الشاشة.</li></ol><p class="install-note">إذا لم يظهر خيار «إضافة إلى الشاشة الرئيسية»، تأكد أنك تفتح الرابط في Safari وليس داخل متصفح تطبيق آخر.</p><button type="button" id="installHelpDone" class="primary">حسناً</button></div></section>
 <script src="./supabase.js"></script>
 <script src="app.js?v=20261224-compact-ui-speed-v2"></script>
 
