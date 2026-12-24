@@ -1647,8 +1647,8 @@
       '<button type="button" data-manager-tab="manager-report">تقارير إنجازاتي</button>'+
       '<button type="button" data-manager-tab="requests">طلبات التسجيل</button>'+
       '</nav></section>'+
-      '<div id="managerWorkspace" class="manager-workspace">'+notice('اختر أحد أقسام الإدارة.')+'</div>'+
       '<section id="managerPriorities" class="manager-priorities" aria-live="polite">'+notice('جارٍ تحميل الأولويات...')+'</section>'+
+      '<div id="managerWorkspace" class="manager-workspace">'+notice('اختر أحد أقسام الإدارة.')+'</div>'+
       '<div class="manager-summary-heading"><h3>ملخص المركز</h3><p>مؤشرات العمل تتحدث تلقائياً.</p></div>'+
       '<div id="managerKpis" class="manager-kpis">'+notice('جارٍ تحميل مؤشرات المركز...')+'</div>'
       );
@@ -1742,7 +1742,7 @@
     target.innerHTML=notice('جارٍ تحميل القسم...');
     try{
       if(tab==='overview'){
-        target.innerHTML='<section class="manager-welcome manager-welcome-compact"><p>مرحباً بك في لوحة إدارة المركز. اختر أحد الأقسام أعلاه لمتابعة أعمال فريقك وإدارة احتياجات المركز.</p></section>';
+        target.innerHTML='<div class="manager-overview-hint"><span aria-hidden="true">✓</span><span>اختر قسماً من الشريط أعلاه، وستظهر تفاصيله هنا.</span></div>';
         target.querySelectorAll('[data-manager-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.managerTab));
       }else if(tab==='employees'){
         const {data,error}=await db.from('employees').select('id,full_name,employee_number,email,job_title,role,is_active,center_id').eq('center_id',employee.center_id).eq('role','employee').order('full_name');
