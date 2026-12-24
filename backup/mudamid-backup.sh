@@ -8,6 +8,11 @@ umask 077
 : "${S3_REGION:?Set S3_REGION from Supabase Storage > S3 Configuration}"
 : "${BACKUP_PASSPHRASE:?Set a long unique BACKUP_PASSPHRASE (at least 24 characters)}"
 
+if [ "${#BACKUP_PASSPHRASE}" -lt 24 ]; then
+  echo "BACKUP_PASSPHRASE must be at least 24 characters." >&2
+  exit 1
+fi
+
 PROJECT_REF="xtwsdhpwqfozxmxbyvyu"
 BUCKET="mudamid-files"
 S3_ENDPOINT="https://${PROJECT_REF}.supabase.co/storage/v1/s3"
@@ -30,6 +35,7 @@ for tool in supabase docker rclone openssl tar; do
 done
 
 mkdir -p "$BACKUP_DIR" "$WORK_DIR/database" "$WORK_DIR/storage"
+chmod 700 "$BACKUP_DIR"
 
 cat > "$RCLONE_CONFIG_FILE" <<EOF
 [storage]
