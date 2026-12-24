@@ -1393,31 +1393,31 @@
       if(!from||!to||from>to){$('achievementRows').innerHTML=notice('الفترة المحددة غير صحيحة.');return;}
       setReportReady('achievementRows',false);$('achievementRows').innerHTML=notice('جارٍ جمع أعمالك من جميع الأقسام...');
       try{
-        const startAt=from+'T00:00:00+04:00',endAt=to+'T23:59:59.999+04:00';
-        const [daily,coverage,sterilization,external,initiatives,reports,centerResult]=await Promise.all([
-          db.from('daily_tasks').select('task_date,task_title,cotton_quantity,gauze_quantity,room_preparation_count,additional_work').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date'),
-          db.from('coverage_records').select('coverage_date,start_time,end_time,coverage_type,patients_range,patients_count,notes').eq('employee_id',employee.id).gte('coverage_date',from).lte('coverage_date',to).order('coverage_date'),
-          db.from('sterilization_log').select('batch_id,item_name,quantity,sterilization_date,sterilization_method,result,notes').eq('employee_id',employee.id).gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date'),
-          db.from('external_tasks').select('task_date,task_title,destination,task_description,notes').eq('employee_id',employee.id).gte('task_date',from).lte('task_date',to).order('task_date'),
-          db.from('center_initiatives').select('title,description,initiative_date,status,review_note').eq('created_by',employee.id).gte('initiative_date',from).lte('initiative_date',to).order('initiative_date'),
-          db.from('incident_reports').select('title,category,status,created_at,description,closing_reason').eq('reporter_employee_id',employee.id).gte('created_at',startAt).lte('created_at',endAt).order('created_at'),
+        const [{data:summary,error:summaryError},{data:centerResult,error:centerError}]=await Promise.all([
+          db.rpc('mudamid_employee_work_summary',{p_employee_id:employee.id,p_start_date:from,p_end_date:to}),
           db.from('health_centers').select('center_name').eq('id',employee.center_id).maybeSingle()
         ]);
-        for(const result of [daily,coverage,sterilization,external,initiatives,reports,centerResult])if(result.error)throw result.error;
-        const d=daily.data||[],c=coverage.data||[],st=sterilization.data||[],ex=external.data||[],ini=initiatives.data||[],rp=reports.data||[];
-        const totalCotton=d.reduce((a,x)=>a+Number(x.cotton_quantity||0),0),totalGauze=d.reduce((a,x)=>a+Number(x.gauze_quantity||0),0),totalRooms=d.reduce((a,x)=>a+Number(x.room_preparation_count||0),0);
-        const totalPieces=st.reduce((a,x)=>a+Number(x.quantity||0),0),cycles=new Set(st.map(x=>x.batch_id).filter(Boolean)).size;
-        const centerName=centerResult.data?.center_name||'المركز الصحي',employeeName=employee.full_name||employee.name||'الموظف',employeeNumber=employee.employee_number||'غير مسجل';
-        const totalPatients=c.reduce((sum,x)=>sum+Number(x.patients_count||0),0),reportTotal=d.length+c.length+st.length+ex.length+ini.length+rp.length;
+        if(summaryError)throw summaryError;
+        if(centerError)throw centerError;
+        const dailyCount=Number(summary?.daily_count||0);
+        const coverageCount=Number(summary?.coverage_count||0);
+        const sterilizationCount=Number(summary?.sterilization_count||0);
+        const externalCount=Number(summary?.external_count||0);
+        const initiativeCount=Number(summary?.initiative_count||0);
+        const reportCount=Number(summary?.report_count||0);
+        const totalCotton=Number(summary?.cotton_total||0),totalGauze=Number(summary?.gauze_total||0),totalRooms=Number(summary?.rooms_total||0);
+        const totalPieces=Number(summary?.sterilized_pieces_total||0),cycles=Number(summary?.sterilization_cycles_total||0);
+        const centerName=centerResult?.center_name||'المركز الصحي',employeeName=employee.full_name||employee.name||'الموظف',employeeNumber=employee.employee_number||'غير مسجل';
+        const totalPatients=Number(summary?.patients_total||0),reportTotal=dailyCount+coverageCount+sterilizationCount+externalCount+initiativeCount+reportCount;
         const activityRows=[
-          ['الأعمال اليومية',d.length,'الغرف المجهزة: '+totalRooms+' · القطن: '+totalCotton+' · الشاش: '+totalGauze],
-          ['غرفة المعاينة',c.length,'إجمالي المرضى المسجلين: '+totalPatients],
+          ['الأعمال اليومية',dailyCount,'الغرف المجهزة: '+totalRooms+' · القطن: '+totalCotton+' · الشاش: '+totalGauze],
+          ['غرفة المعاينة',coverageCount,'إجمالي المرضى المسجلين: '+totalPatients],
           ['التعقيم',cycles,'إجمالي القطع المعقمة: '+totalPieces],
-          ['المهام الخارجية',ex.length,'مهام موثقة خلال الفترة'],
-          ['المبادرات والإنجازات',ini.length,'مبادرات مسجلة'],
-          ['البلاغات',rp.length,'بلاغات مرسلة ومتابعة']
+          ['المهام الخارجية',externalCount,'مهام موثقة خلال الفترة'],
+          ['المبادرات والإنجازات',initiativeCount,'مبادرات مسجلة'],
+          ['البلاغات',reportCount,'بلاغات مرسلة ومتابعة']
         ];
-        $('achievementRows').innerHTML='<article class="employee-premium-report employee-compact-report" dir="rtl"><header class="employee-compact-head"><div class="employee-compact-brand">بصمة مضمد <span>· MUDAMID</span></div><div class="employee-compact-title"><div><small>السجل المهني</small><h2>ملخص إنجازات الموظف</h2><p>ملخص موثق للأعمال خلال الفترة المحددة</p></div><div class="employee-compact-total"><b>'+reportTotal+'</b><span>إجمالي السجلات</span></div></div><div class="employee-compact-period">الفترة <b>'+esc(from)+'</b><i>—</i><b>'+esc(to)+'</b></div></header><section class="employee-compact-identity"><div><small>الموظف</small><b>'+esc(employeeName)+'</b></div><div><small>الرقم الوظيفي</small><b>'+esc(employeeNumber)+'</b></div><div><small>المركز الصحي</small><b>'+esc(centerName)+'</b></div><div><small>تاريخ الإصدار</small><b>'+esc(new Date().toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</b></div></section><section class="employee-compact-body"><div class="employee-compact-section-title"><h3>مؤشرات الأداء</h3><span>حسب السجلات المسجلة</span></div><div class="employee-compact-kpis"><div><b>'+d.length+'</b><span>أعمال يومية</span></div><div><b>'+c.length+'</b><span>فترات معاينة</span></div><div><b>'+cycles+'</b><span>دورات تعقيم</span></div><div><b>'+ex.length+'</b><span>مهام خارجية</span></div><div><b>'+ini.length+'</b><span>مبادرات</span></div><div><b>'+rp.length+'</b><span>بلاغات</span></div></div><div class="employee-compact-section-title employee-compact-activity-title"><h3>ملخص الأنشطة</h3><span>الأعداد والكميات الإجمالية</span></div><div class="employee-compact-activity">'+activityRows.map((r,i)=>'<div class="employee-compact-row"><span class="employee-compact-index">0'+(i+1)+'</span><div><b>'+r[0]+'</b><small>'+r[2]+'</small></div><strong>'+r[1]+'</strong></div>').join('')+'</div><p class="employee-compact-note">يعكس هذا التقرير السجلات المسجلة باسم الموظف في النظام خلال الفترة الموضحة، ولا يتضمن تفاصيل أو بيانات المرضى.</p></section><footer class="employee-compact-footer"><b>بصمة مضمد | MUDAMID</b><span>تقرير إلكتروني صادر من النظام</span></footer></article>';
+        $('achievementRows').innerHTML='<article class="employee-premium-report employee-compact-report" dir="rtl"><header class="employee-compact-head"><div class="employee-compact-brand">بصمة مضمد <span>· MUDAMID</span></div><div class="employee-compact-title"><div><small>السجل المهني</small><h2>ملخص إنجازات الموظف</h2><p>ملخص موثق للأعمال خلال الفترة المحددة</p></div><div class="employee-compact-total"><b>'+reportTotal+'</b><span>إجمالي السجلات</span></div></div><div class="employee-compact-period">الفترة <b>'+esc(from)+'</b><i>—</i><b>'+esc(to)+'</b></div></header><section class="employee-compact-identity"><div><small>الموظف</small><b>'+esc(employeeName)+'</b></div><div><small>الرقم الوظيفي</small><b>'+esc(employeeNumber)+'</b></div><div><small>المركز الصحي</small><b>'+esc(centerName)+'</b></div><div><small>تاريخ الإصدار</small><b>'+esc(new Date().toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</b></div></section><section class="employee-compact-body"><div class="employee-compact-section-title"><h3>مؤشرات الأداء</h3><span>حسب السجلات المسجلة</span></div><div class="employee-compact-kpis"><div><b>'+dailyCount+'</b><span>أعمال يومية</span></div><div><b>'+coverageCount+'</b><span>فترات معاينة</span></div><div><b>'+cycles+'</b><span>دورات تعقيم</span></div><div><b>'+externalCount+'</b><span>مهام خارجية</span></div><div><b>'+initiativeCount+'</b><span>مبادرات</span></div><div><b>'+reportCount+'</b><span>بلاغات</span></div></div><div class="employee-compact-section-title employee-compact-activity-title"><h3>ملخص الأنشطة</h3><span>الأعداد والكميات الإجمالية</span></div><div class="employee-compact-activity">'+activityRows.map((r,i)=>'<div class="employee-compact-row"><span class="employee-compact-index">0'+(i+1)+'</span><div><b>'+r[0]+'</b><small>'+r[2]+'</small></div><strong>'+r[1]+'</strong></div>').join('')+'</div><p class="employee-compact-note">يعكس هذا التقرير السجلات المسجلة باسم الموظف في النظام خلال الفترة الموضحة، ولا يتضمن تفاصيل أو بيانات المرضى.</p></section><footer class="employee-compact-footer"><b>بصمة مضمد | MUDAMID</b><span>تقرير إلكتروني صادر من النظام</span></footer></article>';
         setReportReady('achievementRows',true);
       }catch(error){setReportReady('achievementRows',false);$('achievementRows').innerHTML=notice('تعذر إنشاء التقرير: '+(error.message||'تحقق من اتصالك وصلاحيات الحساب.'));}
     }
