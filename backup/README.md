@@ -5,7 +5,6 @@ This backup is designed to preserve **both database records and uploaded work ev
 ## What it saves
 
 - PostgreSQL roles, schema, and data exports.
-- The Auth/Storage schema definitions export for review during a restore.
 - Every object in the private `mudamid-files` bucket, including nested folders.
 - An encrypted archive and SHA-256 checksum.
 
