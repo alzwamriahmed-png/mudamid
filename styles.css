@@ -1,13 +1,13 @@
 
 :root {
-  --primary: #176b62;
-  --primary-dark: #124e49;
-  --primary-light: #e4f1ed;
-  --background: #f3f2ec;
-  --surface: #fffefa;
+  --primary: #28734f;
+  --primary-dark: #1c5439;
+  --primary-light: #e5f1e7;
+  --background: #edf4ee;
+  --surface: #ffffff;
   --text: #243b38;
   --muted: #71817b;
-  --border: #e3e7df;
+  --border: #dce8de;
   --success: #287a55;
   --danger: #b42318;
   --danger-light: #fff0ee;
@@ -2629,7 +2629,7 @@ body{background:var(--background);color:var(--text)}
 #login .login-brand-mark .logo{
   width:70px;height:70px;margin:0 0 10px;
   border-radius:22px;
-  background:linear-gradient(145deg,#167963,#0d5d50);
+  background:var(--primary);
   box-shadow:0 10px 24px rgba(13,93,80,.22),inset 0 1px 0 rgba(255,255,255,.24);
 }
 #login .login-brand-mark .fingerprint-mark{width:43px;height:43px}
@@ -2766,12 +2766,12 @@ body{padding-bottom:0}
   border-radius:9px;background:rgba(255,255,255,.12);color:inherit;
   font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;
 }
-body:has(#login:not([hidden])) .top-actions .footer-service-button{display:inline-flex}
+body:has(#login:not([hidden])) .top-actions .footer-service-button{display:inline-flex!important}
 .top-actions .update-app-button{position:relative}
 .top-actions .update-app-button.has-update{color:#ffe5a6}
 .top-actions .update-app-badge{display:inline-grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border-radius:99px;background:#d94b45;color:#fff;font-size:8px;font-weight:900}
 .top-actions .app-info-button{display:none;place-items:center;width:25px;height:25px;padding:0;border:1px solid #dce9e0;border-radius:50%;background:#f7fbf7;color:#38745b;font-size:15px;font-weight:900;cursor:pointer}
-body:has(#dashboard:not([hidden])) .top-actions .app-info-button{display:inline-grid}
+body:has(#dashboard:not([hidden])) .top-actions .app-info-button{display:inline-grid!important}
 .app-info-dialog{width:min(92vw,390px);padding:0;border:1px solid #dce9e0;border-radius:20px;background:#fff;color:#28483a;box-shadow:0 24px 70px rgba(18,58,42,.22)}
 .app-info-dialog::backdrop{background:rgba(18,43,33,.38);backdrop-filter:blur(3px)}
 .app-info-dialog-inner{position:relative;padding:27px 22px 22px;text-align:center}
@@ -2789,3 +2789,19 @@ body:has(#dashboard:not([hidden])) .top-actions .app-info-button{display:inline-
  .top-actions .footer-service-button{min-height:27px;padding:4px 7px;font-size:9px}
  .top-actions .app-info-button{width:23px;height:23px}
 }
+
+
+/* Unified MUDAMID soft-green identity across every workspace */
+body{background:var(--background)}
+.topbar{background:#f8fcf8;border-bottom-color:#dce8de}
+.brand-icon,.logo{background:var(--primary)!important}
+#login .login-brand-mark .logo{background:var(--primary)!important}
+.tile,.panel,.stat,.cv-sheet,.record,.manager-kpi,.manager-priority-card{
+  background-color:#fff;border-color:#dce8de;
+}
+.tile:hover{border-color:#9fc5aa}
+.work-summary{background:linear-gradient(145deg,#f8fcf8,#e9f3ea);border-color:#d5e6d8}
+.summary-mark{background:#e1efe3;color:var(--primary)}
+.summary-periods{background:#e6f0e7}
+#dashboard .welcome{background:linear-gradient(118deg,#1c5439,#28734f);box-shadow:0 12px 28px rgba(28,84,57,.13)}
+#dashboard .welcome-kicker{color:#c8e2cf}
