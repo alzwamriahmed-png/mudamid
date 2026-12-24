@@ -2524,3 +2524,14 @@ body{background:var(--background);color:var(--text)}
 .manager-global-pending-item p{grid-column:1/-1;margin:3px 0 0;color:#145b73;font-size:12px;font-weight:800;line-height:1.7}
 .manager-global-pending-type{font-size:10px;font-weight:800;color:#176b78}
 .manager-global-pending[hidden]{display:none!important}
+
+
+/* Compact date controls across MUDAMID */
+#dashboard #contentPanel input[type="date"]{min-height:38px;height:38px;padding:6px 9px;border-radius:9px;font-size:12px;line-height:1.2;color:var(--text);width:100%;min-width:0}
+#dashboard #contentPanel .date-range-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;row-gap:5px;align-items:center;margin:0}
+#dashboard #contentPanel .date-range-fields label{margin:0;font-size:11px;font-weight:700;color:var(--muted)}
+#dashboard #contentPanel .date-range-fields input[type="date"]{margin:0;min-height:37px;height:37px;padding:5px 7px;font-size:11px}
+#dashboard #contentPanel .manager-report-toolbar{display:grid;gap:9px;margin:0 0 12px;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--surface)}
+#dashboard #contentPanel .manager-report-toolbar h3{margin:0;font-size:14px;line-height:1.4}
+#dashboard #contentPanel .manager-report-toolbar .inline-actions{gap:7px;margin:0}
+#dashboard #contentPanel .manager-report-toolbar .inline-actions button{min-height:35px;padding:6px 10px;font-size:11px}
