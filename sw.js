@@ -1,4 +1,4 @@
-const CACHE_NAME = "mudamid-shell-20261224-compact-ui-speed-v2";
+const CACHE_NAME = "mudamid-shell-20261224-speed-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -41,16 +41,17 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Keep navigation network-first so a newly published app version is discovered promptly.
-  // Versioned static assets can be served from cache immediately; the background refresh
-  // keeps the offline copy current without delaying the visible page.
+  // Serve the app shell and static assets immediately from cache, then refresh them
+  // in the background. This removes network latency from repeat launches.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const isNavigation = request.mode === "navigate" || url.pathname.endsWith("/index.html");
-    const isVersionedStatic = url.searchParams.has("v") &&
-      /\.(css|js|svg|png|webp|jpe?g|woff2?)$/i.test(url.pathname);
+    const isCacheableStatic = (url.searchParams.has("v") &&
+      /\.(css|js|svg|png|webp|jpe?g|woff2?)$/i.test(url.pathname)) ||
+      /\/supabase\.js$/i.test(url.pathname);
     const cacheKey = isNavigation ? "./index.html" : request;
-    if (isVersionedStatic) {
+
+    if (isNavigation || isCacheableStatic) {
       const cached = await cache.match(cacheKey);
       const refresh = fetch(request, { cache: "no-store" }).then(async response => {
         if (response && response.ok) await cache.put(cacheKey, response.clone());
@@ -68,6 +69,7 @@ self.addEventListener("fetch", event => {
         });
       }
     }
+
     try {
       const response = await fetch(request, { cache: "no-store" });
       if (response && response.ok) await cache.put(cacheKey, response.clone());
