@@ -88,6 +88,26 @@
   const coverageRangeLabels={lt_100:'أقل من 100 مريض','100_200':'من 100 إلى 200 مريض','201_300':'من 201 إلى 300 مريض','301_400':'من 301 إلى 400 مريض','401_500':'من 401 إلى 500 مريض',gt_500:'أكثر من 500 مريض'};
   function coveragePatientsText(range,count){if(range==='gt_500'&&count!=null)return Number(count)+' مريض';if(range&&coverageRangeLabels[range])return coverageRangeLabels[range];if(count!=null)return Number(count)+' مريض';return 'غير محدد';}
   function coveragePercentText(range,count){const pct=n=>String(Number(n.toFixed(1))).replace(/\.0$/,'')+'%';if(range==='lt_100')return 'أقل من 20%';if(range==='100_200')return '20%–40%';if(range==='201_300')return '40.2%–60%';if(range==='301_400')return '60.2%–80%';if(range==='401_500')return '80.2%–100%';if(range==='gt_500'&&count!=null&&Number(count)>500)return pct(Number(count)/5);if(count!=null)return pct(Number(count)/5);return 'غير محددة';}
+  let toastTimer = null;
+  function showToast(text, type='success') {
+    let toast = $('mudamidToast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'mudamidToast';
+      toast.className = 'mudamid-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toast);
+    }
+    toast.classList.toggle('is-error', type === 'error');
+    toast.innerHTML = type === 'success'
+      ? '<span class="mudamid-toast-check" aria-hidden="true">✓</span><span></span>'
+      : '<span class="mudamid-toast-symbol" aria-hidden="true">!</span><span></span>';
+    toast.lastElementChild.textContent = text || (type === 'success' ? 'تم الحفظ' : 'تعذر إكمال العملية');
+    toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('is-visible'), type === 'success' ? 2200 : 3200);
+  }
   const message = (id, text, error) => { const el=$(id); if(el){el.textContent=text||'';el.classList.toggle('error',!!error);} };
   const busy = (form, yes, label) => { const b=form.querySelector('[type=submit]'); if(!b)return; if(yes){b.dataset.old=b.textContent;b.disabled=true;b.textContent=label;}else{b.disabled=false;if(b.dataset.old){b.textContent=b.dataset.old;delete b.dataset.old;}} };
   function view(which){['login','register','resetPassword','dashboard'].forEach(id=>$(id).hidden=id!==which);$('logout').hidden=which!=='dashboard';}
@@ -2269,7 +2289,7 @@
       if(status==='approved'&&!note)note='تمت مطابقة العمل والتوثيق.';
       if(status!=='approved'&&note.length<3){alert(status==='needs_correction'?'يرجى توضيح سبب اعتبار التوثيق غير مطابق.':'يرجى كتابة الملاحظة حتى يتمكن الموظف من فهمها.');return;}
       busy(form,true,'جارٍ حفظ المراجعة...');
-      try{const {data:reviewId,error}=await db.rpc('mudamid_create_employee_work_review',{p_work_type:type,p_work_id:id,p_employee_id:personId,p_review_status:status,p_note:note});if(error)throw error;if(!reviewId)throw new Error('تم حفظ المراجعة دون استلام رقمها؛ يرجى تحديث الصفحة والتحقق من السجل.');let cleanup=await db.functions.invoke('mudamid-delete-reviewed-evidence',{body:{review_id:reviewId}});if(cleanup.error||cleanup.data?.success!==true)cleanup=await db.functions.invoke('mudamid-delete-reviewed-evidence',{body:{review_id:reviewId}});await centerAdminEmployeeDetail(personId);if(cleanup.error||cleanup.data?.success!==true){alert('تم حفظ المراجعة وملاحظاتها، لكن تعذر حذف الصورة تلقائياً حالياً. لم تُحذف بيانات العمل، ويمكن إعادة المحاولة لاحقاً.');}else{const removed=Number(cleanup.data.removed_count||0),shared=Number(cleanup.data.retained_shared_count||0),nonImages=Number(cleanup.data.retained_non_image_count||0);alert('تم حفظ المراجعة. '+(removed?'حُذفت الصورة تلقائياً من التخزين. ':'')+(shared?'احتُفظ بـ '+shared+' ملفاً لأنه مستخدم في سجل آخر. ':'')+(nonImages?'لم تُحذف '+nonImages+' مرفقات غير صورية. ':'')+'ستبقى بيانات العمل وقرار المراجعة محفوظة.');}}
+      try{const {data:reviewId,error}=await db.rpc('mudamid_create_employee_work_review',{p_work_type:type,p_work_id:id,p_employee_id:personId,p_review_status:status,p_note:note});if(error)throw error;if(!reviewId)throw new Error('تم حفظ المراجعة دون استلام رقمها؛ يرجى تحديث الصفحة والتحقق من السجل.');let cleanup=await db.functions.invoke('mudamid-delete-reviewed-evidence',{body:{review_id:reviewId}});if(cleanup.error||cleanup.data?.success!==true)cleanup=await db.functions.invoke('mudamid-delete-reviewed-evidence',{body:{review_id:reviewId}});await centerAdminEmployeeDetail(personId);if(cleanup.error||cleanup.data?.success!==true){showToast('تم الحفظ، لكن تعذر حذف الصورة تلقائياً.', 'error');}else{showToast('تم الحفظ');}}
       catch(err){alert(err.message||'تعذر حفظ المراجعة.');}finally{busy(form,false);}
     });
   }
