@@ -1,10 +1,10 @@
-const CACHE_NAME = "mudamid-shell-20261224-center-employee-pending-queue-v9";
+const CACHE_NAME = "mudamid-shell-20261224-compact-ui-speed-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261224-center-employee-pending-queue-v9",
+  "./styles.css?v=20261224-compact-ui-speed-v1",
   "./supabase.js",
-  "./app.js?v=20261224-center-employee-pending-queue-v9",
+  "./app.js?v=20261224-compact-ui-speed-v1",
   "./manifest.webmanifest?v=20261223-managerpanel2",
   "./assets/apple-touch-icon.png?v=20261223-managerpanel2",
   "./assets/mudamid-icon.svg?v=20261223-managerpanel2",
@@ -42,14 +42,33 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for every same-origin app resource. This prevents future JS/CSS
-  // releases from remaining stale in an installed iOS PWA even if a query version
-  // was not manually changed. Cache is only the offline fallback.
+  // Keep navigation network-first so a newly published app version is discovered promptly.
+  // Versioned static assets can be served from cache immediately; the background refresh
+  // keeps the offline copy current without delaying the visible page.
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const cacheKey = request.mode === "navigate" || url.pathname.endsWith("/index.html")
-      ? "./index.html"
-      : request;
+    const isNavigation = request.mode === "navigate" || url.pathname.endsWith("/index.html");
+    const isVersionedStatic = url.searchParams.has("v") &&
+      /\\.(css|js|svg|png|webp|jpe?g|woff2?)$/i.test(url.pathname);
+    const cacheKey = isNavigation ? "./index.html" : request;
+    if (isVersionedStatic) {
+      const cached = await cache.match(cacheKey);
+      const refresh = fetch(request, { cache: "no-store" }).then(async response => {
+        if (response && response.ok) await cache.put(cacheKey, response.clone());
+        return response;
+      });
+      if (cached) {
+        event.waitUntil(refresh.catch(() => {}));
+        return cached;
+      }
+      try { return await refresh; }
+      catch (error) {
+        return new Response("تعذر تحميل أحد ملفات التطبيق. تحقق من الاتصال.", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" }
+        });
+      }
+    }
     try {
       const response = await fetch(request, { cache: "no-store" });
       if (response && response.ok) await cache.put(cacheKey, response.clone());
