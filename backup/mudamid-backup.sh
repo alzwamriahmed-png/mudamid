@@ -22,7 +22,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for tool in supabase docker rclone openssl tar sha256sum; do
+for tool in supabase docker rclone openssl tar; do
   command -v "$tool" >/dev/null 2>&1 || {
     echo "Missing required tool: $tool" >&2
     exit 1
@@ -47,7 +47,6 @@ echo "1/4 Exporting database roles, schema, and data..."
 supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK_DIR/database/roles.sql" --role-only
 supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK_DIR/database/schema.sql"
 supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK_DIR/database/data.sql" --use-copy --data-only
-supabase db dump --remote="$SUPABASE_DB_URL" -f "$WORK_DIR/database/auth-storage-definitions.sql" --schema auth,storage
 
 echo "2/4 Downloading all files from the private Storage bucket..."
 RCLONE_CONFIG="$RCLONE_CONFIG_FILE" rclone copy "storage:$BUCKET" "$WORK_DIR/storage/$BUCKET" --checkers 4 --transfers 2 --create-empty-src-dirs
@@ -57,7 +56,7 @@ echo "3/4 Writing a manifest..."
   echo "Backup UTC: $STAMP"
   echo "Project ref: $PROJECT_REF"
   echo "Storage bucket: $BUCKET"
-  echo "Database files: roles.sql, schema.sql, data.sql, auth-storage-definitions.sql"
+  echo "Database files: roles.sql, schema.sql, data.sql (application database schemas)"
   echo "Storage files: included recursively"
   echo
   echo "IMPORTANT: data.sql may contain password hashes, MFA secrets, and active sessions."
@@ -69,7 +68,11 @@ mkdir -p "$(dirname "$ARCHIVE")"
 tar -czf - -C "$WORK_DIR" database storage README-BACKUP.txt |
   openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass env:BACKUP_PASSPHRASE -out "$ARCHIVE"
 
-sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
+else
+  shasum -a 256 "$ARCHIVE" > "$ARCHIVE.sha256"
+fi
 chmod 600 "$ARCHIVE" "$ARCHIVE.sha256"
 
 echo "Backup completed:"
