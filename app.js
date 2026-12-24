@@ -624,16 +624,16 @@
     if(error)throw error;
     return path;
   }
-  async function superAdminRecordSection(kind){
+  async function superAdminRecordSection(kind,offset=0,append=false){
     const config={
       'daily-work':{table:'daily_tasks',date:'task_date',select:'id,employee_id,task_date,task_title,room_preparation_count,cotton_quantity,gauze_quantity,additional_work,additional_work_items,attachment_metadata,notes,attachment_paths'},
       coverage:{table:'coverage_records',date:'coverage_date',select:'id,employee_id,center_id,coverage_date,start_time,end_time,coverage_type,patients_range,patients_count,notes,attachment_paths'},
       'external-tasks':{table:'external_tasks',date:'task_date',select:'id,employee_id,center_id,task_title,task_date,destination,task_description,notes,attachment_path'}
     }[kind];
     if(!config)return;
-    panel(titles[kind],'<p class="section-intro">عرض آخر 150 سجلاً من جميع المراكز. هذا العرض للقراءة والمتابعة من حساب المسؤول العام.</p><div id="superAdminRecords">'+notice('جارٍ تحميل السجلات...')+'</div>');
+    if(!append)panel(titles[kind],'<p class="section-intro">سجلات جميع المراكز للقراءة والمتابعة من حساب المسؤول العام، مع تحميلها على دفعات لحماية الأداء.</p><div id="superAdminRecords">'+notice('جارٍ تحميل السجلات...')+'</div>');
     try{
-      const {data,error}=await db.from(config.table).select(config.select).order(config.date,{ascending:false}).limit(150);
+      const {data,error}=await db.from(config.table).select(config.select).order(config.date,{ascending:false}).range(offset,offset+149);
       if(error)throw error;
       const rowsData=data||[],employeeIds=[...new Set(rowsData.map(r=>r.employee_id).filter(Boolean))];
       const [people,centers,history]=await Promise.all([
@@ -650,24 +650,32 @@
         const past=(history.data||[]).find(h=>h.employee_id===record.employee_id&&h.start_date<=date&&(!h.end_date||h.end_date>=date));
         return centerMap[past?.center_id||person?.center_id]||'مركز غير محدد';
       };
-      $('superAdminRecords').innerHTML=rowsData.length?rowsData.map((r,i)=>{
-        const person=peopleMap[r.employee_id],center=centerAt(person,r),employeeName=person?.full_name||'موظف غير معروف';
+      const pageHtml=rowsData.map((r,i)=>{
+        const rowIndex=offset+i,person=peopleMap[r.employee_id],center=centerAt(person,r),employeeName=person?.full_name||'موظف غير معروف';
         let details='';
         if(kind==='daily-work')details='<div class="stats-grid"><div class="stat"><b>'+Number(r.room_preparation_count||0)+'</b><small>غرف مجهزة</small></div><div class="stat"><b>'+Number(r.cotton_quantity||0)+'</b><small>قطن</small></div><div class="stat"><b>'+Number(r.gauze_quantity||0)+'</b><small>شاش</small></div></div>'+(r.additional_work?'<p>'+esc(r.additional_work)+'</p>':'')+(Array.isArray(r.additional_work_items)&&r.additional_work_items.length?'<div class="daily-history-extras">'+r.additional_work_items.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'');
         else if(kind==='coverage')details='<p>نوع المشاركة: '+(r.coverage_type==='assistance'?'مساعدة':'تغطية')+' · '+esc(String(r.start_time||'').slice(0,5))+' – '+esc(String(r.end_time||'').slice(0,5))+'</p><p>المرضى: '+esc(coveragePatientsText(r.patients_range,r.patients_count))+' · النسبة من 500: '+esc(coveragePercentText(r.patients_range,r.patients_count))+'</p>';
         else details='<p>'+esc(r.destination||'الوجهة غير محددة')+'</p>'+(r.task_description?'<p>'+esc(r.task_description)+'</p>':'');
         if(r.notes)details+='<p class="small-note">'+esc(r.notes)+'</p>';
-        return '<article class="record"><b>'+(kind==='daily-work'?'سجل عمل يومي':kind==='coverage'?'غرفة المعاينة':esc(r.task_title||'مهمة خارجية'))+'</b><small>'+esc(r[config.date])+' · '+esc(center)+' · '+esc(employeeName)+'</small>'+details+'<div id="super-admin-attach-'+i+'" class="inline-actions"></div></article>';
-      }).join(''):notice('لا توجد سجلات مسجلة في هذا القسم حتى الآن.');
+        return '<article class="record"><b>'+(kind==='daily-work'?'سجل عمل يومي':kind==='coverage'?'غرفة المعاينة':esc(r.task_title||'مهمة خارجية'))+'</b><small>'+esc(r[config.date])+' · '+esc(center)+' · '+esc(employeeName)+'</small>'+details+'<div id="super-admin-attach-'+rowIndex+'" class="inline-actions"></div></article>';
+      }).join('');
+      const recordsTarget=$('superAdminRecords');
+      if(append){const oldButton=$('superAdminRecordsLoadMore');if(oldButton)oldButton.remove();if(pageHtml)recordsTarget.insertAdjacentHTML('beforeend',pageHtml);}
+      else recordsTarget.innerHTML=pageHtml||notice('لا توجد سجلات مسجلة في هذا القسم حتى الآن.');
       for(let i=0;i<rowsData.length;i++){
-        const r=rowsData[i],paths=kind==='external-tasks'?(r.attachment_path?[r.attachment_path]:[]):(Array.isArray(r.attachment_paths)?r.attachment_paths:[]);
-        const target=$('super-admin-attach-'+i);if(!target||!paths.length)continue;
+        const rowIndex=offset+i,r=rowsData[i],paths=kind==='external-tasks'?(r.attachment_path?[r.attachment_path]:[]):(Array.isArray(r.attachment_paths)?r.attachment_paths:[]);
+        const target=$('super-admin-attach-'+rowIndex);if(!target||!paths.length)continue;
         for(const path of paths){
           const signed=await db.storage.from('mudamid-files').createSignedUrl(path,300);
           if(signed.data?.signedUrl){const meta=(r.attachment_metadata||[]).find(item=>item&&item.path===path);const captured=meta?.captured_at?new Date(meta.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}):'';target.innerHTML+='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح المرفق'+(captured?' · '+esc(captured):'')+'</a>';}
         }
       }
-    }catch(err){$('superAdminRecords').innerHTML=notice('تعذر تحميل سجلات المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
+      if(rowsData.length===150){
+        const more=document.createElement('button');more.type='button';more.id='superAdminRecordsLoadMore';more.className='outline small-btn';more.textContent='تحميل 150 سجلاً إضافياً';
+        $('superAdminRecords').appendChild(more);
+        more.onclick=async()=>{more.disabled=true;more.textContent='جارٍ تحميل السجلات...';await superAdminRecordSection(kind,offset+150,true);};
+      }
+    }catch(err){const target=$('superAdminRecords');if(target)target.innerHTML+=(append?'':'')+notice('تعذر تحميل سجلات المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
   }
   async function superAdminSterilization(){
     panel(titles.sterilization,'<p class="section-intro">عرض آخر 500 صف تعقيم في جميع المراكز، مجمعة حسب دورة التعقيم. كل دورة تظهر مع أدواتها وصورتها المرتبطة بها.</p><div id="superSterRows">'+notice('جارٍ تحميل دورات التعقيم...')+'</div>');
