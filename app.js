@@ -161,8 +161,9 @@
       adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات';
     }
     view('dashboard');homePanel();
-    await showFirstLoginWelcome(user,data);
-    await showAnnualOccasionGreeting(data.id);
+    // Keep the workspace responsive; non-critical welcome/occasion checks run in the background.
+    void showFirstLoginWelcome(user,data);
+    void showAnnualOccasionGreeting(data.id);
     if(['employee','center_admin'].includes(data.role))showPendingCenterMessage();
   }
   // In-app annual celebrations use Oman local dates only; no device push notifications.
@@ -1658,7 +1659,12 @@
     });
     centerAdminTab('overview');
     refreshCenterAdminMetrics();
-    centerAdminRefreshTimer=setInterval(refreshCenterAdminMetrics,25000);
+    centerAdminRefreshTimer=setInterval(()=>{
+      if(document.visibilityState==='visible')refreshCenterAdminMetrics();
+    },90000);
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible'&&employee?.role==='center_admin'&&$('managerKpis'))refreshCenterAdminMetrics();
+    });
   }
 
   async function refreshCenterAdminMetrics(){
