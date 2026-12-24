@@ -6,6 +6,7 @@
   const db = window.supabase.createClient(SUPABASE_URL, KEY);
   const $ = (id) => document.getElementById(id);
   let centerAdminRefreshTimer = null;
+  let centerAdminVisibilityHandlerBound = false;
   let centerMessageTimer = null;
   let workSummaryChannel = null;
   let workSummaryRefreshTimer = null;
@@ -1662,9 +1663,12 @@
     centerAdminRefreshTimer=setInterval(()=>{
       if(document.visibilityState==='visible')refreshCenterAdminMetrics();
     },90000);
-    document.addEventListener('visibilitychange',()=>{
-      if(document.visibilityState==='visible'&&employee?.role==='center_admin'&&$('managerKpis'))refreshCenterAdminMetrics();
-    });
+    if(!centerAdminVisibilityHandlerBound){
+      centerAdminVisibilityHandlerBound=true;
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='visible'&&employee?.role==='center_admin'&&$('managerKpis'))refreshCenterAdminMetrics();
+      });
+    }
   }
 
   async function refreshCenterAdminMetrics(){
