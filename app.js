@@ -589,12 +589,31 @@
   function dateField(label,id,value=today()){return formField(label,id,'date','value="'+value+'" required');}
   function notice(t){return '<div class="notice">'+esc(t)+'</div>';}
   async function insert(table,values){const {error}=await db.from(table).insert(values);if(error)throw error;}
-  async function rows(table,select,filters=[],limit=40){let q=db.from(table).select(select).order('created_at',{ascending:false}).limit(limit);filters.forEach(([k,v])=>q=q.eq(k,v));const {data,error}=await q;if(error)throw error;return data||[];}
+  async function rows(table,select,filters=[],limit=40,offset=0){let q=db.from(table).select(select).order('created_at',{ascending:false}).range(offset,offset+limit-1);filters.forEach(([k,v])=>q=q.eq(k,v));const {data,error}=await q;if(error)throw error;return data||[];}
+  function rowCells(data,columns){return data.map(r=>'<tr>'+columns.map(c=>'<td>'+esc(c[2](r))+'</td>').join('')+'</tr>').join('');}
   async function renderRows(table,select,filters,columns){
-    try{const data=await rows(table,select,filters);if(!data.length)return notice('لا توجد سجلات مسجلة حتى الآن.');
-      let html='<div class="table-wrap"><table><thead><tr>'+columns.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>';
-      data.forEach(r=>{html+='<tr>'+columns.map(c=>'<td>'+esc(c[2](r))+'</td>').join('')+'</tr>';});html+='</tbody></table></div>';return html;
+    try{const data=await rows(table,select,filters,40,0);if(!data.length)return notice('لا توجد سجلات مسجلة حتى الآن.');
+      let html='<div class="table-wrap"><table><thead><tr>'+columns.map(c=>'<th>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+rowCells(data,columns)+'</tbody></table></div>';
+      if(data.length===40)html+='<button type="button" class="outline small-btn" id="externalRowsLoadMore">تحميل 40 سجلاً إضافياً</button>';
+      return html;
     }catch(e){return notice('تعذر تحميل السجلات: '+(e.message||'تحقق من الصلاحيات.'));}
+  }
+  function wireRowsPagination(containerId,table,select,filters,columns){
+    const container=$(containerId);let offset=40,busyMore=false;
+    const bind=()=>{
+      const button=container?.querySelector('#externalRowsLoadMore');if(!button)return;
+      button.onclick=async()=>{
+        if(busyMore)return;busyMore=true;button.disabled=true;button.textContent='جارٍ تحميل السجلات...';
+        try{
+          const data=await rows(table,select,filters,40,offset);
+          const body=container.querySelector('tbody');if(body&&data.length)body.insertAdjacentHTML('beforeend',rowCells(data,columns));
+          offset+=data.length;
+          if(data.length<40)button.remove();else{button.disabled=false;button.textContent='تحميل 40 سجلاً إضافياً';}
+        }catch(error){button.disabled=false;button.textContent='إعادة المحاولة';alert(error.message||'تعذر تحميل السجلات الإضافية.');}
+        finally{busyMore=false;}
+      };
+    };
+    bind();
   }
   async function uploadDailyAttachment(file){
     const allowed={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
@@ -1142,7 +1161,10 @@
 
     panel(titles['external-tasks'],'<form id="externalForm" class="data-form">'+dateField('تاريخ التكليف','eDate')+formField('عنوان المهمة','eTitle','text','maxlength="180" required')+formField('جهة أو مكان المهمة','eDest')+textArea('وصف المهمة','eDesc')+textArea('ملاحظات التنفيذ','eNotes')+'<label for="eFile">مرفق اختياري (صورة)</label><input id="eFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="primary" type="submit">حفظ المهمة</button><p id="externalMsg" class="hint"></p></form><h3>المهام السابقة</h3><div id="externalRows"></div>');
     $('externalForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الحفظ...');try{const path=await uploadOptional($('eFile').files[0],'external-tasks');await insert('external_tasks',{employee_id:employee.id,center_id:employee.center_id,task_title:$('eTitle').value.trim(),task_description:$('eDesc').value.trim()||null,task_date:$('eDate').value,destination:$('eDest').value.trim()||null,notes:$('eNotes').value.trim()||null,attachment_path:path});message('externalMsg','تم حفظ المهمة.');externalTasks();}catch(err){message('externalMsg',err.message||'تعذر الحفظ.',true);}finally{busy(e.currentTarget,false);}};
-    $('externalRows').innerHTML=await renderRows('external_tasks','task_title,task_date,destination,task_description',[['employee_id',employee.id]],[['task_date','التاريخ',r=>r.task_date],['task_title','المهمة',r=>r.task_title],['destination','المكان',r=>r.destination||'—']]);
+    const externalColumns=[['task_date','التاريخ',r=>r.task_date],['task_title','المهمة',r=>r.task_title],['destination','المكان',r=>r.destination||'—']];
+    const externalFilters=[['employee_id',employee.id]];
+    $('externalRows').innerHTML=await renderRows('external_tasks','task_title,task_date,destination,task_description',externalFilters,externalColumns);
+    wireRowsPagination('externalRows','external_tasks','task_title,task_date,destination,task_description',externalFilters,externalColumns);
   }
   async function initiatives(){
     const canReview=['super_admin','center_admin'].includes(employee.role);
