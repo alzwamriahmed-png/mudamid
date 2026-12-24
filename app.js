@@ -1335,7 +1335,7 @@
   }
   async function superAdminAchievements(){
     const fromDefault=new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
-    panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','saFrom','date','value="'+fromDefault+'" required')+formField('إلى تاريخ','saTo','date','value="'+today()+'" required')+'</div><button id="saLoad" class="primary" type="button">إنشاء تقرير جميع المراكز</button></div><div id="saAchievementRows">'+notice('حدد الفترة ثم أنشئ التقرير.')+'</div>');
+    panel(titles.achievements,'<div class="data-form"><div class="two-fields date-range-fields">'+formField('من تاريخ','saFrom','date','value="'+fromDefault+'" required')+formField('إلى تاريخ','saTo','date','value="'+today()+'" required')+'</div><button id="saLoad" class="primary" type="button">إنشاء تقرير جميع المراكز</button></div><div id="saAchievementRows">'+notice('حدد الفترة ثم أنشئ التقرير.')+'</div>');
     async function load(){
       setReportReady('saAchievementRows',false);
       const from=$('saFrom').value,to=$('saTo').value;
@@ -1387,7 +1387,7 @@
   async function achievements(){
     if(employee.role==='super_admin')return superAdminAchievements();
     const defaultFrom=new Date(Date.now()-30*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
-    panel(titles.achievements,'<div class="data-form"><div class="two-fields">'+formField('من تاريخ','aFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','aTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">تحميل التقرير PDF</button><button id="imageAchievements" class="outline" type="button">حفظ التقرير كصورة</button></div><p class="small-note">يشمل التقرير جميع أقسام أعمالك وتفاصيلها. يتوزع PDF تلقائياً على صفحات A4 عند الحاجة؛ وعلى iPhone اختر «حفظ في الملفات» أو «حفظ الصورة» من قائمة المشاركة.</p></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
+    panel(titles.achievements,'<div class="data-form"><div class="two-fields date-range-fields">'+formField('من تاريخ','aFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','aTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="loadAchievements" class="primary" type="button">عرض التقرير</button><button id="printAchievements" class="outline" type="button">تحميل التقرير PDF</button><button id="imageAchievements" class="outline" type="button">حفظ التقرير كصورة</button></div><p class="small-note">يشمل التقرير جميع أقسام أعمالك وتفاصيلها. يتوزع PDF تلقائياً على صفحات A4 عند الحاجة؛ وعلى iPhone اختر «حفظ في الملفات» أو «حفظ الصورة» من قائمة المشاركة.</p></div><div id="achievementRows">'+notice('حدد الفترة ثم اعرض التقرير.')+'</div>');
     async function load(){
       setReportReady('achievementRows',false);
       const from=$('aFrom').value,to=$('aTo').value;
@@ -2029,7 +2029,7 @@
   async function centerAdminPerformanceReport(){
     const target=$('managerWorkspace');
     const defaultFrom=new Date(Date.now()-29*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
-    target.innerHTML='<section class="manager-report-toolbar"><div><h3>التقرير الإجمالي لأعمال مسؤول التمريض</h3><p class="small-note">تقرير رسمي موثق للإجراءات الإدارية والمراجعات التي نفذتها خلال الفترة المحددة.</p></div><div class="two-fields">'+formField('من تاريخ','managerReportFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','managerReportTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="managerLoadReport" class="primary" type="button">تحديث التقرير</button><button id="managerPrintReport" class="outline" type="button">تحميل التقرير PDF</button><button id="managerImageReport" class="outline" type="button">حفظ الصورة في الاستديو</button></div><p class="small-note">الصورة تُحفظ عبر المشاركة إلى الصور. ملف PDF: على iPhone اختر «حفظ في الملفات»، وعلى الكمبيوتر يُنزّل مباشرة.</p></section><div id="managerPerformanceRows">'+notice('جارٍ إعداد التقرير...')+'</div>';
+    target.innerHTML='<section class="manager-report-toolbar"><h3>التقرير الإجمالي</h3><div class="two-fields date-range-fields">'+formField('من تاريخ','managerReportFrom','date','value="'+defaultFrom+'" required')+formField('إلى تاريخ','managerReportTo','date','value="'+today()+'" required')+'</div><div class="inline-actions"><button id="managerLoadReport" class="primary" type="button">تحديث</button><button id="managerPrintReport" class="outline" type="button">تحميل PDF</button><button id="managerImageReport" class="outline" type="button">حفظ صورة</button></div></section><div id="managerPerformanceRows">'+notice('جارٍ إعداد التقرير...')+'</div>';
     async function load(){
       setReportReady('managerPerformanceRows',false);
       const from=$('managerReportFrom').value,to=$('managerReportTo').value;
