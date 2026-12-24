@@ -2596,3 +2596,85 @@ body{background:var(--background);color:var(--text)}
   #dashboard #contentPanel:has(.manager-hero) .manager-tabs button{padding-inline:8px;font-size:9px}
   #dashboard #contentPanel:has(.manager-hero) .manager-kpi{padding:7px 8px}
 }
+
+
+/* Premium Soft login — isolated to the sign-in view */
+#login.login-wrap{
+  position:relative;
+  min-height: min(72vh, 760px);
+  padding:clamp(22px,5vh,54px) 16px;
+  border-radius:28px;
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(34,128,105,.10),transparent 42%),
+    radial-gradient(ellipse at 88% 88%,rgba(20,104,91,.07),transparent 40%),
+    linear-gradient(145deg,#f8fcfa 0%,#f2f8f5 52%,#fbfcfa 100%);
+}
+#login > .login-card{
+  position:relative;
+  width:min(100%,440px);
+  padding:clamp(25px,4vw,38px);
+  border:1px solid rgba(255,255,255,.92);
+  border-radius:27px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 22px 65px rgba(20,70,57,.11),0 3px 12px rgba(20,70,57,.04);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+#login .login-brand-mark{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  margin:0 auto 20px;
+}
+#login .login-brand-mark .logo{
+  width:70px;height:70px;margin:0 0 10px;
+  border-radius:22px;
+  background:linear-gradient(145deg,#167963,#0d5d50);
+  box-shadow:0 10px 24px rgba(13,93,80,.22),inset 0 1px 0 rgba(255,255,255,.24);
+}
+#login .login-brand-mark .fingerprint-mark{width:43px;height:43px}
+#login .login-brand-name{font-size:19px;font-weight:900;letter-spacing:.1px;color:var(--primary-dark)}
+#login .login-brand-subtitle{margin-top:2px;font-size:10px;letter-spacing:1.3px;color:#84968e;font-weight:700;direction:ltr}
+#login .login-eyebrow{
+  display:block;width:max-content;max-width:100%;margin:0 auto 8px;
+  padding:5px 12px;border:1px solid #e2eee8;border-radius:30px;
+  background:#f4faf6;color:#477765;font-size:11px;font-weight:800;
+}
+#login > .login-card h1{font-size:25px;font-weight:900;letter-spacing:-.5px;color:#203f36}
+#login > .login-card > .muted{margin:7px 0 25px;color:#7c8d85;font-size:13px}
+#login > .login-card form{gap:9px}
+#login > .login-card form label{margin-top:5px;color:#344f45;font-size:12px;font-weight:800}
+#login > .login-card form input{
+  min-height:51px;padding:12px 15px;border:1px solid #e1ebe5;border-radius:13px;
+  background:#f8fbf9;color:#243f35;font-size:14px;
+  transition:border-color .18s,box-shadow .18s,background .18s;
+}
+#login > .login-card form input:focus{
+  border-color:#5b9d82;background:#fff;box-shadow:0 0 0 4px rgba(48,130,98,.10);outline:0;
+}
+#login > .login-card form input::placeholder{color:#a0afa7}
+#login > .login-card form .primary{
+  min-height:51px;margin-top:10px;border:0;border-radius:14px;
+  background:linear-gradient(135deg,#187b63,#0e5f50);
+  box-shadow:0 8px 18px rgba(14,95,80,.18);
+  font-size:14px;font-weight:900;letter-spacing:.1px;
+}
+#login > .login-card form .primary:active{transform:translateY(1px)}
+#login > .login-card #forgotPassword{display:block;margin:12px auto 8px;color:#28745e;font-weight:800;font-size:12px}
+#login > .login-card .auth-switch{
+  display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;
+  margin-top:15px;padding-top:14px;border-top:1px solid #edf2ee;
+  color:#7b8d84;font-size:12px;
+}
+#login > .login-card .auth-switch .text-button{color:#176d58;font-weight:900}
+#login > .login-card > .hint{font-size:10px;line-height:1.7;color:#8a9a91}
+@media(max-width:600px){
+  #login.login-wrap{min-height:unset;margin:8px 0 20px;padding:25px 10px;border-radius:22px}
+  #login > .login-card{padding:25px 20px;border-radius:23px}
+  #login .login-brand-mark{margin-bottom:17px}
+  #login .login-brand-mark .logo{width:64px;height:64px;border-radius:20px}
+  #login > .login-card h1{font-size:23px}
+}
+@media(prefers-reduced-motion:reduce){
+  #login > .login-card form input{transition:none}
+}
