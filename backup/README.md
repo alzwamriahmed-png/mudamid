@@ -9,7 +9,7 @@ This backup is designed to preserve **both database records and uploaded work ev
 - Every object in the private `mudamid-files` bucket, including nested folders.
 - An encrypted archive and SHA-256 checksum.
 
-**Important:** Supabase database dumps do not by themselves preserve the actual Storage file contents. The script downloads the Storage bucket separately. The data export may contain password hashes, MFA secrets, and active sessions, so the final archive is encrypted and must be kept private.
+**Important:** Supabase database dumps do not by themselves preserve the actual Storage file contents. The script downloads the Storage bucket separately. The archive is encrypted before it is written. This logical backup focuses on application work data; Supabase-managed Auth settings, API keys, and login credentials are not included in the CLI dump. The live project remains unchanged.
 
 ## One-time setup (desktop required)
 
@@ -42,7 +42,7 @@ The script writes encrypted backups under `~/MUDAMID-Backups` by default. You ca
 
 ## Restore warning
 
-Do not restore over the live project as a test. First restore into a separate isolated test database, verify key table counts and file access, then plan a controlled production recovery. The `auth-storage-definitions.sql` file is a reference export; do not blindly apply it as a full replacement of Supabase-managed schemas.
+Do not restore over the live project as a test. First restore into a separate isolated test database, verify key table counts and file access, then plan a controlled production recovery. The database dump does not include Supabase-managed Auth configuration or API keys. If a full project migration is ever needed, handle Auth users, project settings, and Storage policies as a separate reviewed migration. Do not blindly restore over the live project.
 
 ## Current status
 
