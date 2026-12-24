@@ -313,41 +313,29 @@
     target.querySelector('[data-summary-values]').innerHTML='<div class="summary-loading">جارٍ تحديث أرقام جميع أقسامك...</div>';
     target.querySelector('[data-summary-categories]').innerHTML='';
     try{
-      const startAt=range.start?range.start+'T00:00:00+04:00':null,endAt=range.end?range.end+'T23:59:59.999+04:00':null;
-      const dateFilter=(query,column)=>selected==='all'?query:query.gte(column,column==='sterilization_date'||column==='created_at'?startAt:range.start).lte(column,column==='sterilization_date'||column==='created_at'?endAt:range.end);
-      async function collect(build){
-        let all=[],offset=0,batch=[];
-        do{
-          const result=await build().range(offset,offset+999);
-          if(result.error)throw result.error;
-          batch=result.data||[];all=all.concat(batch);offset+=batch.length;
-        }while(batch.length===1000);
-        return all;
-      }
-      const [daily,sterilization,coverage,external,initiatives,reports]=await Promise.all([
-        collect(()=>dateFilter(db.from('daily_tasks').select('task_date,room_preparation_count,cotton_quantity,gauze_quantity').eq('employee_id',employee.id),'task_date').order('task_date',{ascending:true})),
-        collect(()=>dateFilter(db.from('sterilization_log').select('quantity,sterilization_method,sterilization_date').eq('employee_id',employee.id),'sterilization_date').order('sterilization_date',{ascending:true})),
-        collect(()=>dateFilter(db.from('coverage_records').select('coverage_date,patients_range,patients_count').eq('employee_id',employee.id),'coverage_date').order('coverage_date',{ascending:true})),
-        collect(()=>dateFilter(db.from('external_tasks').select('task_date').eq('employee_id',employee.id),'task_date').order('task_date',{ascending:true})),
-        collect(()=>dateFilter(db.from('center_initiatives').select('initiative_date,status').eq('created_by',employee.id),'initiative_date').order('initiative_date',{ascending:true})),
-        collect(()=>dateFilter(db.from('incident_reports').select('created_at,status').eq('reporter_employee_id',employee.id),'created_at').order('created_at',{ascending:true}))
-      ]);
+      const {data,error}=await db.rpc('mudamid_employee_work_summary',{
+        p_employee_id:employee.id,
+        p_start_date:range.start,
+        p_end_date:range.end
+      });
+      if(error)throw error;
+      const summary=data||{};
       const totals={
-        rooms:daily.reduce((s,r)=>s+Number(r.room_preparation_count||0),0),
-        cotton:daily.reduce((s,r)=>s+Number(r.cotton_quantity||0),0),
-        gauze:daily.reduce((s,r)=>s+Number(r.gauze_quantity||0),0),
-        pieces:sterilization.reduce((s,r)=>s+Number(r.quantity||0),0),
-        manual:sterilization.filter(r=>r.sterilization_method==='يدوي').reduce((s,r)=>s+Number(r.quantity||0),0),
-        machine:sterilization.filter(r=>r.sterilization_method==='بالجهاز').reduce((s,r)=>s+Number(r.quantity||0),0),
-        patients:coverage.reduce((s,r)=>s+Number(r.patients_count||0),0)
+        rooms:Number(summary.rooms_total||0),
+        cotton:Number(summary.cotton_total||0),
+        gauze:Number(summary.gauze_total||0),
+        pieces:Number(summary.sterilized_pieces_total||0),
+        manual:Number(summary.manual_pieces_total||0),
+        machine:Number(summary.machine_pieces_total||0),
+        patients:Number(summary.patients_total||0)
       };
       const categories=[
-        {name:'الأعمال اليومية',count:daily.length},
-        {name:'سجلات التعقيم',count:sterilization.length},
-        {name:'غرفة المعاينة',count:coverage.length},
-        {name:'المهام الخارجية',count:external.length},
-        {name:'المبادرات والإنجازات',count:initiatives.length},
-        {name:'البلاغات المرسلة',count:reports.length}
+        {name:'الأعمال اليومية',count:Number(summary.daily_count||0)},
+        {name:'سجلات التعقيم',count:Number(summary.sterilization_count||0)},
+        {name:'غرفة المعاينة',count:Number(summary.coverage_count||0)},
+        {name:'المهام الخارجية',count:Number(summary.external_count||0)},
+        {name:'المبادرات والإنجازات',count:Number(summary.initiative_count||0)},
+        {name:'البلاغات المرسلة',count:Number(summary.report_count||0)}
       ];
       const totalRecords=categories.reduce((s,c)=>s+c.count,0);
       target.querySelector('[data-summary-values]').innerHTML=
