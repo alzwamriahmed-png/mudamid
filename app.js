@@ -6,6 +6,7 @@
   const db = window.supabase.createClient(SUPABASE_URL, KEY);
   const $ = (id) => document.getElementById(id);
   let centerAdminRefreshTimer = null;
+  let centerAdminMetricsBusy = false;
   let centerAdminVisibilityHandlerBound = false;
   let centerMessageTimer = null;
   let workSummaryChannel = null;
@@ -135,6 +136,15 @@
     };
   }
   function chooseMotivation(){let p=-1;try{const saved=localStorage.getItem('mudamid_last_motivation');p=saved===null?-1:Number(saved);}catch(e){}let n=Math.floor(Math.random()*motivation.length);if(n===p)n=(n+1)%motivation.length;try{localStorage.setItem('mudamid_last_motivation',String(n));}catch(e){}return motivation[n];}
+  function loadSuperAdminTestLab(){
+    if(window.MudamidTestLab||document.querySelector('script[data-mudamid-test-lab]'))return;
+    const script=document.createElement('script');
+    script.src='./test-lab.js?v=20261223-v50';
+    script.async=true;
+    script.dataset.mudamidTestLab='true';
+    script.onerror=()=>console.warn('تعذر تحميل مختبر تجربة التطبيق.');
+    document.body.appendChild(script);
+  }
   async function loadEmployee(user){
     const {data,error}=await db.from('employees').select('id,full_name,username,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible,role,center_id,is_active').eq('auth_user_id',user.id).eq('is_active',true).maybeSingle();
     if(error)throw new Error('تعذر تحميل الملف الوظيفي. حاول مرة أخرى.');
@@ -142,9 +152,15 @@
     employee=data;
     $('dashboard').dataset.role=data.role;
     if($('appFeedbackShortcut'))$('appFeedbackShortcut').hidden=data.role==='super_admin';
-    let center='';if(data.center_id){const c=await db.from('health_centers').select('center_name').eq('id',data.center_id).maybeSingle();center=c.data?.center_name||'';}
     $('welcomeTitle').textContent='مرحباً، '+data.full_name;
-    $('employeeInfo').textContent=roleLabel(data.role)+(center?' · '+center:'');
+    $('employeeInfo').textContent=roleLabel(data.role);
+    if(data.center_id){
+      db.from('health_centers').select('center_name').eq('id',data.center_id).maybeSingle()
+        .then(({data:centerData,error:centerError})=>{
+          if(!centerError&&centerData?.center_name&&employee?.id===data.id)
+            $('employeeInfo').textContent=roleLabel(data.role)+' · '+centerData.center_name;
+        }).catch(()=>{});
+    }
     const selectedMotivation=chooseMotivation();employee.motivationText=selectedMotivation;$('roleTag').textContent=roleLabel(data.role);$('motivationText').textContent=selectedMotivation;
     const adminTile=document.querySelector('[data-admin-only="true"]');
     const isSuperAdmin=data.role==='super_admin';
@@ -162,9 +178,10 @@
       adminTile.querySelector('small').textContent='المراكز والموظفون والطلبات';
     }
     view('dashboard');homePanel();
+    if(data.role==='super_admin')loadSuperAdminTestLab();
     // Keep the workspace responsive; non-critical welcome/occasion checks run in the background.
-    void showFirstLoginWelcome(user,data);
-    void showAnnualOccasionGreeting(data.id);
+    showFirstLoginWelcome(user,data).catch(error=>console.warn('MUDAMID welcome:',error));
+    showAnnualOccasionGreeting(data.id).catch(error=>console.warn('MUDAMID occasion:',error));
     if(['employee','center_admin'].includes(data.role))showPendingCenterMessage();
   }
   // In-app annual celebrations use Oman local dates only; no device push notifications.
@@ -1672,7 +1689,8 @@
   }
 
   async function refreshCenterAdminMetrics(){
-    if(!employee||employee.role!=='center_admin'||!$('managerKpis'))return;
+    if(!employee||employee.role!=='center_admin'||!$('managerKpis')||centerAdminMetricsBusy)return;
+    centerAdminMetricsBusy=true;
     const center=employee.center_id,day=today();
     try{
       const staff=await db.from('employees').select('id').eq('center_id',center).eq('role','employee').eq('is_active',true);
@@ -1700,23 +1718,25 @@
         '<article class="manager-kpi"><small>البلاغات المفتوحة</small><b class="'+((openReports.count||0)?'danger-text':'')+'">'+Number(openReports.count||0)+'</b><span>حتى إغلاقها ومعالجتها</span></article>'+
         '<article class="manager-kpi"><small>طلبات استعادة كلمة المرور</small><b class="'+(openCount?'danger-text':'')+'">'+openCount+'</b><span>طلبات استعادة نشطة بانتظار التأكيد أو الإجراء</span></article>'+
         '<p class="manager-closed-summary">بلاغات أغلقتها أنت: <b>'+Number(closedByMe.count||0)+'</b></p>'+
-        '<p class="manager-updated">تحديث تلقائي للمؤشرات كل 25 ثانية · آخر تحديث '+new Date().toLocaleTimeString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>';
-      await refreshCenterAdminPriorities();
+        '<p class="manager-updated">تحديث تلقائي للمؤشرات كل 90 ثانية · آخر تحديث '+new Date().toLocaleTimeString('ar-OM',{timeZone:'Asia/Muscat'})+'</p>';
+      await refreshCenterAdminPriorities(recovery.data||[]);
       const rb=$('managerReportsBadge'),pb=$('managerRecoveryBadge');
       if(rb){rb.textContent=String(openReports.count||0);rb.hidden=!(openReports.count||0);}
       if(pb){pb.textContent=String(openCount);pb.hidden=!openCount;}
     }catch(err){
       $('managerKpis').innerHTML=notice('تعذر تحديث المؤشرات: '+(err.message||'تحقق من الاتصال والصلاحيات.'));
+    }finally{
+      centerAdminMetricsBusy=false;
     }
   }
 
-  async function refreshCenterAdminPriorities(){
+  async function refreshCenterAdminPriorities(recoveryRows){
     const target=$('managerPriorities');
     if(!target||!employee||employee.role!=='center_admin')return;
     try{
       const [reports,recovery,registrations]=await Promise.all([
         db.from('incident_reports').select('id,title,created_at,status').eq('center_id',employee.center_id).neq('status','closed').order('created_at',{ascending:true}).limit(150),
-        db.rpc('mudamid_list_center_password_recovery_requests'),
+        recoveryRows===undefined?db.rpc('mudamid_list_center_password_recovery_requests'):Promise.resolve({data:recoveryRows,error:null}),
         db.from('registration_requests').select('id',{count:'exact',head:true}).eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending')
       ]);
       if(reports.error)throw reports.error;
