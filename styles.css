@@ -2678,3 +2678,72 @@ body{background:var(--background);color:var(--text)}
 @media(prefers-reduced-motion:reduce){
   #login > .login-card form input{transition:none}
 }
+
+
+/* Compact fixed service dock and always-visible application credits */
+body{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+.app-footer{
+ position:fixed;inset-inline:0;bottom:0;z-index:80;
+ display:block;padding:7px 12px calc(6px + env(safe-area-inset-bottom));
+ border-top:1px solid rgba(18,76,69,.10);
+ background:rgba(255,255,255,.94);
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+ box-shadow:0 -8px 28px rgba(18,55,49,.07);
+ color:var(--muted);text-align:center
+}
+.app-footer-inner{width:min(100%,760px);margin:0 auto}
+.app-footer-actions{
+ display:flex;align-items:center;justify-content:center;gap:7px;
+ min-height:30px;margin:0 auto 4px
+}
+.app-footer .app-about{width:auto;margin:0;position:relative}
+.app-footer .app-about summary,
+.app-footer .footer-service-button,
+.app-footer .app-feedback-shortcut{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;
+ min-height:29px;padding:4px 10px;border:1px solid rgba(18,93,112,.14);
+ border-radius:9px;background:#f7fbfa;color:#285b55;
+ font:inherit;font-size:10px;font-weight:800;white-space:nowrap;
+ cursor:pointer;list-style:none;box-shadow:none
+}
+.app-footer .app-about summary::-webkit-details-marker{display:none}
+.app-footer .app-about summary::after{content:"⌃";margin-inline-start:2px;color:#66827b}
+.app-footer .app-about[open] summary::after{content:"⌄"}
+.app-footer .footer-service-button:active,
+.app-footer .app-about summary:active{transform:scale(.97)}
+.app-footer .update-app-button{position:relative}
+.app-footer .update-app-button.has-update{border-color:#d6a64b;background:#fff9eb;color:#8a611b}
+.app-footer .update-app-badge{
+ display:inline-grid;place-items:center;min-width:14px;height:14px;
+ padding:0 3px;border-radius:99px;background:#d94b45;color:#fff;
+ font-size:8px;font-weight:900
+}
+.app-footer .install-app-button:disabled{opacity:.7}
+.app-footer .app-about-content{
+ position:absolute;bottom:calc(100% + 9px);inset-inline-start:50%;
+ transform:translateX(-50%);width:min( min(88vw,420px),420px);
+ margin:0;padding:13px 15px;border:1px solid var(--border);
+ border-radius:15px;background:rgba(255,255,255,.98);
+ box-shadow:0 12px 38px rgba(15,45,42,.16);
+ color:var(--muted);font-size:10px;line-height:1.7;text-align:center
+}
+.app-footer .app-about-content strong{display:block;margin-bottom:5px;color:var(--primary-dark);font-size:12px}
+.app-footer .app-about-content p{margin:5px 0;overflow-wrap:anywhere}
+.app-footer .app-about-content [dir="ltr"]{font-size:9px;text-align:center}
+.app-footer-credits{display:grid;gap:1px;max-width:100%;font-size:8px;line-height:1.35;color:#73827e}
+.app-footer-credits p{margin:0;overflow-wrap:anywhere}
+.app-footer-credits [dir="ltr"]{font-size:7.5px}
+@media(max-width:390px){
+ body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+ .app-footer{padding-inline:7px}
+ .app-footer-actions{gap:5px}
+ .app-footer .app-about summary,.app-footer .footer-service-button,.app-footer .app-feedback-shortcut{padding-inline:8px;font-size:9px}
+ .app-footer-credits{font-size:7.3px}
+ .app-footer-credits [dir="ltr"]{font-size:7px}
+}
+@media(min-width:700px){
+ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+ .app-footer{padding-top:8px}
+ .app-footer-credits{font-size:9px}
+ .app-footer-credits [dir="ltr"]{font-size:8px}
+}
