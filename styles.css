@@ -3037,3 +3037,30 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .ster-history summary{background:#f7fbf7}
 .ster-history-items li{background:#edf5ee}
 .data-form input,.data-form textarea,.data-form select{background:#f8fbf8}
+
+
+/* MUDAMID card color restoration — login and manager pages only */
+#login > .login-card,
+#login > .login-card.recovery-card,
+#login > .login-card.register-card,
+#resetPasswordPanel > .login-card{
+  background:linear-gradient(145deg,#f7fbf7 0%,#edf5ee 100%)!important;
+  border-color:#d5e6d8!important;
+}
+#dashboard .manager-employee-card,
+#dashboard .manager-profile-card,
+#dashboard .manager-employee-overview>div{
+  background:#f7fbf7!important;
+  border-color:#d5e6d8!important;
+}
+#superAdminWorkspace .super-section-tile,
+#superAdminWorkspace .super-kpi,
+#superAdminWorkspace .super-aggregate,
+#superAdminWorkspace .super-overview,
+#superAdminWorkspace .admin-request,
+#superAdminWorkspace .request-card,
+#superAdminWorkspace .center-card,
+#superAdminWorkspace .employee-card{
+  background:#f7fbf7!important;
+  border-color:#d5e6d8!important;
+}
