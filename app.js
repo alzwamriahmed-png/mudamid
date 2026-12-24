@@ -2671,7 +2671,7 @@
   const appInfoDialog=$('appInfoDialog');
   const closeAppInfo=$('closeAppInfo');
   const appVersionValue=$('appVersionValue');
-  if(appVersionValue)appVersionValue.textContent=document.querySelector('link[rel="stylesheet"]')?.href.match(/[?&]v=([^&]+)/)?.[1]||'2026.12.24';
+  if(appVersionValue)appVersionValue.textContent=document.querySelector('meta[name="app-version"]')?.content||'2026.12.24';
   if(appInfoButton&&appInfoDialog)appInfoButton.addEventListener('click',()=>{if(!appInfoDialog.open)appInfoDialog.showModal();});
   if(closeAppInfo&&appInfoDialog)closeAppInfo.addEventListener('click',()=>appInfoDialog.close());
   if(appInfoDialog)appInfoDialog.addEventListener('click',event=>{if(event.target===appInfoDialog)appInfoDialog.close();});
