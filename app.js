@@ -529,7 +529,27 @@
     try{const {error}=await db.auth.updateUser({password:p});if(error)throw error;recoveryMode=false;await db.auth.signOut({scope:'local'});history.replaceState(null,'',location.pathname);view('login');message('loginMessage','تم تغيير كلمة المرور. سجل الدخول الآن.');}
     catch(err){message('resetMessage',err.message||'تعذر تغيير كلمة المرور.',true);}finally{busy($('resetPasswordForm'),false);}
   }
-  async function logout(){const {error}=await db.auth.signOut();if(error){alert('تعذر تسجيل الخروج. حاول مرة أخرى.');return;}if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}if(workSummaryRefreshTimer){clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=null;}if(workSummaryChannel){await db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}employee=null;$('dashboard').removeAttribute('data-role');view('login');message('loginMessage','تم تسجيل الخروج.');}
+  async function logout(){
+    const button=$('logout');
+    if(button)button.disabled=true;
+    let logoutError=null;
+    try{
+      const {error}=await db.auth.signOut({scope:'local'});
+      if(error)throw error;
+    }catch(error){
+      logoutError=error;
+      try{await db.auth.signOut({scope:'local'});}catch(localError){console.error('Local sign-out fallback failed:',localError);}
+    }
+    if(centerAdminRefreshTimer){clearInterval(centerAdminRefreshTimer);centerAdminRefreshTimer=null;}
+    if(centerMessageTimer){clearTimeout(centerMessageTimer);centerMessageTimer=null;}
+    if(workSummaryRefreshTimer){clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=null;}
+    if(workSummaryChannel){await db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}
+    employee=null;
+    $('dashboard').removeAttribute('data-role');
+    view('login');
+    message('loginMessage',logoutError?'تم إنهاء الجلسة على هذا الجهاز. يمكنك تسجيل الدخول مجدداً.':'تم تسجيل الخروج.');
+    if(button)button.disabled=false;
+  }
   function panel(title,body){const target=$('contentPanel');target.hidden=false;const showBack=!(employee?.role==='center_admin'&&title==='لوحة مسؤول التمريض');const isSuperWorkspace=employee?.role==='super_admin'&&title===titles.management;const eyebrow=isSuperWorkspace?'مركز التحكم':'مساحة العمل';const description=isSuperWorkspace?'إدارة المنصة والمراكز والحسابات ومتابعة الأداء من مكان واحد.':'تُحفظ السجلات باسم الموظف الحالي وضمن صلاحيات مركزه.';target.innerHTML='<div class="panel-head"><div><span class="panel-eyebrow">'+eyebrow+'</span><h2>'+esc(title)+'</h2><p>'+description+'</p></div>'+(showBack?'<button class="outline" id="backHome" type="button">العودة للرئيسية</button>':'')+'</div><div class="panel-body">'+body+'</div>'+(showBack?'':'' );if(showBack)$('backHome').addEventListener('click',homePanel);} 
   const appFeedbackCategories={bug:'مشكلة تقنية',suggestion:'اقتراح تحسين',feature_request:'طلب إضافة ميزة',other:'أخرى'};
   const appFeedbackStatuses={new:'جديد',reviewing:'قيد المراجعة',resolved:'تمت المعالجة',declined:'لم يعتمد'};
@@ -2672,9 +2692,21 @@
   const closeAppInfo=$('closeAppInfo');
   const appVersionValue=$('appVersionValue');
   if(appVersionValue)appVersionValue.textContent=document.querySelector('meta[name="app-version"]')?.content||'2026.12.24';
-  if(appInfoButton&&appInfoDialog)appInfoButton.addEventListener('click',()=>{if(!appInfoDialog.open)appInfoDialog.showModal();});
-  if(closeAppInfo&&appInfoDialog)closeAppInfo.addEventListener('click',()=>appInfoDialog.close());
-  if(appInfoDialog)appInfoDialog.addEventListener('click',event=>{if(event.target===appInfoDialog)appInfoDialog.close();});
+  if(appInfoButton&&appInfoDialog)appInfoButton.addEventListener('click',()=>{
+    if(appInfoDialog.open)return;
+    try{appInfoDialog.showModal();}
+    catch(error){appInfoDialog.setAttribute('open','');}
+  });
+  if(closeAppInfo&&appInfoDialog)closeAppInfo.addEventListener('click',()=>{
+    if(typeof appInfoDialog.close==='function')appInfoDialog.close();
+    else appInfoDialog.removeAttribute('open');
+  });
+  if(appInfoDialog)appInfoDialog.addEventListener('click',event=>{
+    if(event.target===appInfoDialog){
+      if(typeof appInfoDialog.close==='function')appInfoDialog.close();
+      else appInfoDialog.removeAttribute('open');
+    }
+  });
   const refreshAppButton=$('refreshApp');
   const refreshAppLabel=refreshAppButton&&refreshAppButton.firstChild;
   const updateAppBadge=$('updateAppBadge');
@@ -2739,7 +2771,7 @@
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
       const scope=new URL('./',location.href).href;
       let registration=await navigator.serviceWorker.getRegistration(scope);
-      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261223-center-dropdown-v1',{updateViaCache:'none'});
+      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261224-workspace-green-v3',{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
         registration.waiting.postMessage({type:'SKIP_WAITING'});
@@ -2892,5 +2924,5 @@
   if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
   refreshInstallButton();
 
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261223-center-dropdown-v1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261224-workspace-green-v3',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 })();
