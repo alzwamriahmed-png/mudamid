@@ -675,7 +675,13 @@
         $('superAdminRecords').appendChild(more);
         more.onclick=async()=>{more.disabled=true;more.textContent='جارٍ تحميل السجلات...';await superAdminRecordSection(kind,offset+150,true);};
       }
-    }catch(err){const target=$('superAdminRecords');if(target)target.innerHTML+=(append?'':'')+notice('تعذر تحميل سجلات المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
+    }catch(err){
+      const target=$('superAdminRecords');
+      if(target){
+        if(append){const button=$('superAdminRecordsLoadMore');if(button){button.disabled=false;button.textContent='إعادة المحاولة';}target.insertAdjacentHTML('beforeend',notice('تعذر تحميل الدفعة التالية: '+(err.message||'تحقق من الصلاحيات.')));}
+        else target.innerHTML=notice('تعذر تحميل سجلات المراكز: '+(err.message||'تحقق من الصلاحيات.'));
+      }
+    }
   }
   async function superAdminSterilization(){
     panel(titles.sterilization,'<p class="section-intro">عرض آخر 500 صف تعقيم في جميع المراكز، مجمعة حسب دورة التعقيم. كل دورة تظهر مع أدواتها وصورتها المرتبطة بها.</p><div id="superSterRows">'+notice('جارٍ تحميل دورات التعقيم...')+'</div>');
