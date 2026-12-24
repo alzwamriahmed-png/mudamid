@@ -33,7 +33,7 @@ The script writes encrypted backups under `~/MUDAMID-Backups` by default. You ca
 ## Verify and store safely
 
 - Keep the `.tar.gz.enc` archive and its `.sha256` file together.
-- Verify the checksum with `sha256sum -c <archive-name>.sha256`.
+- Verify the checksum on Linux with `sha256sum -c <archive-name>.sha256`, or on macOS with `shasum -a 256 -c <archive-name>.sha256`.
 - Store a copy outside the computer, such as a private iCloud Drive or Google Drive folder, with account MFA enabled.
 - Keep the passphrase in a password manager, separately from the archive.
 - Run a backup after major app/database changes and at least weekly once the process is operational.
