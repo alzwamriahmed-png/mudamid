@@ -57,9 +57,9 @@ echo "3/4 Writing a manifest..."
   echo "Project ref: $PROJECT_REF"
   echo "Storage bucket: $BUCKET"
   echo "Database files: roles.sql, schema.sql, data.sql (application database schemas)"
-  echo "Storage files: included recursively"
+  echo "Storage file contents: included recursively"
   echo
-  echo "IMPORTANT: data.sql may contain password hashes, MFA secrets, and active sessions."
+  echo "The archive contains private employee work records and uploaded evidence."
   echo "Keep the encrypted archive private and never commit it to a source-code repository."
 } > "$WORK_DIR/README-BACKUP.txt"
 
