@@ -2605,9 +2605,9 @@ body{background:var(--background);color:var(--text)}
   padding:clamp(22px,5vh,54px) 16px;
   border-radius:28px;
   background:
-    radial-gradient(ellipse at 12% 12%,rgba(34,128,105,.10),transparent 42%),
-    radial-gradient(ellipse at 88% 88%,rgba(20,104,91,.07),transparent 40%),
-    linear-gradient(145deg,#f8fcfa 0%,#f2f8f5 52%,#fbfcfa 100%);
+    radial-gradient(ellipse at 12% 12%,rgba(255,255,255,.55),transparent 42%),
+    radial-gradient(ellipse at 88% 88%,rgba(79,151,116,.13),transparent 42%),
+    linear-gradient(145deg,#e8f3eb 0%,#dcecdf 48%,#edf5ee 100%);
 }
 #login > .login-card{
   position:relative;
@@ -2638,7 +2638,7 @@ body{background:var(--background);color:var(--text)}
 #login .login-eyebrow{
   display:block;width:max-content;max-width:100%;margin:0 auto 8px;
   padding:5px 12px;border:1px solid #e2eee8;border-radius:30px;
-  background:#f4faf6;color:#477765;font-size:11px;font-weight:800;
+  background:#edf6ef;color:#477765;font-size:11px;font-weight:800;
 }
 #login > .login-card h1{font-size:25px;font-weight:900;letter-spacing:-.5px;color:#203f36}
 #login > .login-card > .muted{margin:7px 0 25px;color:#7c8d85;font-size:13px}
@@ -2755,4 +2755,37 @@ body{padding-bottom:0}
 }
 @media(prefers-reduced-motion:reduce){
   #login .footer-service-button,#login .app-about summary{transition:none}
+}
+
+
+/* Login header services and post-login ownership shortcut */
+.top-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.top-actions .footer-service-button{
+  display:none;align-items:center;justify-content:center;gap:4px;
+  min-height:30px;padding:5px 9px;border:1px solid rgba(255,255,255,.35);
+  border-radius:9px;background:rgba(255,255,255,.12);color:inherit;
+  font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;
+}
+body:has(#login:not([hidden])) .top-actions .footer-service-button{display:inline-flex}
+.top-actions .update-app-button{position:relative}
+.top-actions .update-app-button.has-update{color:#ffe5a6}
+.top-actions .update-app-badge{display:inline-grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border-radius:99px;background:#d94b45;color:#fff;font-size:8px;font-weight:900}
+.top-actions .app-info-button{display:none;place-items:center;width:25px;height:25px;padding:0;border:1px solid #dce9e0;border-radius:50%;background:#f7fbf7;color:#38745b;font-size:15px;font-weight:900;cursor:pointer}
+body:has(#dashboard:not([hidden])) .top-actions .app-info-button{display:inline-grid}
+.app-info-dialog{width:min(92vw,390px);padding:0;border:1px solid #dce9e0;border-radius:20px;background:#fff;color:#28483a;box-shadow:0 24px 70px rgba(18,58,42,.22)}
+.app-info-dialog::backdrop{background:rgba(18,43,33,.38);backdrop-filter:blur(3px)}
+.app-info-dialog-inner{position:relative;padding:27px 22px 22px;text-align:center}
+.app-info-close{position:absolute;top:9px;inset-inline-end:11px;width:28px;height:28px;border:0;border-radius:50%;background:#f0f5f1;color:#60766a;font-size:20px;cursor:pointer}
+.app-info-mark{display:grid;place-items:center;width:35px;height:35px;margin:0 auto 10px;border-radius:12px;background:#eaf4ec;color:#39785a;font-size:20px;font-weight:900}
+.app-info-dialog h2{margin:0 0 12px;font-size:17px}
+.app-info-dialog strong{font-size:14px;color:#245d45}
+.app-info-dialog p{margin:8px 0;color:#718279;font-size:11px;line-height:1.8}
+.app-info-ownership{margin:13px 0;padding:10px 8px;border-block:1px solid #edf2ed}
+.app-info-ownership p{margin:3px 0;font-size:9px;overflow-wrap:anywhere}
+.app-info-dialog small{color:#819087;font-size:10px}
+.app-info-dialog small b{margin-inline-start:5px;color:#315f48;font-size:11px}
+@media(max-width:600px){
+ .top-actions{gap:4px}
+ .top-actions .footer-service-button{min-height:27px;padding:4px 7px;font-size:9px}
+ .top-actions .app-info-button{width:23px;height:23px}
 }
