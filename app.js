@@ -1369,42 +1369,14 @@
       if(!from||!to||from>to){$('saAchievementRows').innerHTML=notice('الفترة المحددة غير صحيحة.');return;}
       setReportReady('saAchievementRows',false);$('saAchievementRows').innerHTML=notice('جارٍ جمع بيانات المراكز...');
       try{
-        const startAt=from+'T00:00:00+04:00',endAt=to+'T23:59:59.999+04:00';
-        const collectAll=async build=>{
-          let all=[],offset=0,batch=[];
-          do{const result=await build().range(offset,offset+999);if(result.error)throw result.error;batch=result.data||[];all=all.concat(batch);offset+=batch.length;}while(batch.length===1000);
-          return {data:all,error:null};
-        };
-        const [daily,coverage,sterilization,external,initiatives,reports,people,centers,history]=await Promise.all([
-          collectAll(()=>db.from('daily_tasks').select('employee_id,task_date,room_preparation_count,cotton_quantity,gauze_quantity').gte('task_date',from).lte('task_date',to).order('task_date')),
-          collectAll(()=>db.from('coverage_records').select('employee_id,center_id,coverage_date,patients_range,patients_count').gte('coverage_date',from).lte('coverage_date',to).order('coverage_date')),
-          collectAll(()=>db.from('sterilization_log').select('employee_id,quantity,sterilization_date,batch_id').gte('sterilization_date',startAt).lte('sterilization_date',endAt).order('sterilization_date')),
-          collectAll(()=>db.from('external_tasks').select('center_id').gte('task_date',from).lte('task_date',to).order('task_date')),
-          collectAll(()=>db.from('center_initiatives').select('center_id,status').gte('initiative_date',from).lte('initiative_date',to).order('initiative_date')),
-          collectAll(()=>db.from('incident_reports').select('center_id,status').gte('created_at',startAt).lte('created_at',endAt).order('created_at')),
-          db.from('employees').select('id,center_id'),
-          db.from('health_centers').select('id,center_name,status').order('center_name'),
-          db.from('employee_center_history').select('employee_id,center_id,start_date,end_date')
-        ]);
-        for(const result of [daily,coverage,sterilization,external,initiatives,reports,people,centers,history])if(result.error)throw result.error;
-        const employeeMap=Object.fromEntries((people.data||[]).map(p=>[p.id,p]));
-        const centerMap=Object.fromEntries((centers.data||[]).map(c=>[c.id,c.center_name]));
-        const centerFor=(employeeId,date,explicit)=>{
-          if(explicit)return explicit;
-          const day=String(date).includes('T')?new Date(date).toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'}):String(date).slice(0,10);
-          const h=(history.data||[]).find(x=>x.employee_id===employeeId&&x.start_date<=day&&(!x.end_date||x.end_date>=day));
-          return h?.center_id||employeeMap[employeeId]?.center_id||null;
-        };
-        const map=new Map((centers.data||[]).map(c=>[c.id,{id:c.id,name:c.center_name,status:c.status,daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,patientBands:{lt_100:0,'100_200':0,'201_300':0,'301_400':0,'401_500':0,gt_500:0},cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0}]));
-        const ensure=id=>{if(!id)return null;if(!map.has(id))map.set(id,{id,name:'مركز غير معروف',status:'',daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,patientBands:{lt_100:0,'100_200':0,'201_300':0,'301_400':0,'401_500':0,gt_500:0},cycles:new Set(),pieces:0,external:0,initiatives:0,reports:0,openReports:0});return map.get(id);};
-        (daily.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.task_date));if(c){c.daily++;c.rooms+=Number(r.room_preparation_count||0);c.cotton+=Number(r.cotton_quantity||0);c.gauze+=Number(r.gauze_quantity||0);}});
-        (coverage.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.coverage_date,r.center_id));if(c){c.coverage++;c.patients+=Number(r.patients_count||0);if(r.patients_range&&Object.prototype.hasOwnProperty.call(c.patientBands,r.patients_range))c.patientBands[r.patients_range]++;}});
-        (sterilization.data||[]).forEach(r=>{const c=ensure(centerFor(r.employee_id,r.sterilization_date));if(c){c.cycles.add(r.batch_id);c.pieces+=Number(r.quantity||0);}});
-        (external.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c)c.external++;});
-        (initiatives.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c)c.initiatives++;});
-        (reports.data||[]).forEach(r=>{const c=ensure(r.center_id);if(c){c.reports++;if(r.status!=='closed')c.openReports++;}});
-        const list=[...map.values()].sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-        const totals=list.reduce((t,c)=>{for(const k of ['daily','rooms','cotton','gauze','coverage','patients','pieces','external','initiatives','reports','openReports'])t[k]+=c[k];t.cycles+=c.cycles.size;return t;},{daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,pieces:0,external:0,initiatives:0,reports:0,openReports:0,cycles:0});
+        const {data,error}=await db.rpc('mudamid_super_admin_achievements_summary',{p_from:from,p_to:to});
+        if(error)throw error;
+        const list=(data?.centers||[]).map(c=>({...c,cycles:{size:Number(c.cycles||0)}}));
+        const totals=list.reduce((t,c)=>{
+          for(const k of ['daily','rooms','cotton','gauze','coverage','patients','pieces','external','initiatives','reports','openReports'])t[k]+=Number(c[k]||0);
+          t.cycles+=c.cycles.size;
+          return t;
+        },{daily:0,rooms:0,cotton:0,gauze:0,coverage:0,patients:0,pieces:0,external:0,initiatives:0,reports:0,openReports:0,cycles:0});
         $('saAchievementRows').innerHTML='<p class="small-note">الفترة: '+esc(from)+' إلى '+esc(to)+'</p><div class="stats-grid"><div class="stat"><b>'+totals.daily+'</b><small>سجلات أعمال يومية</small></div><div class="stat"><b>'+totals.coverage+'</b><small>فترات تغطية</small></div><div class="stat"><b>'+totals.cycles+'</b><small>دورات تعقيم</small></div><div class="stat"><b>'+totals.pieces+'</b><small>قطع معقمة</small></div><div class="stat"><b>'+totals.reports+'</b><small>بلاغات</small></div><div class="stat"><b>'+totals.openReports+'</b><small>بلاغات مفتوحة</small></div></div><div class="table-wrap"><table><thead><tr><th>المركز</th><th>الأعمال</th><th>الغرف</th><th>القطن</th><th>الشاش</th><th>غرفة المعاينة</th><th>المرضى الفعليون</th><th>نطاقات المرضى</th><th>دورات التعقيم</th><th>القطع</th><th>البلاغات</th></tr></thead><tbody>'+list.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+c.daily+'</td><td>'+c.rooms+'</td><td>'+c.cotton+'</td><td>'+c.gauze+'</td><td>'+c.coverage+'</td><td>'+c.patients+'</td><td>'+Object.entries(c.patientBands).filter(([,n])=>n).map(([k,n])=>coverageRangeLabels[k]+': '+n+' ('+coveragePercentText(k,null)+')').join('، ')+'</td><td>'+c.cycles.size+'</td><td>'+c.pieces+'</td><td>'+c.reports+' ('+c.openReports+' مفتوحة)</td></tr>').join('')+'</tbody><tfoot><tr><th>الإجمالي</th><th>'+totals.daily+'</th><th>'+totals.rooms+'</th><th>'+totals.cotton+'</th><th>'+totals.gauze+'</th><th>'+totals.coverage+'</th><th>'+totals.patients+'</th><th>—</th><th>'+totals.cycles+'</th><th>'+totals.pieces+'</th><th>'+totals.reports+'</th></tr></tfoot></table></div><div class="inline-actions report-export-actions"><button class="outline" type="button" id="saPrint">طباعة / حفظ PDF</button><button class="outline" type="button" id="saImage">حفظ كصورة</button></div>';
         setReportReady('saAchievementRows',true);wireReportActions('saAchievementRows','saPrint','saImage','التقرير الشامل للمراكز');
       }catch(err){setReportReady('saAchievementRows',false);$('saAchievementRows').innerHTML=notice('تعذر إنشاء تقرير المراكز: '+(err.message||'تحقق من الصلاحيات.'));}
