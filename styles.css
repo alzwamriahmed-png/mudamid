@@ -3000,3 +3000,40 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
   .top-actions-tools{gap:2px}
   .top-actions .footer-service-button{padding-inline:4px!important}
 }
+
+
+/* MUDAMID: light non-blocking save confirmation */
+.mudamid-toast{
+  position:fixed;z-index:99999;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));
+  display:flex;align-items:center;gap:8px;max-width:min(88vw,340px);
+  padding:9px 15px;border:1px solid #cfe2d2;border-radius:999px;
+  background:rgba(248,253,248,.97);color:#285d3c;
+  box-shadow:0 8px 24px rgba(28,84,57,.13);
+  font-size:12px;font-weight:700;line-height:1.4;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translate(-50%,10px);
+  transition:opacity .18s ease,transform .18s ease,visibility .18s;
+}
+.mudamid-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.mudamid-toast-check{
+  display:grid;place-items:center;flex:0 0 19px;width:19px;height:19px;
+  border-radius:50%;background:#dcefe0;color:#247343;font-size:13px;font-weight:900;
+}
+.mudamid-toast.is-error{border-color:#efd5d1;background:#fff9f8;color:#9b3931}
+.mudamid-toast-symbol{display:grid;place-items:center;flex:0 0 19px;width:19px;height:19px;border-radius:50%;background:#f8e5e2;color:#a43f36;font-weight:900}
+@media(prefers-reduced-motion:reduce){.mudamid-toast{transition:none}}
+
+ /* Soft green card surfaces across employee, center-admin and super-admin pages */
+.panel,.tile,.stat,.record,.cv-sheet,.ster-item,.ster-history,
+.summary-stat,.summary-category,.super-aggregate,.super-overview,
+.super-section-tile,.super-kpi,.manager-kpi,.manager-priority-card,
+.admin-request,.request-card,.employee-card,.center-card{
+  background-color:#f7fbf7;
+  border-color:#d5e6d8;
+}
+.panel{background-color:#f6faf6}
+.tile{background-color:#f8fcf8}
+.tile:hover{background-color:#f0f7f1}
+.ster-history summary{background:#f7fbf7}
+.ster-history-items li{background:#edf5ee}
+.data-form input,.data-form textarea,.data-form select{background:#f8fbf8}
