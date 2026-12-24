@@ -49,7 +49,7 @@ self.addEventListener("fetch", event => {
     const cache = await caches.open(CACHE_NAME);
     const isNavigation = request.mode === "navigate" || url.pathname.endsWith("/index.html");
     const isVersionedStatic = url.searchParams.has("v") &&
-      /\\.(css|js|svg|png|webp|jpe?g|woff2?)$/i.test(url.pathname);
+      /\.(css|js|svg|png|webp|jpe?g|woff2?)$/i.test(url.pathname);
     const cacheKey = isNavigation ? "./index.html" : request;
     if (isVersionedStatic) {
       const cached = await cache.match(cacheKey);
