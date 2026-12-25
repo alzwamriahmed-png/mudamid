@@ -3492,3 +3492,182 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
 }
+
+
+/* MUDAMID compact previous-work records across every employee section */
+#dashboard #contentPanel :is(#dailyRows,#coverageRows,#sterRows,#reportRows,#externalRows,#initiativeRows,#employeeReviewRows,#superSterRows){
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));
+  align-items:start;
+  gap:7px;
+  min-width:0;
+}
+#dashboard #contentPanel :is(#dailyRows,#coverageRows,#sterRows,#reportRows,#externalRows,#initiativeRows,#employeeReviewRows,#superSterRows) > .notice{
+  grid-column:1/-1;
+  margin:2px 0;
+}
+#dashboard #contentPanel .record{
+  min-width:0;
+  margin:0;
+  padding:9px 10px;
+  gap:5px;
+  border:1px solid #dce9df;
+  border-radius:11px;
+  background:#fbfefb;
+  box-shadow:0 2px 7px rgba(28,84,57,.035);
+}
+#dashboard #contentPanel .record>b{
+  margin:0;
+  font-size:11px;
+  line-height:1.5;
+}
+#dashboard #contentPanel .record>p{
+  margin:1px 0;
+  font-size:10px;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+}
+#dashboard #contentPanel .record>small{
+  font-size:9px;
+  line-height:1.45;
+}
+#dashboard #contentPanel .record .status{
+  padding:2px 7px;
+  font-size:9px;
+}
+#dashboard #contentPanel :is(.daily-history-card,.coverage-history,.employee-review-card){
+  min-width:0;
+  margin:0;
+  padding:9px 10px;
+  border:1px solid #dce9df;
+  border-radius:11px;
+  background:#fbfefb;
+  box-shadow:0 2px 7px rgba(28,84,57,.035);
+}
+#dashboard #contentPanel .daily-history-card{gap:6px}
+#dashboard #contentPanel .daily-history-top{gap:5px}
+#dashboard #contentPanel .daily-history-top>b{font-size:11px}
+#dashboard #contentPanel .daily-history-top>small{font-size:8px}
+#dashboard #contentPanel .daily-history-stats{gap:5px}
+#dashboard #contentPanel .daily-history-stats>span{
+  gap:4px;
+  padding:5px 4px;
+  border-radius:7px;
+}
+#dashboard #contentPanel .daily-history-stats strong{font-size:13px}
+#dashboard #contentPanel .daily-history-stats small{font-size:8px}
+#dashboard #contentPanel .daily-history-extras{gap:4px}
+#dashboard #contentPanel .daily-history-extras>span{
+  gap:5px;
+  padding:4px 6px;
+  border-radius:7px;
+  font-size:9px;
+}
+#dashboard #contentPanel .daily-history-extras strong{font-size:10px}
+#dashboard #contentPanel .daily-history-photos{gap:6px;padding:1px 0}
+#dashboard #contentPanel .daily-history-photo{flex-basis:68px;gap:2px;font-size:9px}
+#dashboard #contentPanel .daily-history-photo img{width:68px;height:50px;border-radius:7px}
+#dashboard #contentPanel .coverage-history{display:grid;gap:4px}
+#dashboard #contentPanel .coverage-history-head{flex-wrap:wrap;gap:5px}
+#dashboard #contentPanel .coverage-history-head>b{font-size:11px}
+#dashboard #contentPanel .coverage-history-head .status{font-size:8px}
+#dashboard #contentPanel .coverage-history-meta{font-size:9px;line-height:1.45}
+#dashboard #contentPanel .coverage-history p{font-size:9px;line-height:1.5}
+#dashboard #contentPanel .ster-history{
+  min-width:0;
+  margin:0;
+  border-color:#dce9df;
+  border-radius:10px;
+  background:#fbfefb;
+  box-shadow:0 2px 7px rgba(28,84,57,.03);
+}
+#dashboard #contentPanel .ster-history summary{
+  min-height:37px;
+  padding:7px 9px;
+  gap:6px;
+}
+#dashboard #contentPanel .ster-history-date{font-size:10px}
+#dashboard #contentPanel .ster-history-meta{font-size:8px;white-space:normal;text-align:left}
+#dashboard #contentPanel .ster-history-arrow{font-size:14px}
+#dashboard #contentPanel .ster-history-body{padding:0 9px 9px}
+#dashboard #contentPanel .ster-history-tags{gap:4px;margin:6px 0}
+#dashboard #contentPanel .ster-history-items{gap:4px}
+#dashboard #contentPanel .ster-history-items li{
+  grid-template-columns:minmax(0,1fr) auto;
+  padding:5px 7px;
+  gap:2px 6px;
+  font-size:9px;
+}
+#dashboard #contentPanel .ster-history-items li b{font-size:9px}
+#dashboard #contentPanel .ster-history-items li small{font-size:8px}
+#dashboard #contentPanel .ster-history-notes{margin:5px 0;font-size:9px}
+#dashboard #contentPanel .manager-work-record{
+  margin:5px 0;
+  padding:8px 9px;
+  border-radius:10px;
+  font-size:10px;
+}
+#dashboard #contentPanel .manager-work-record>b{margin-bottom:3px;font-size:10px}
+#dashboard #contentPanel .manager-work-record>p,
+#dashboard #contentPanel .manager-work-record>small,
+#dashboard #contentPanel .manager-work-record>ul{
+  margin:3px 0;
+  font-size:9px;
+  line-height:1.5;
+}
+#dashboard #contentPanel .manager-attachments{gap:5px;margin:5px 0}
+#dashboard #contentPanel .manager-attachments img{width:68px;height:54px;border-radius:7px}
+#dashboard #contentPanel .manager-review-history{
+  gap:5px;
+  margin:6px 0;
+  padding:7px;
+  border-radius:9px;
+}
+#dashboard #contentPanel .manager-review-history article{padding:7px;border-radius:8px}
+#dashboard #contentPanel .manager-review-history article p{margin:4px 0;font-size:10px;line-height:1.5}
+#dashboard #contentPanel .manager-review-history article small,
+#dashboard #contentPanel .manager-review-reply small{font-size:8px}
+#dashboard #contentPanel .manager-review-reply{margin:5px 0;padding:6px}
+#dashboard #contentPanel .manager-review-reply p{margin:3px 0;font-size:9px}
+#dashboard #contentPanel .employee-review-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:5px 8px;
+}
+#dashboard #contentPanel .employee-review-card>b{margin:0;font-size:10px}
+#dashboard #contentPanel .employee-review-card>small,
+#dashboard #contentPanel .employee-review-card>p,
+#dashboard #contentPanel .employee-review-card>.manager-review-reply,
+#dashboard #contentPanel .employee-review-card>.employee-review-reply-form{
+  grid-column:1/-1;
+}
+#dashboard #contentPanel .employee-review-card>small{font-size:8px}
+#dashboard #contentPanel .employee-review-card>p{margin:2px 0;font-size:10px;line-height:1.55}
+#dashboard #contentPanel .employee-review-reply-form{
+  gap:5px;
+  margin-top:5px;
+  padding:8px;
+  border-radius:9px;
+}
+#dashboard #contentPanel .employee-review-reply-form label{font-size:9px}
+#dashboard #contentPanel .employee-review-reply-form textarea{min-height:54px}
+#dashboard #contentPanel .employee-review-reply-form .small-btn{min-height:30px;padding:5px 9px;font-size:9px}
+#dashboard #contentPanel :is(.daily-history-heading,.history-heading){margin:11px 0 6px}
+#dashboard #contentPanel :is(.daily-history-heading h3,.history-heading h3){font-size:13px}
+#dashboard #contentPanel :is(.daily-history-heading small,.history-heading small){font-size:9px}
+#managerWorkspace .manager-work-record{margin:4px 0;padding:8px}
+#managerWorkspace .manager-work-record .manager-review-fold>summary{padding:6px 1px;font-size:9px}
+@media(min-width:900px){
+  #dashboard #contentPanel :is(#dailyRows,#coverageRows,#sterRows,#reportRows,#externalRows,#initiativeRows,#employeeReviewRows,#superSterRows){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:520px){
+  #dashboard #contentPanel :is(#dailyRows,#coverageRows,#sterRows,#reportRows,#externalRows,#initiativeRows,#employeeReviewRows,#superSterRows){
+    grid-template-columns:minmax(0,1fr);
+    gap:6px;
+  }
+  #dashboard #contentPanel :is(.daily-history-card,.coverage-history,.employee-review-card){padding:8px}
+  #dashboard #contentPanel .ster-history summary{min-height:35px;padding:6px 8px}
+}
