@@ -2752,8 +2752,10 @@
     if(available&&refreshAppButton)refreshAppButton.setAttribute('aria-label','يتوفر تحديث جديد للتطبيق');
     else if(refreshAppButton)refreshAppButton.setAttribute('aria-label','تحديث التطبيق');
   }
+  let mudamidSwRegistration=null,lastSwUpdateCheck=0;
   function watchUpdateRegistration(registration){
     if(!registration)return;
+    mudamidSwRegistration=registration;
     setUpdateAvailable(!!registration.waiting);
     registration.addEventListener('updatefound',()=>{
       const worker=registration.installing;
@@ -2763,13 +2765,27 @@
       });
     });
     if(registration.waiting)setUpdateAvailable(true);
-    registration.update().catch(()=>{});
+    checkMudamidUpdate(true);
+  }
+  function checkMudamidUpdate(force=false){
+    if(!mudamidSwRegistration||!navigator.onLine)return;
+    const now=Date.now();
+    if(!force&&now-lastSwUpdateCheck<60000)return;
+    lastSwUpdateCheck=now;
+    mudamidSwRegistration.update().then(()=>{
+      setUpdateAvailable(!!mudamidSwRegistration.waiting);
+    }).catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261225-history-compact-v1',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261225-pwa-fresh-compact-v2',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
+    window.addEventListener('pageshow',()=>checkMudamidUpdate(true));
+    window.addEventListener('focus',()=>checkMudamidUpdate());
+    document.addEventListener('visibilitychange',()=>{
+      if(document.visibilityState==='visible')checkMudamidUpdate(true);
+    });
   }
   // عند تفعيل عامل خدمة جديد، أعد تحميل الواجهة مرة واحدة لتشغيل الملفات المحدّثة.
   let automaticControllerReload=false;
@@ -2805,7 +2821,7 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const currentWorkerUrl=new URL('./sw.js?v=20261225-history-compact-v1',location.href).href;
+      const currentWorkerUrl=new URL('./sw.js?v=20261225-pwa-fresh-compact-v2',location.href).href;
       const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
@@ -2959,5 +2975,4 @@
   if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
   refreshInstallButton();
 
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261225-history-compact-v1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 })();
