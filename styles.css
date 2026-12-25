@@ -3911,3 +3911,34 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .ejada-goal-congrats-copy>strong{font-size:11px;color:#93670d}
 .ejada-goal-congrats-copy>button{justify-self:start;margin-top:4px;padding:5px 10px;border:1px solid #d9b95e;border-radius:8px;background:#fff8df;color:#80590b;font:inherit;font-size:9px;font-weight:800}
 @media(prefers-reduced-motion:reduce){.ejada-goal-congrats{animation:none;background-position:center}}
+
+
+/* Earned awards in My Awards use the same luminous gold completion treatment as achieved goals */
+.employee-award-card.employee-award-achieved{
+ position:relative;overflow:hidden;align-items:center;
+ border:1px solid #d7ad43;
+ background:linear-gradient(115deg,#fff7d9 0%,#fffdf5 24%,#f8e7b0 48%,#fffdf3 70%,#ffefbd 100%);
+ background-size:240% 100%;animation:ejadaGoldShine 5s ease-in-out infinite;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 3px 12px rgba(176,130,24,.13)
+}
+.employee-award-card.employee-award-achieved .employee-award-icon{
+ background:linear-gradient(145deg,#fff8dc,#f0d27a);box-shadow:inset 0 0 0 1px rgba(184,137,29,.2)
+}
+.employee-award-card-copy{display:grid;gap:4px;min-width:0;flex:1}
+.employee-award-card.employee-award-achieved b{color:#76520d}
+.employee-award-card.employee-award-achieved small,.employee-award-card.employee-award-achieved time{color:#8e702f}
+.employee-award-achieved-mark{
+ flex:0 0 auto;align-self:flex-start;padding:3px 7px;border:1px solid #dfc16d;border-radius:20px;
+ background:linear-gradient(110deg,#fff0b9,#fff9e4,#f5d77d);color:#805609;font-size:8px;font-weight:900;white-space:nowrap
+}
+.employee-award-congrats{
+ border-color:#e4c66f;background:linear-gradient(115deg,#fff1bd 0%,#fffdf5 45%,#f7e2a0 100%);
+ background-size:220% 100%;animation:ejadaGoldShine 5s ease-in-out infinite;
+ box-shadow:0 4px 15px rgba(176,130,24,.13)
+}
+.employee-award-congrats-icon{background:linear-gradient(145deg,#fff8dc,#f0d27a);box-shadow:inset 0 0 0 1px rgba(184,137,29,.2)}
+.employee-award-congrats-copy>small{color:#956b13}
+.employee-award-congrats-copy>b{color:#72500d}
+.employee-award-congrats-copy>strong{color:#93670d}
+.employee-award-congrats-copy>button{border:1px solid #d9b95e;background:#fff8df;color:#80590b}
+@media(prefers-reduced-motion:reduce){.employee-award-card.employee-award-achieved,.employee-award-congrats{animation:none;background-position:center}}
