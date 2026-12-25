@@ -78,7 +78,7 @@ async function render(){
 }
 function indicatorRow(i){
  const src=sourceById(i.source)||SOURCES[0];
- return '<div class="ejada-indicator-row" data-indicator="'+esc(i.id)+'"><div class="ejada-indicator-name"><b>'+esc(src.label)+'</b><button type="button" data-do="remove-indicator" data-id="'+esc(i.id)+'">إزالة</button></div>'+
+ return '<div class="ejada-indicator-row" data-indicator="'+esc(i.id)+'" data-source="'+esc(i.source)+'"><div class="ejada-indicator-name"><b>'+esc(src.label)+'</b><button type="button" data-do="remove-indicator" data-id="'+esc(i.id)+'">إزالة</button></div>'+
  (src.custom?'<label>اسم العمل/الأداة<input data-ifield="itemName" value="'+esc(i.itemName||'')+'" placeholder="'+(i.source==='daily_extra_quantity'?'مثال: تجهيز أكياس':'اسم الأداة كما يظهر في سجل التعقيم')+'" required></label>':'')+
  '<div class="ejada-indicator-fields"><label>المستهدف<input data-ifield="target" type="number" min="0.01" step="any" value="'+num(i.target||0)+'" required></label><label>وزن المؤشر %<input data-ifield="weight" type="number" min="0.01" max="100" step="any" value="'+num(i.weight||100)+'" required></label></div>'+
  (i.source==='manual'?'<label>المحقق حالياً<input data-ifield="actual" type="number" min="0" step="any" value="'+num(i.actual||0)+'"></label>':'<small class="ejada-auto-source">يُقرأ الإنجاز تلقائياً من '+esc(src.section)+' خلال فترة الهدف.</small>')+'</div>';
@@ -99,18 +99,20 @@ function readResults(){
   const getv=k=>el.querySelector('[data-rfield="'+k+'"]')?.value;
   const inds=[...el.querySelectorAll('[data-indicator]')].map(row=>{
    const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
-   return {id:row.dataset.indicator,source:row.querySelector('[data-ifield="source"]')?.value||row.dataset.source||'',itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
+   return {id:row.dataset.indicator,source:row.dataset.source||'',itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
   });
   return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:num(getv('warningAt')||60),successAt:num(getv('successAt')||100),indicators:inds,entries:[]};
  });
 }
-function refreshResultIndicators(section,existing){
+function refreshResultIndicators(section){
  const holder=section.querySelector('.ejada-indicators');
+ const old=[...holder.querySelectorAll('[data-indicator]')].map(row=>{
+  const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
+  return {id:row.dataset.indicator,source:row.dataset.source,itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source)?.unit||'وحدة'};
+ });
  const chosen=[...section.querySelectorAll('[data-source]:checked')].map(x=>x.dataset.source);
- const old=existing||[];
  const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:100,weight:100,actual:0,itemName:'',unit:sourceById(src)?.unit||'وحدة'});
  holder.innerHTML=inds.map(indicatorRow).join('');
- holder.querySelectorAll('[data-indicator]').forEach(row=>{row.dataset.source=inds.find(i=>i.id===row.dataset.indicator)?.source||'';});
 }
 function form(g){
  const isEdit=!!g?.id,goal=g||{id:id(),title:'',weight:0,periodStart:defaultFrom,periodEnd:defaultTo,results:[]};
@@ -124,7 +126,7 @@ function form(g){
  '<div id="ejadaResultEditors">'+results.map(resultForm).join('')+'</div><button type="button" class="ejada-add-result" data-do="add-result">＋ إضافة نتيجة رئيسية</button>'+
  '<label>ملاحظة عامة (اختياري)<textarea name="notes" rows="2">'+esc(goal.notes||'')+'</textarea></label>'+
  '<button class="primary" type="submit">حفظ الهدف والربط</button><p class="ejada-form-hint">كل البيانات التي تدخلها هنا تبقى على جهازك. تُقرأ سجلات العمل الموجودة لحساب التقدم فقط.</p></form>';
- root.querySelectorAll('[data-result]').forEach(sec=>{const old=results.find(x=>x.id===sec.dataset.result)?.indicators||[];sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec,old)));sec.querySelectorAll('[data-indicator]').forEach(row=>{const ind=old.find(x=>x.id===row.dataset.indicator);if(ind)row.dataset.source=ind.source;});});
+ root.querySelectorAll('[data-result]').forEach(sec=>{const old=results.find(x=>x.id===sec.dataset.result)?.indicators||[];sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec)));sec.querySelectorAll('[data-indicator]').forEach(row=>{const ind=old.find(x=>x.id===row.dataset.indicator);if(ind)row.dataset.source=ind.source;});});
  $('#ejadaGoalForm').onsubmit=async e=>{
   e.preventDefault();
   const f=new FormData(e.target),rs=readResults(),weight=num(f.get('weight')),start=String(f.get('periodStart')),end=String(f.get('periodEnd'));
@@ -172,7 +174,7 @@ async function act(b){
  if(a==='delete'&&g&&confirm('حذف الهدف وجميع ملاحظاته وشواهده المحلية؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);await render();toast('تم حذف الهدف من هذا الجهاز');return}
  if(a==='backup'){backup();return}
  if(a==='restore'){$('#ejada-file').click();return}
- if(a==='add-result'){const holder=$('#ejadaResultEditors');holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:60,successAt:100,indicators:[]}));const sec=holder.lastElementChild;sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec,[])));return}
+ if(a==='add-result'){const holder=$('#ejadaResultEditors');holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:60,successAt:100,indicators:[]}));const sec=holder.lastElementChild;sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec)));return}
  if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();return}
  if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('[data-source="'+source+'"]');if(ch)ch.checked=false;return}
 }
