@@ -3900,3 +3900,14 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .ejada-goal-card.ejada-goal-achieved:before{content:'🏆 هدف مكتمل  ✓';display:inline-flex;align-items:center;margin-bottom:7px;padding:4px 10px;border:1px solid #e2c36e;border-radius:20px;background:linear-gradient(110deg,#fff0b9,#fff9e4,#f5d77d);color:#805609;font-size:9px;font-weight:900;box-shadow:0 2px 8px rgba(173,127,24,.14)}
 @keyframes ejadaGoldShine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 @media(prefers-reduced-motion:reduce){.ejada-goal-card.ejada-goal-achieved{animation:none;background-position:center}}
+
+
+/* Goal achievement congratulations follow the same unseen-state behavior as awards */
+.ejada-goal-congrats{display:flex;align-items:center;gap:11px;margin:0 0 11px;padding:12px;border:1px solid #e4c66f;border-radius:13px;background:linear-gradient(115deg,#fff1bd 0%,#fffdf5 45%,#f7e2a0 100%);background-size:220% 100%;animation:ejadaGoldShine 5s ease-in-out infinite;box-shadow:0 4px 15px rgba(176,130,24,.13)}
+.ejada-goal-congrats-icon{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#fff8dc,#f0d27a);font-size:25px;box-shadow:inset 0 0 0 1px rgba(184,137,29,.2)}
+.ejada-goal-congrats-copy{display:grid;gap:3px;min-width:0}
+.ejada-goal-congrats-copy>small{font-size:9px;color:#956b13;font-weight:800}
+.ejada-goal-congrats-copy>b{font-size:12px;color:#72500d}
+.ejada-goal-congrats-copy>strong{font-size:11px;color:#93670d}
+.ejada-goal-congrats-copy>button{justify-self:start;margin-top:4px;padding:5px 10px;border:1px solid #d9b95e;border-radius:8px;background:#fff8df;color:#80590b;font:inherit;font-size:9px;font-weight:800}
+@media(prefers-reduced-motion:reduce){.ejada-goal-congrats{animation:none;background-position:center}}
