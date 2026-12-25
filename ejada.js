@@ -33,8 +33,8 @@ const pct=(actual,target)=>target>0?Math.min(100,Math.max(0,actual/target*100)):
 const statusFor=value=>value>=80?'green':value>=35?'yellow':'red';
 const statusLabel=s=>s==='green'?'تحقق المستهدف':s==='yellow'?'قريب من الهدف':'بحاجة إلى تحسين';
 function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
-async function get(){const d=await db();return new Promise((ok,no)=>{const r=d.transaction(STORE).objectStore(STORE).get(KEY);r.onsuccess=()=>{const v=r.result||{goals:[]};v.goals=(v.goals||[]).map(g=>{if(Array.isArray(g.results))return g;return {...g,weight:num(g.weight),periodStart:g.periodStart||defaultFrom,periodEnd:g.periodEnd||defaultTo,results:[{id:id(),title:g.result||'متابعة الإنجاز السابق',weight:100,target:num(g.target),unit:g.unit||'وحدة',warningAt:60,successAt:100,indicators:[{id:id(),source:'manual',label:'القيمة المسجلة سابقاً',target:num(g.target),actual:num(g.actual),weight:100,unit:g.unit||'وحدة'}],entries:g.entries||[]}]}});v.cycle=v.cycle&&typeof v.cycle==='object'?v.cycle:{stage:0,rank:null,history:[],pending:null,completed:false};ok(v)};r.onerror=()=>no(r.error)})}
-async function put(v){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function get(){const d=await db();return new Promise((ok,no)=>{const r=d.transaction(STORE).objectStore(STORE).get(KEY);r.onsuccess=()=>{const v=r.result||{goals:[]};v.goals=(v.goals||[]).map(g=>{if(Array.isArray(g.results))return g;return {...g,weight:num(g.weight),periodStart:g.periodStart||defaultFrom,periodEnd:g.periodEnd||defaultTo,results:[{id:id(),title:g.result||'متابعة الإنجاز السابق',weight:100,target:num(g.target),unit:g.unit||'وحدة',warningAt:60,successAt:100,indicators:[{id:id(),source:'manual',label:'القيمة المسجلة سابقاً',target:num(g.target),actual:num(g.actual),weight:100,unit:g.unit||'وحدة'}],entries:g.entries||[]}]}});v.cycles=v.cycles&&typeof v.cycles==='object'?v.cycles:{};const employeeKey=String(window.MudamidCurrentEmployeeId||'device');if(!v.cycles[employeeKey]&&v.cycle&&Object.keys(v.cycles).length===0)v.cycles[employeeKey]=v.cycle;v.cycle=v.cycles[employeeKey]||{stage:0,rank:null,history:[],pending:null,completed:false};ok(v)};r.onerror=()=>no(r.error)})}
+async function put(v){const employeeKey=String(window.MudamidCurrentEmployeeId||'device');v.cycles=v.cycles&&typeof v.cycles==='object'?v.cycles:{};if(v.cycle)v.cycles[employeeKey]=v.cycle;delete v.cycle;const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 function toast(t,error=false){let n=document.getElementById('ejadaToast');if(!n){n=document.createElement('div');n.id='ejadaToast';n.className='mudamid-toast';document.body.append(n)}n.classList.toggle('is-error',error);n.innerHTML='<span class="'+(error?'mudamid-toast-symbol':'mudamid-toast-check')+'">'+(error?'!':'✓')+'</span>'+esc(t);n.classList.add('is-visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove('is-visible'),2200)}
 function indicatorValue(ind,data){
  if(ind.source==='manual')return num(ind.actual);
@@ -102,6 +102,10 @@ async function awardCompletedCycle(){
  try{return await cycleCheckPromise}finally{cycleCheckPromise=null}
 }
 async function checkAwards(){currentData=await get();await calculate();const award=await awardCompletedCycle();if(award){currentData=await get();await calculate()}else syncRankBadge(currentData.cycle);return award}
+async function dismissCongrats(){
+ const d=await get();d.cycle=d.cycle||{stage:0,rank:null,history:[],pending:null,completed:false};d.cycle.pending=null;
+ await put(d);syncRankBadge(d.cycle);return true;
+}
 async function render(){
  currentData=await get();await calculate();
  const cycleAward=await awardCompletedCycle();if(cycleAward){currentData=await get();await calculate()}
@@ -270,5 +274,5 @@ async function open(){
  root.addEventListener('change',e=>{if(e.target.id==='ejada-file'&&e.target.files[0])restore(e.target.files[0])});
  try{await render()}catch(e){root.textContent='تعذر فتح مسار الإجادة. بقية أقسام التطبيق لم تتأثر.';console.error(e)}
 }
-window.MudamidEjada={open,check:checkAwards};
+window.MudamidEjada={open,check:checkAwards,dismissCongrats};
 })();
