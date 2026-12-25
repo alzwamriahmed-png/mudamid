@@ -112,7 +112,7 @@ async function render(){
  syncRankBadge(currentData.cycle);
  const cycle=currentData.cycle||{stage:0,history:[],pending:null};
  const stageLabel=cycle.stage===0?'تحدي مضمد البطل':cycle.stage===1?'تحدي مضمد الأسطوري':cycle.stage===2?'تحدي مضمد الذهبي':'اكتملت مراتب الإجادة';
- const stageDifficulty=cycle.stage===0?'المستهدفات الأساسية للدورة الأولى.':cycle.stage===1?'مستهدفات مضاعفة ×2 مقارنة بالدورة الأولى.':cycle.stage===2?'مستهدفات مضاعفة ×4 مقارنة بالدورة الأولى.':'اكتملت المراتب الثلاث.';
+ const stageDifficulty=cycle.stage===0?'مستهدفات صعبة جداً.':cycle.stage===1?'صعبة جداً جداً · المستهدفات ×2.':cycle.stage===2?'صعبة جداً جداً جداً جداً · المستهدفات ×4.':'اكتملت المراتب الثلاث.';
  const goals=currentData.goals,n=goals.length,totalWeight=goals.reduce((s,g)=>s+num(g.weight),0);
  const overall=totalWeight?goals.reduce((s,g)=>s+goalProgress(g)*num(g.weight),0)/totalWeight:0;
  const completedGoals=goals.filter(g=>goalProgress(g)>=100),seenGoals=readSeenGoals();
