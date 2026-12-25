@@ -3942,3 +3942,23 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .employee-award-congrats-copy>strong{color:#93670d}
 .employee-award-congrats-copy>button{border:1px solid #d9b95e;background:#fff8df;color:#80590b}
 @media(prefers-reduced-motion:reduce){.employee-award-card.employee-award-achieved,.employee-award-congrats{animation:none;background-position:center}}
+
+/* أوسمة مراتب الإجادة في مساحة العمل الشخصية */
+#dashboard .employee-rank-badge{position:relative;z-index:1;margin-top:8px;display:grid;gap:6px}
+#dashboard .employee-rank-badge[hidden]{display:none}
+#dashboard .employee-rank-medal-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#dashboard .employee-rank-medal{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#fff3c4,#e9c45d);box-shadow:0 2px 8px rgba(0,0,0,.13);font-size:15px}
+#dashboard .employee-rank-title{color:#ffe5a0;font-size:12px;font-weight:900}
+#dashboard .employee-rank-medal-line small{color:#d8e6e7;font-size:9px}
+#dashboard .employee-rank-congrats{display:flex;align-items:center;gap:8px;max-width:560px;padding:7px 9px;border:1px solid rgba(255,226,151,.4);border-radius:10px;background:rgba(255,242,198,.12);color:#fff4d4;font-size:10px;line-height:1.6}
+#dashboard .employee-rank-congrats button{flex:0 0 auto;padding:3px 8px;border:1px solid rgba(255,235,177,.45);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font:inherit}
+.ejada-cycle-status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.ejada-cycle-status b{font-size:12px;color:var(--text)}
+.ejada-cycle-status small{font-size:10px;color:var(--muted);text-align:end}
+.ejada-rank-congrats{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px;border:1px solid #dfc16d;border-radius:15px;background:linear-gradient(115deg,#fff0b9,#fffdf5,#f5d77d);color:#75520d;box-shadow:0 5px 18px rgba(176,130,24,.14)}
+.ejada-rank-congrats>span{font-size:32px}
+.ejada-rank-congrats>div{display:grid;gap:4px;min-width:0}
+.ejada-rank-congrats small{font-size:10px;color:#956b13}
+.ejada-rank-congrats b{font-size:15px}
+.ejada-rank-congrats strong{font-size:13px}
+.ejada-rank-congrats button{justify-self:start;margin-top:4px;padding:6px 10px;border:1px solid #d9b95e;border-radius:9px;background:#fff8df;color:#80590b;font:inherit;font-size:10px}
