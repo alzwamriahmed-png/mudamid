@@ -3867,3 +3867,5 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .ejada-all-choice{font-size:10px;display:flex;align-items:center;gap:4px}
 .ejada-source-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 @media(max-width:600px){.ejada-selected-groups{grid-template-columns:1fr}.ejada-source-options{grid-template-columns:repeat(2,minmax(0,1fr))}.ejada-section-select-label{grid-template-columns:1fr;gap:4px}}
+
+.ejada-card-delete{color:#a34d46!important;border:1px solid #ead7d4!important;border-radius:7px!important;padding:3px 8px!important;background:#fff9f8!important;margin-inline-start:auto}
