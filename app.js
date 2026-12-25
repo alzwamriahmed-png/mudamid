@@ -150,6 +150,19 @@
   const busy = (form, yes, label) => { const b=form.querySelector('[type=submit]'); if(!b)return; if(yes){b.dataset.old=b.textContent;b.disabled=true;b.textContent=label;}else{b.disabled=false;if(b.dataset.old){b.textContent=b.dataset.old;delete b.dataset.old;}} };
   function view(which){['login','register','resetPassword','dashboard'].forEach(id=>$(id).hidden=id!==which);$('logout').hidden=which!=='dashboard';}
   function roleLabel(r){return ({super_admin:'المسؤول العام للمنصة',center_admin:'مسؤول التمريض',employee:'موظف',admin:'حساب إداري قديم غير نشط'})[r]||'موظف';}
+  function renderEmployeeRankBadge(){
+    const el=$('employeeRankBadge');if(!el)return;el.hidden=true;el.replaceChildren();
+    if(!employee||employee.role!=='employee')return;
+    let state=null;try{state=JSON.parse(localStorage.getItem('mudamid_ejada_rank_'+employee.id)||'null')}catch(e){}
+    if(!state?.award?.title)return;
+    el.hidden=false;
+    const medal=document.createElement('span');medal.className='employee-rank-medal';medal.textContent=state.award.medal||'🏅';
+    const title=document.createElement('b');title.className='employee-rank-title';title.textContent=state.award.title;
+    const caption=document.createElement('small');caption.textContent='وسام الإجادة الأعلى';
+    const badge=document.createElement('div');badge.className='employee-rank-medal-line';badge.append(medal,title,caption);el.append(badge);
+    if(state.pending){const congrats=document.createElement('div');congrats.className='employee-rank-congrats';const msg=document.createElement('span');msg.textContent='مبارك '+(state.pending.employeeName||employee.full_name)+'! '+(state.pending.congrats||('أصبحت '+state.pending.title));const done=document.createElement('button');done.type='button';done.textContent='حسناً';done.onclick=()=>{try{state.pending=null;localStorage.setItem('mudamid_ejada_rank_'+employee.id,JSON.stringify(state))}catch(e){}renderEmployeeRankBadge()};congrats.append(msg,done);el.append(congrats)}
+  }
+  window.MudamidUpdateRankBadge=renderEmployeeRankBadge;
   async function showFirstLoginWelcome(user,data){
     if(!user?.id||!data||!['employee','center_admin'].includes(data.role))return;
     const modal=$('firstLoginWelcome');
@@ -207,16 +220,16 @@
     const {data,error}=await db.from('employees').select('id,full_name,username,employee_number,email,phone,job_title,hire_date,professional_bio,is_profile_visible,role,center_id,is_active').eq('auth_user_id',user.id).eq('is_active',true).maybeSingle();
     if(error)throw new Error('تعذر تحميل الملف الوظيفي. حاول مرة أخرى.');
     if(!data)throw new Error('الحساب غير معتمد أو لا يوجد ملف وظيفي نشط. راجع مسؤول المنصة.');
-    employee=data;
+    employee=data;window.MudamidCurrentEmployeeId=data.id;window.MudamidCurrentEmployeeName=data.full_name;
     $('dashboard').dataset.role=data.role;
     if($('appFeedbackShortcut'))$('appFeedbackShortcut').hidden=data.role==='super_admin';
     $('welcomeTitle').textContent='مرحباً، '+data.full_name;
-    $('employeeInfo').textContent=roleLabel(data.role);
+    $('employeeInfo').textContent=roleLabel(data.role);renderEmployeeRankBadge();
     if(data.center_id){
       db.from('health_centers').select('center_name').eq('id',data.center_id).maybeSingle()
         .then(({data:centerData,error:centerError})=>{
           if(!centerError&&centerData?.center_name&&employee?.id===data.id)
-            $('employeeInfo').textContent=roleLabel(data.role)+' · '+centerData.center_name;
+            $('employeeInfo').textContent=roleLabel(data.role)+' · '+centerData.center_name;renderEmployeeRankBadge();
         }).catch(()=>{});
     }
     const selectedMotivation=chooseMotivation();employee.motivationText=selectedMotivation;$('roleTag').textContent=roleLabel(data.role);$('motivationText').textContent=selectedMotivation;
@@ -237,6 +250,7 @@
     }
     view('dashboard');homePanel();
     if(data.role==='super_admin')loadSuperAdminTestLab();
+    if(data.role==='employee')window.MudamidEjada?.check?.().catch(error=>console.warn('MUDAMID rank check:',error));
     // Keep the workspace responsive; non-critical welcome/occasion checks run in the background.
     showFirstLoginWelcome(user,data).catch(error=>console.warn('MUDAMID welcome:',error));
     showAnnualOccasionGreeting(data.id).catch(error=>console.warn('MUDAMID occasion:',error));
