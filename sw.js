@@ -1,11 +1,11 @@
-const CACHE_NAME = "mudamid-shell-20261225-rank-medals-tiered-v2";
+const CACHE_NAME = "mudamid-shell-20261225-rank-medals-tiered-v3";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261225-rank-medals-tiered-v2",
+  "./styles.css?v=20261225-rank-medals-tiered-v3",
   "./supabase.js",
-  "./app.js?v=20261225-rank-medals-tiered-v2",
-  "./ejada.js?v=20261225-rank-medals-tiered-v2",
+  "./app.js?v=20261225-rank-medals-tiered-v3",
+  "./ejada.js?v=20261225-rank-medals-tiered-v3",
   "./manifest.webmanifest?v=20261225-login-green-v1",
   "./assets/apple-touch-icon.png?v=20261225-login-green-v1",
   "./assets/mudamid-icon.svg?v=20261225-login-green-v1"
