@@ -94,14 +94,14 @@ function resultForm(r){
  '<div class="ejada-indicators">'+(r.indicators||[]).map(indicatorRow).join('')+'</div>'+
  '<small class="ejada-form-hint">وزن مؤشرات هذه النتيجة يجب أن يساوي 100%، وأوزان النتائج يجب أن تساوي وزن الهدف الرئيسي.</small></section>';
 }
-function readResults(){
+function readResults(preserved=[]){
  return [...root.querySelectorAll('[data-result]')].map(el=>{
   const getv=k=>el.querySelector('[data-rfield="'+k+'"]')?.value;
   const inds=[...el.querySelectorAll('[data-indicator]')].map(row=>{
    const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
    return {id:row.dataset.indicator,source:row.dataset.source||'',itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
   });
-  return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:num(getv('warningAt')||60),successAt:num(getv('successAt')||100),indicators:inds,entries:[]};
+  return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:num(getv('warningAt')||60),successAt:num(getv('successAt')||100),indicators:inds,entries:(preserved.find(x=>x.id===el.dataset.result)?.entries||[])};
  });
 }
 function refreshResultIndicators(section){
@@ -129,7 +129,7 @@ function form(g){
  root.querySelectorAll('[data-result]').forEach(sec=>{const old=results.find(x=>x.id===sec.dataset.result)?.indicators||[];sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec)));sec.querySelectorAll('[data-indicator]').forEach(row=>{const ind=old.find(x=>x.id===row.dataset.indicator);if(ind)row.dataset.source=ind.source;});});
  $('#ejadaGoalForm').onsubmit=async e=>{
   e.preventDefault();
-  const f=new FormData(e.target),rs=readResults(),weight=num(f.get('weight')),start=String(f.get('periodStart')),end=String(f.get('periodEnd'));
+  const f=new FormData(e.target),rs=readResults(results),weight=num(f.get('weight')),start=String(f.get('periodStart')),end=String(f.get('periodEnd'));
   if(end<start){toast('تاريخ نهاية الفترة يجب أن يكون بعد تاريخ بدايتها.',true);return}
   if(!rs.length||rs.some(r=>!r.title||!r.indicators.length)){toast('أضف نتيجة واحدة على الأقل واربطها بمؤشر.',true);return}
   if(Math.abs(rs.reduce((s,r)=>s+r.weight,0)-weight)>0.01){toast('مجموع أوزان النتائج يجب أن يساوي وزن الهدف الرئيسي.',true);return}
