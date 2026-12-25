@@ -3848,3 +3848,8 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
  .ejada-goal-meta,.ejada-result-meta{grid-template-columns:minmax(0,1fr) 88px}
  .ejada-source-picker{grid-template-columns:1fr!important}
 }
+
+/* Three-field compact Ejada goal header */
+.ejada-goal-meta{grid-template-columns:minmax(0,2fr) minmax(82px,.65fr) minmax(76px,.55fr)!important}
+@media(max-width:600px){.ejada-goal-meta{grid-template-columns:minmax(0,1fr) 92px 78px!important}}
+@media(max-width:360px){.ejada-goal-meta{grid-template-columns:minmax(0,1fr) 78px 68px!important}}
