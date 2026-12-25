@@ -3718,3 +3718,41 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
   #dashboard #contentPanel .ster-history-body{padding:0 7px 7px!important}
   #dashboard #contentPanel .ster-history-items li{padding:4px 6px!important;font-size:8px!important}
 }
+
+
+/* Compact incident reports and one-tap close-out feedback */
+#dashboard #contentPanel #reportRows{display:grid;gap:6px}
+#dashboard #contentPanel #reportRows .report-record{padding:7px 8px!important;gap:3px!important;border-radius:9px!important}
+#dashboard #contentPanel .report-record-head{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+#dashboard #contentPanel .report-record-head>b{font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+#dashboard #contentPanel .report-record>small{font-size:8px;line-height:1.4}
+#dashboard #contentPanel .report-record>p{font-size:9px;line-height:1.45;margin:2px 0!important}
+#dashboard #contentPanel .report-close-reason{color:var(--muted)}
+#dashboard #contentPanel .report-manager-actions{display:grid;gap:5px;padding:7px;margin-top:4px;border-radius:8px}
+#dashboard #contentPanel .report-manager-actions label{font-size:9px}
+#dashboard #contentPanel .report-manager-actions input,
+#dashboard #contentPanel .report-manager-actions select{min-height:33px;font-size:10px;padding:5px 7px}
+#dashboard #contentPanel .report-optional-reply{display:flex;gap:5px;align-items:center;margin-top:4px}
+#dashboard #contentPanel .report-optional-reply input{min-width:0;flex:1;min-height:32px;padding:5px 7px;font-size:9px}
+#dashboard #contentPanel .report-optional-reply button{flex:0 0 auto}
+#dashboard #contentPanel .report-feedback-box{display:grid;gap:5px;margin-top:5px;padding:7px 8px;border:1px solid var(--border);border-radius:9px;background:var(--background)}
+#dashboard #contentPanel .report-feedback-box>small{font-size:9px;color:var(--muted)}
+#dashboard #contentPanel .report-feedback-box>input{min-height:32px;padding:5px 7px;font-size:9px}
+#dashboard #contentPanel .report-feedback-actions{display:flex;gap:6px}
+#dashboard #contentPanel .report-feedback-actions button{min-width:42px;min-height:34px;padding:3px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:18px;cursor:pointer}
+#dashboard #contentPanel .report-feedback-actions button:disabled{opacity:.5;cursor:wait}
+#dashboard #contentPanel .report-saved-feedback{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:3px;padding:5px 7px;border-radius:7px;background:var(--background);font-size:9px}
+#dashboard #contentPanel .report-saved-feedback p{margin:0;color:var(--muted);font-size:9px}
+#dashboard #contentPanel .report-updates-list{display:grid;gap:2px}
+#dashboard #contentPanel .report-updates-list p{margin:2px 0!important;font-size:8px;line-height:1.4}
+#dashboard #contentPanel .report-archive{margin-top:5px;border:1px solid var(--border);border-radius:9px;background:var(--surface);overflow:hidden}
+#dashboard #contentPanel .report-archive>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;font-size:10px;font-weight:700;cursor:pointer;list-style:none}
+#dashboard #contentPanel .report-archive>summary::-webkit-details-marker{display:none}
+#dashboard #contentPanel .report-archive>summary span{min-width:20px;padding:1px 6px;border-radius:20px;background:var(--background);text-align:center;font-size:9px}
+#dashboard #contentPanel .report-archive-list{display:grid;gap:5px;padding:0 6px 6px}
+#dashboard #contentPanel .report-empty{margin:0;padding:7px;color:var(--muted);font-size:9px}
+@media(max-width:520px){
+ #dashboard #contentPanel #reportRows{gap:5px}
+ #dashboard #contentPanel #reportRows .report-record{padding:6px 7px!important}
+ #dashboard #contentPanel .report-feedback-actions button{min-width:40px;min-height:32px}
+}
