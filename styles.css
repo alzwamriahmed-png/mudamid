@@ -3756,3 +3756,49 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
  #dashboard #contentPanel #reportRows .report-record{padding:6px 7px!important}
  #dashboard #contentPanel .report-feedback-actions button{min-width:40px;min-height:32px}
 }
+
+
+/* Ejada: weighted goals, result indicators and live work-log progress */
+.ejada-panel{max-width:920px;margin:auto;color:var(--text);font-size:13px}
+.ejada-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 15px;margin-bottom:9px;border-radius:15px;background:linear-gradient(120deg,#1c5439,#28734f);color:#fff}
+.ejada-head small{font-size:10px;color:#d4e8d8}.ejada-head h2{margin:3px 0;color:#fff;font-size:19px}.ejada-head p{margin:0;color:#e2f0e5;font-size:10px}.ejada-head>span{font-size:26px}
+.ejada-overview{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:10px;padding:11px;border:1px solid #d5e6d8;border-radius:13px;background:#f7fbf7}
+.ejada-overview small{font-size:10px;color:#75847b}.ejada-overview b{display:block;font-size:21px;color:#28734f}
+.ejada-track{height:6px;background:#e4eee5;border-radius:20px;overflow:hidden;margin-top:5px}.ejada-track i{display:block;height:100%;background:#287a55;border-radius:20px}
+.ejada-stats{display:flex;justify-content:space-around;text-align:center}.ejada-stats b{font-size:16px}.ejada-stats small{display:block;font-size:9px;font-weight:500}
+.ejada-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:13px 0 8px}.ejada-toolbar>b{font-size:13px}.ejada-toolbar button{min-height:30px;padding:5px 9px!important;font-size:10px!important}
+.ejada-goals{display:grid;gap:9px}.ejada-goal-card{padding:10px;border:1px solid #d5e6d8;border-radius:12px;background:#fbfefb;min-width:0}
+.ejada-goal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ejada-goal-head>div{min-width:0}.ejada-goal-head b{display:block;font-size:12px;line-height:1.5}.ejada-goal-head small{display:block;color:#718179;font-size:9px}.ejada-goal-head>strong{color:#28734f;font-size:17px}
+.ejada-result-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+.ejada-result-card{min-width:0;padding:8px;border:1px solid #e0e9e1;border-inline-start:3px solid #dc2626;border-radius:9px;background:#fff}
+.ejada-result-card.ejada-yellow{border-inline-start-color:#eab308}.ejada-result-card.ejada-green{border-inline-start-color:#16a34a}
+.ejada-result-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}.ejada-result-top>div{min-width:0}.ejada-result-top b{display:block;font-size:10px;line-height:1.45}.ejada-result-top small{display:block;color:#718179;font-size:8px}.ejada-state{flex:0 0 auto;padding:2px 5px;border-radius:20px;background:#fff0ee;color:#b42318;font-size:8px}
+.ejada-yellow .ejada-state{background:#fff8df;color:#936900}.ejada-green .ejada-state{background:#e9f7ed;color:#18723b}
+.ejada-progress-line{height:5px;margin-top:7px;border-radius:20px;background:#edf1ed;overflow:hidden}.ejada-progress-line i{display:block;height:100%;border-radius:20px;background:#dc2626}.ejada-yellow .ejada-progress-line i{background:#eab308}.ejada-green .ejada-progress-line i{background:#16a34a}
+.ejada-result-foot{display:flex;justify-content:space-between;align-items:center;margin-top:3px}.ejada-result-foot b{font-size:10px}.ejada-result-foot small{font-size:8px;color:#718179}
+.ejada-card-actions{display:flex;gap:8px;margin-top:8px;padding-top:6px;border-top:1px solid #e7eee8}.ejada-card-actions button,.ejada-entry-tools button{border:0;background:transparent;color:#28734f;font-size:9px;font-weight:800;padding:3px}
+.ejada-empty{display:flex;align-items:center;gap:7px;flex-direction:column;padding:20px 10px;border:1px dashed #cbdccb;border-radius:12px;background:#f8fcf8;text-align:center;font-size:11px}.ejada-empty small{color:#77847b;font-size:10px}
+.ejada-tools{display:flex;justify-content:center;gap:8px;margin:12px 0 4px}.ejada-tools button{padding:7px 11px;border:1px solid #d3e4d6;border-radius:9px;background:#f7fbf7;color:#315f45;font-size:10px;font-weight:800}
+.ejada-note{text-align:center;font-size:9px;color:#819087;margin:6px 0}.ejada-warning{padding:7px 9px;margin:7px 0;border-radius:8px;background:#fff8df;color:#805d00;font-size:9px}
+.ejada-sub{display:flex;align-items:center;gap:9px;margin:3px 0 12px}.ejada-sub button{padding:6px 10px;border:1px solid #d5e6d8;border-radius:8px;background:#f7fbf7;color:#315f45}.ejada-sub b{font-size:12px}
+.ejada-form{display:grid;gap:9px;padding:12px;border:1px solid #d5e6d8;border-radius:12px;background:#f8fcf8}
+.ejada-form label{display:grid;gap:4px;font-size:10px;font-weight:700;color:#395c44;min-width:0}
+.ejada-form input:not([type=checkbox]),.ejada-form textarea{box-sizing:border-box;width:100%;min-width:0;min-height:34px;padding:7px;border:1px solid #d8e5da;border-radius:8px;background:#fff;font:inherit;font-size:11px;color:var(--text)}
+.ejada-form textarea{min-height:55px}.ejada-two-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ejada-results-heading{display:grid;gap:1px;margin-top:4px}.ejada-results-heading>b{font-size:12px}.ejada-results-heading>small,.ejada-form-hint{font-size:9px;color:#718179}
+.ejada-result-editor{display:grid;gap:7px;padding:10px;margin:7px 0;border:1px solid #d7e6da;border-radius:10px;background:#fff}
+.ejada-result-editor-head{display:flex;align-items:center;justify-content:space-between;gap:7px}.ejada-result-editor-head>b{font-size:11px}.ejada-result-editor-head button{border:0;background:transparent;color:#a33b32;font-size:9px}
+.ejada-source-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ejada-source-picker>b,.ejada-source-picker>small{grid-column:1/-1}
+.ejada-source-picker>b{font-size:10px}.ejada-source-picker>small{font-size:9px;color:#718179}
+.ejada-source-option{display:flex!important;align-items:center;gap:6px;padding:6px;border:1px solid #e0e9e1;border-radius:8px;background:#fbfefb;font-size:9px!important}
+.ejada-source-option input{width:15px;height:15px;flex:0 0 15px;margin:0}.ejada-source-option span{display:grid;gap:0}.ejada-source-option b{font-size:9px}.ejada-source-option small{font-size:8px;color:#718179;font-weight:400}
+.ejada-indicators{display:grid;gap:6px}.ejada-indicator-row{display:grid;gap:6px;padding:8px;border-radius:8px;background:#f3f8f4;border:1px solid #e0e9e1}
+.ejada-indicator-name{display:flex;justify-content:space-between;align-items:center;gap:6px}.ejada-indicator-name b{font-size:9px}.ejada-indicator-name button{border:0;background:transparent;color:#a33b32;font-size:8px}
+.ejada-indicator-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.ejada-auto-source{font-size:8px;color:#718179}
+.ejada-add-result{min-height:34px;border:1px dashed #9ebda5;border-radius:8px;background:#f4faf5;color:#28734f;font-size:10px;font-weight:800}
+.ejada-detail-hero{display:grid;gap:5px;padding:12px;border-radius:12px;background:#f2f8f3;border:1px solid #d5e6d8}.ejada-detail-hero small{font-size:9px;color:#718179}.ejada-detail-hero h3{margin:0;font-size:13px}.ejada-detail-hero>b{font-size:21px;color:#28734f}
+.ejada-detail-result{display:grid;gap:7px;margin:8px 0;padding:10px;border:1px solid #dce9de;border-radius:10px;background:#fff}.ejada-detail-result .ejada-result-top b{font-size:11px}.ejada-detail-result .ejada-result-top strong{font-size:15px;color:#28734f}
+.ejada-metric-list{display:grid;gap:5px}.ejada-metric{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 7px;padding:6px 7px;border-radius:7px;background:#f7faf7}.ejada-metric>span{display:grid;min-width:0}.ejada-metric b{font-size:9px}.ejada-metric>span small,.ejada-metric>small{font-size:8px;color:#718179}.ejada-metric>strong{font-size:9px;direction:ltr}.ejada-thresholds{font-size:8px;color:#718179}.ejada-entry-tools{display:flex;justify-content:flex-end}
+.ejada-entry{padding:8px;margin:5px 0;border:1px solid #dce9de;border-radius:9px;background:#fbfefb}.ejada-entry b{font-size:10px}.ejada-entry small{float:left;color:#718179;font-size:8px}.ejada-entry p{font-size:9px;margin:4px 0}
+.ejada-delete{display:block;margin:12px 0 0 auto;padding:6px 10px;border:1px solid #ead7d4;border-radius:8px;background:#fff9f8;color:#9a4942;font-size:9px}
+@media(max-width:520px){.ejada-overview{grid-template-columns:1fr}.ejada-stats{border-top:1px solid #e4eee5;padding-top:6px}.ejada-result-list{grid-template-columns:1fr}.ejada-source-picker{grid-template-columns:1fr}.ejada-two-fields{gap:6px}.ejada-form{padding:9px}.ejada-result-editor{padding:8px}}
