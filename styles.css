@@ -3882,3 +3882,21 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 @media(max-width:600px){.ejada-selected-groups{grid-template-columns:1fr}.ejada-source-options{grid-template-columns:repeat(2,minmax(0,1fr))}.ejada-section-select-label{grid-template-columns:1fr;gap:4px}}
 
 .ejada-card-delete{color:#a34d46!important;border:1px solid #ead7d4!important;border-radius:7px!important;padding:3px 8px!important;background:#fff9f8!important;margin-inline-start:auto}
+
+
+/* Completed goals: luminous gold finish and clear success mark */
+.ejada-goal-card.ejada-goal-achieved{
+ border:1.5px solid #d7ad43;
+ background:linear-gradient(115deg,#fff7d9 0%,#fffdf5 22%,#f9e7ad 42%,#fffdf3 58%,#ffefbd 76%,#fff9e8 100%);
+ background-size:240% 100%;
+ animation:ejadaGoldShine 5s ease-in-out infinite;
+ box-shadow:inset 0 0 0 1px rgba(255,255,255,.82),0 0 0 1px rgba(205,157,43,.12),0 5px 18px rgba(176,130,24,.18)
+}
+.ejada-goal-card.ejada-goal-achieved .ejada-goal-head>strong{color:#95630a;text-shadow:0 1px 0 #fff}
+.ejada-goal-card.ejada-goal-achieved .ejada-track{background:#f0dfae}
+.ejada-goal-card.ejada-goal-achieved .ejada-track>i{background:linear-gradient(90deg,#bd8719,#f1d36c,#d6a52e);box-shadow:0 0 8px rgba(212,166,54,.38)}
+.ejada-goal-card.ejada-goal-achieved .ejada-card-actions{border-top-color:#e8d49c}
+.ejada-goal-card.ejada-goal-achieved .ejada-card-actions button{color:#8c6414}
+.ejada-goal-card.ejada-goal-achieved:before{content:'🏆 هدف مكتمل  ✓';display:inline-flex;align-items:center;margin-bottom:7px;padding:4px 10px;border:1px solid #e2c36e;border-radius:20px;background:linear-gradient(110deg,#fff0b9,#fff9e4,#f5d77d);color:#805609;font-size:9px;font-weight:900;box-shadow:0 2px 8px rgba(173,127,24,.14)}
+@keyframes ejadaGoldShine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@media(prefers-reduced-motion:reduce){.ejada-goal-card.ejada-goal-achieved{animation:none;background-position:center}}
