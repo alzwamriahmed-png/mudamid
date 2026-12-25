@@ -430,7 +430,7 @@
   function subscribeWorkSummaryRealtime(){
     if(workSummaryChannel){db.removeChannel(workSummaryChannel).catch(()=>{});workSummaryChannel=null;}
     if(!employee||employee.role!=='employee')return;
-    const refresh=()=>{if(workSummaryRefreshTimer)clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=setTimeout(()=>{workSummaryRefreshTimer=null;if(employee?.role==='employee')renderWorkSummary(activeSummaryPeriod);},650);};
+    const refresh=()=>{if(workSummaryRefreshTimer)clearTimeout(workSummaryRefreshTimer);workSummaryRefreshTimer=setTimeout(()=>{workSummaryRefreshTimer=null;if(employee?.role==='employee'){renderWorkSummary(activeSummaryPeriod);renderMyAwards('employeeAwardsPanel');}},650);};
     workSummaryChannel=db.channel('mudamid-employee-summary-'+employee.id)
       .on('postgres_changes',{event:'*',schema:'public',table:'daily_tasks',filter:'employee_id=eq.'+employee.id},refresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'sterilization_log',filter:'employee_id=eq.'+employee.id},refresh)
@@ -438,6 +438,7 @@
       .on('postgres_changes',{event:'*',schema:'public',table:'external_tasks',filter:'employee_id=eq.'+employee.id},refresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'center_initiatives',filter:'created_by=eq.'+employee.id},refresh)
       .on('postgres_changes',{event:'*',schema:'public',table:'incident_reports',filter:'reporter_employee_id=eq.'+employee.id},refresh)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'mudamid_employee_awards',filter:'employee_id=eq.'+employee.id},()=>renderMyAwards('employeeAwardsPanel'))
       .subscribe();
   }
   async function signIn(e){
