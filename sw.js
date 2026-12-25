@@ -1,11 +1,11 @@
-const CACHE_NAME = "mudamid-shell-20261225-history-compact-v1";
+const CACHE_NAME = "mudamid-shell-20261225-pwa-fresh-compact-v2";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261225-history-compact-v1",
+  "./styles.css?v=20261225-pwa-fresh-compact-v2",
   "./supabase.js",
-  "./app.js?v=20261225-history-compact-v1",
-  "./ejada.js?v=20261225-history-compact-v1",
+  "./app.js?v=20261225-pwa-fresh-compact-v2",
+  "./ejada.js?v=20261225-pwa-fresh-compact-v2",
   "./manifest.webmanifest?v=20261225-login-green-v1",
   "./assets/apple-touch-icon.png?v=20261225-login-green-v1",
   "./assets/mudamid-icon.svg?v=20261225-login-green-v1"
@@ -42,41 +42,39 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Serve the app shell and static assets immediately from cache, then refresh them
-  // in the background. This removes network latency from repeat launches.
+  const isNavigation = request.mode === "navigate" || url.pathname.endsWith("/index.html");
+  const isVersionedAsset = url.searchParams.has("v") &&
+    /\.(css|js|svg|png|webp|jpe?g|woff2?)$/i.test(url.pathname);
+  const isSupabaseClient = /\/supabase\.js$/i.test(url.pathname);
+  const cacheKey = isNavigation ? "./index.html" : request;
+
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const isNavigation = request.mode === "navigate" || url.pathname.endsWith("/index.html");
-    const isCacheableStatic = (url.searchParams.has("v") &&
-      /\.(css|js|svg|png|webp|jpe?g|woff2?)$/i.test(url.pathname)) ||
-      /\/supabase\.js$/i.test(url.pathname);
-    const cacheKey = isNavigation ? "./index.html" : request;
+    const cached = await cache.match(cacheKey);
 
-    if (isNavigation || isCacheableStatic) {
-      const cached = await cache.match(cacheKey);
-      const refresh = fetch(request, { cache: "no-store" }).then(async response => {
-        if (response && response.ok) await cache.put(cacheKey, response.clone());
-        return response;
-      });
-      if (cached) {
-        event.waitUntil(refresh.catch(() => {}));
-        return cached;
-      }
-      try { return await refresh; }
-      catch (error) {
-        return new Response("تعذر تحميل أحد ملفات التطبيق. تحقق من الاتصال.", {
+    // Always request the HTML shell and the unversioned client library from the
+    // network first, so installed PWAs do not reopen yesterday's interface.
+    if (isNavigation || isSupabaseClient) {
+      try {
+        const fresh = await fetch(request, { cache: "no-store" });
+        if (fresh && fresh.ok) await cache.put(cacheKey, fresh.clone());
+        return fresh;
+      } catch (error) {
+        if (cached) return cached;
+        return new Response("تعذر تحميل التطبيق. تحقق من الاتصال بالإنترنت.", {
           status: 503,
           headers: { "Content-Type": "text/plain; charset=utf-8" }
         });
       }
     }
 
+    // Versioned assets are immutable per release: use their exact cache key.
+    if (isVersionedAsset && cached) return cached;
     try {
-      const response = await fetch(request, { cache: "no-store" });
-      if (response && response.ok) await cache.put(cacheKey, response.clone());
-      return response;
+      const fresh = await fetch(request, { cache: "no-store" });
+      if (fresh && fresh.ok) await cache.put(cacheKey, fresh.clone());
+      return fresh;
     } catch (error) {
-      const cached = await cache.match(cacheKey);
       return cached || new Response("لا يوجد اتصال بالإنترنت حالياً.", {
         status: 503,
         headers: { "Content-Type": "text/plain; charset=utf-8" }
