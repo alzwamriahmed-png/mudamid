@@ -125,7 +125,7 @@ function readResults(preserved=[]){
   const getv=k=>el.querySelector('[data-rfield="'+k+'"]')?.value;
   const inds=[...el.querySelectorAll('[data-indicator]')].map(row=>{
    const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
-   return {id:row.dataset.indicator,source:row.dataset.source||'',itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
+   return {id:row.dataset.indicator,source:row.dataset.source||'',itemName:v('itemName')||(row.dataset.source==='daily_extra_quantity'&&row.querySelector('.ejada-indicator-name b')?.textContent.includes('الكل')?'*':''),target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
   });
   return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:35,successAt:80,indicators:inds,entries:(preserved.find(x=>x.id===el.dataset.result)?.entries||[])};
  });
@@ -134,10 +134,12 @@ function refreshResultIndicators(section){
  const holder=section.querySelector('.ejada-indicators');
  const old=[...holder.querySelectorAll('[data-indicator]')].map(row=>{
   const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
-  return {id:row.dataset.indicator,source:row.dataset.source,itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source)?.unit||'وحدة'};
+  return {id:row.dataset.indicator,source:row.dataset.source,itemName:v('itemName')||(row.dataset.source==='daily_extra_quantity'&&row.querySelector('.ejada-indicator-name b')?.textContent.includes('الكل')?'*':''),target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source)?.unit||'وحدة'};
  });
- const chosen=[...section.querySelectorAll('[data-source]:checked')].map(x=>x.dataset.source);
- const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:100,weight:100,actual:0,itemName:'',unit:sourceById(src)?.unit||'وحدة'});
+ const chosen=[...section.querySelectorAll('input[data-source]:checked')].map(x=>x.dataset.source);
+ const dailyAll=section.querySelector('[data-group-all="daily"]')?.checked;
+ const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:0,weight:100,actual:0,itemName:src==='daily_extra_quantity'&&dailyAll?'*':'',unit:sourceById(src)?.unit||'وحدة'});
+ old.filter(x=>x.source==='manual').forEach(x=>inds.push(x));
  holder.innerHTML=inds.map(indicatorRow).join('');
 }
 function bindResultPicker(sec){
@@ -153,7 +155,7 @@ function form(g){
  const results=(goal.results||[]).map(r=>({...r,id:r.id||id(),indicators:(r.indicators||[]).map(i=>({...i,id:i.id||id()}))}));
  if(!results.length)results.push({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[],entries:[]});
  root.innerHTML='<div class="ejada-sub"><button data-do="home">‹</button><b>'+(isEdit?'تعديل الهدف الرئيسي':'إنشاء هدف رئيسي')+'</b></div>'+
- '<form id="ejadaGoalForm" class="ejada-form"><label>الهدف الرئيسي<input name="title" maxlength="180" required value="'+esc(goal.title)+'"></label>'+
+ '<form id="ejadaGoalForm" class="ejada-form"><div class="ejada-goal-meta"><label>الهدف الرئيسي<input name="title" maxlength="180" required value="'+esc(goal.title)+'"></label><label>وزن الهدف %<input name="weight" type="number" min="0.01" max="100" step="any" required value="'+num(goal.weight)+'"></label></div>'+
  '<div class="ejada-two-fields"><label>من تاريخ<input name="periodStart" type="date" required value="'+esc(goal.periodStart||defaultFrom)+'"></label><label>إلى تاريخ<input name="periodEnd" type="date" required value="'+esc(goal.periodEnd||defaultTo)+'"></label></div>'+
  
  '<div class="ejada-results-heading"><b>النتائج الرئيسية وأوزانها</b><small>قسّم وزن الهدف على النتائج التي ستقيس تحقيقه.</small></div>'+
