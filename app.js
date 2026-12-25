@@ -2766,7 +2766,7 @@
     registration.update().catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261225-login-identity-green-v1',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261225-services-compact-v1',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
@@ -2805,7 +2805,7 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const currentWorkerUrl=new URL('./sw.js?v=20261225-login-identity-green-v1',location.href).href;
+      const currentWorkerUrl=new URL('./sw.js?v=20261225-services-compact-v1',location.href).href;
       const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
@@ -2959,5 +2959,5 @@
   if(installHelp)installHelp.addEventListener('click',event=>{if(event.target===installHelp)closeInstallHelp();});
   refreshInstallButton();
 
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261225-login-identity-green-v1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261225-services-compact-v1',{updateViaCache:'none'}).then(registration=>registration.update().catch(()=>{})).catch(()=>{}));
 })();
