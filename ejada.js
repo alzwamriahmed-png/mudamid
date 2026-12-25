@@ -65,8 +65,7 @@ async function calculate(){
 }
 function calcResult(r,data){
  const inds=(r.indicators||[]).map(i=>({...i,actual:indicatorValue(i,data),progress:pct(indicatorValue(i,data),num(i.target))}));
- const total=inds.reduce((s,i)=>s+num(i.weight),0);
- const value=total?inds.reduce((s,i)=>s+i.progress*num(i.weight),0)/total:0;
+ const value=inds.length?inds.reduce((s,i)=>s+i.progress,0)/inds.length:0;
  return {...r,_indicators:inds,_progress:value,_status:statusFor(value)};
 }
 function resultMarkup(r){
@@ -93,7 +92,7 @@ function indicatorRow(i){
  const wildcard=(src.id==='daily_extra_quantity'||src.id==='ster_item_quantity')&&i.itemName==='*';
  return '<div class="ejada-indicator-row" data-indicator="'+esc(i.id)+'" data-source="'+esc(i.source)+'"><div class="ejada-indicator-name"><b>'+esc(src.label)+(wildcard?' · الكل':'')+'</b><button type="button" data-do="remove-indicator" data-id="'+esc(i.id)+'">إزالة</button></div>'+
  (src.custom&&!wildcard?'<label>اسم العمل/الأداة<input data-ifield="itemName" value="'+esc(i.itemName||'')+'" required></label>':'')+
- '<div class="ejada-indicator-fields"><label>العدد المستهدف<input data-ifield="target" type="number" min="0.01" step="any" value="'+num(i.target||0)+'" required></label><label>وزن المؤشر %<input data-ifield="weight" type="number" min="0.01" max="100" step="any" value="'+num(i.weight||100)+'" required></label></div>'+
+ '<label>العدد المستهدف<input data-ifield="target" type="number" min="0.01" step="any" value="'+num(i.target||0)+'" required></label>'+
  (i.source==='manual'?'<label>المحقق حالياً<input data-ifield="actual" type="number" min="0" step="any" value="'+num(i.actual||0)+'"></label>':'<small class="ejada-auto-source">يُحسب من السجلات خلال فترة الهدف.</small>')+'</div>';
 }
 function sourceGroupMarkup(groupId,indicators=[]){
@@ -113,14 +112,14 @@ function resultForm(r){
  '<div class="ejada-result-meta"><label>اسم النتيجة<input data-rfield="title" maxlength="180" required value="'+esc(r.title||'')+'"></label><label>وزن النتيجة %<input data-rfield="weight" type="number" min="0.01" max="100" step="any" required value="'+num(r.weight||0)+'"></label></div>'+
  '<div class="ejada-source-picker"><label class="ejada-section-select-label">اختر قسماً من خدماتي<select data-group-select><option value="">اختيار القسم</option>'+options+'</select></label><div class="ejada-selected-groups">'+groups+'</div></div>'+
  '<div class="ejada-indicators">'+inds.map(indicatorRow).join('')+'</div>'+
- '<small class="ejada-form-hint">حدد الأعمال المطلوبة، ثم أدخل المستهدف ووزن كل عمل.</small></section>';
+ '<small class="ejada-form-hint">حدد الأعمال المطلوبة، ثم أدخل العدد المستهدف لكل عمل.</small></section>';
 }
 function readResults(preserved=[]){
  return [...root.querySelectorAll('[data-result]')].map(el=>{
   const getv=k=>el.querySelector('[data-rfield="'+k+'"]')?.value;
   const inds=[...el.querySelectorAll('[data-indicator]')].map(row=>{
    const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
-   return {id:row.dataset.indicator,source:row.dataset.source||'',itemName:v('itemName')||(row.dataset.source==='daily_extra_quantity'&&row.querySelector('.ejada-indicator-name b')?.textContent.includes('الكل')?'*':''),target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
+   return {id:row.dataset.indicator,source:row.dataset.source||'',itemName:v('itemName')||(row.dataset.source==='daily_extra_quantity'&&row.querySelector('.ejada-indicator-name b')?.textContent.includes('الكل')?'*':''),target:num(v('target')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
   });
   return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:35,successAt:80,selectedGroups:[...el.querySelectorAll('[data-source-group]')].map(x=>x.dataset.sourceGroup),indicators:inds,entries:(preserved.find(x=>x.id===el.dataset.result)?.entries||[])};
  });
@@ -133,7 +132,7 @@ function refreshResultIndicators(section){
  });
  const chosen=[...section.querySelectorAll('input[data-source]:checked')].map(x=>x.dataset.source);
  const dailyAll=section.querySelector('[data-group-all="daily"]')?.checked;
- const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:0,weight:100,actual:0,itemName:(src==='daily_extra_quantity'||src==='ster_item_quantity')&&section.querySelector('[data-group-all="'+sourceById(src)?.group+'"]')?.checked?'*':'',unit:sourceById(src)?.unit||'وحدة'});
+ const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:0,actual:0,itemName:(src==='daily_extra_quantity'||src==='ster_item_quantity')&&section.querySelector('[data-group-all="'+sourceById(src)?.group+'"]')?.checked?'*':'',unit:sourceById(src)?.unit||'وحدة'});
  old.filter(x=>x.source==='manual').forEach(x=>inds.push(x));
  holder.innerHTML=inds.map(indicatorRow).join('');
 }
@@ -184,7 +183,6 @@ function form(g){
   if(!rs.length||rs.some(r=>!r.title||!r.indicators.length)){toast('أضف نتيجة واحدة على الأقل واربطها بمؤشر.',true);return}
   if(Math.abs(rs.reduce((s,r)=>s+r.weight,0)-weight)>0.01){toast('مجموع أوزان النتائج يجب أن يساوي وزن الهدف الرئيسي.',true);return}
   for(const r of rs){
-   if(Math.abs(r.indicators.reduce((s,i)=>s+i.weight,0)-100)>0.01){toast('مجموع أوزان مؤشرات كل نتيجة يجب أن يساوي 100%.',true);return}
    if(r.indicators.some(i=>!i.target||i.target<=0||((i.source==='daily_extra_quantity'||i.source==='ster_item_quantity')&&!i.itemName.trim()&&!(i.source==='daily_extra_quantity'&&i.itemName==='*')))){toast('أكمل المستهدف واسم العمل أو الأداة للمؤشرات المحددة.',true);return}
   }
   const d=await get(),other=d.goals.filter(x=>x.id!==goal.id),allWeight=other.reduce((s,x)=>s+num(x.weight),0)+weight;
@@ -200,7 +198,7 @@ function detail(g){
  '<section class="ejada-detail-hero"><small>الهدف الرئيسي · الوزن '+num(g.weight)+'%</small><h3>'+esc(g.title)+'</h3><b>'+Math.round(goalProgress(g))+'%</b><div class="ejada-track"><i style="width:'+Math.min(100,goalProgress(g))+'%"></i></div><small>فترة القياس: '+esc(g.periodStart)+' إلى '+esc(g.periodEnd)+'</small></section>'+
  '<div class="ejada-toolbar"><b>النتائج ومؤشرات القياس</b></div>'+
  rs.map(r=>'<section class="ejada-detail-result"><div class="ejada-result-top"><div><b>'+esc(r.title)+'</b><small>وزن النتيجة '+num(r.weight)+'% · '+statusLabel(r._status)+'</small></div><strong>'+Math.round(r._progress||0)+'%</strong></div><div class="ejada-progress-line"><i style="width:'+Math.min(100,r._progress||0)+'%"></i></div>'+
- '<div class="ejada-metric-list">'+(r._indicators||[]).map(i=>'<div class="ejada-metric"><span><b>'+esc(sourceById(i.source)?.label||i.label||'مؤشر')+'</b>'+(i.itemName?'<small>'+esc(i.itemName)+'</small>':'')+'</span><strong>'+num(i.actual)+' / '+num(i.target)+' '+esc(i.unit||'')+'</strong><small>'+Math.round(i.progress)+'% · وزن '+num(i.weight)+'%</small></div>').join('')+'</div>'+
+ '<div class="ejada-metric-list">'+(r._indicators||[]).map(i=>'<div class="ejada-metric"><span><b>'+esc(sourceById(i.source)?.label||i.label||'مؤشر')+'</b>'+(i.itemName?'<small>'+esc(i.itemName)+'</small>':'')+'</span><strong>'+num(i.actual)+' / '+num(i.target)+' '+esc(i.unit||'')+'</strong><small>'+Math.round(i.progress)+'% </small></div>').join('')+'</div>'+
  '<div class="ejada-thresholds"><small>الأحمر 0–35% · الأصفر 35–80% · الأخضر 80–100%</small></div>'+
  '<div class="ejada-entry-tools"><button data-do="entry" data-goal="'+g.id+'" data-result="'+r.id+'">＋ ملاحظة أو شاهد</button></div>'+
  (r.entries||[]).map(e=>'<article class="ejada-entry"><b>'+esc(e.title)+'</b><small>'+esc(e.date)+'</small><p>'+esc(e.note||'')+'</p>'+(e.files?.length?'<small>'+e.files.length+' مرفق محفوظ محلياً</small>':'')+'</article>').join('')+'</section>').join('')+
