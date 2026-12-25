@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#105d70">
 <meta name="description" content="MUDAMID — منصة تنظيم وتوثيق أعمال المضمدين في المراكز الصحية بسلطنة عُمان">
-<meta name="app-version" content="2026.12.25.1">
+<meta name="app-version" content="2026.12.25.2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MUDAMID">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest?v=20261225-login-green-v1">
 <link rel="icon" type="image/png" href="./assets/apple-touch-icon.png?v=20261225-login-green-v1">
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=20261223-managerpanel2">
-<link rel="stylesheet" href="styles.css?v=20261225-login-identity-green-v1">
+<link rel="stylesheet" href="styles.css?v=20261225-ejada-compact-v1">
 <title>MUDAMID | بصمة مضمد</title>
 </head>
 <body>
@@ -209,7 +209,8 @@
   <button class="tile" data-section="achievements"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M8 15v-3m4 3V8m4 7v-5m4 5V6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>منجز والتقارير</b><small>استعراض السجلات حسب الفترة</small></span><span class="tile-arrow">‹</span></button>
   <button class="tile" data-section="profile"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span><b>ملفي الوظيفي</b><small>بياناتي والسيرة الوظيفية</small></span><span class="tile-arrow">‹</span></button>
   <button class="tile" data-section="work-reviews" data-employee-only="true" hidden><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H8l-4 3V4Zm4 5h8m-8 4h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>ملاحظات مسؤول التمريض</b><small>الملاحظات والردود والتصحيحات</small></span><span class="tile-arrow">‹</span></button>
-  <button class="tile" data-section="account"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.4-6.4-1.4 1.4M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span><b>إعدادات الحساب</b><small>إدارة كلمة المرور والحساب</small></span><span class="tile-arrow">‹</span></button>
+<button class="tile" data-section="ejada" data-employee-only="true" hidden><span class="tile-icon">✧</span><span><b>مسار الإجادة</b><small>أهدافك وإنجازاتك ومتابعتها</small></span><span class="tile-arrow">‹</span></button>
+    <button class="tile" data-section="account"><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.4-6.4-1.4 1.4M7 17l-1.4 1.4m12.8 0L17 17M7 7 5.6 5.6M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span><span><b>إعدادات الحساب</b><small>إدارة كلمة المرور والحساب</small></span><span class="tile-arrow">‹</span></button>
   <button class="tile" data-section="management" data-admin-only="true" hidden><span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V7l7-4 7 4v13M9 20v-6h6v6M9 9h.01M15 9h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>إدارة المنصة والمركز</b><small>المراكز والموظفون والطلبات</small></span><span class="tile-arrow">‹</span></button>
  </nav>
  <section id="contentPanel" class="panel" aria-live="polite" hidden></section>
@@ -217,6 +218,7 @@
 </main>
 <section id="installHelp" class="install-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="installHelpTitle"><div class="install-card"><button type="button" id="closeInstallHelp" class="install-close" aria-label="إغلاق">×</button><div class="install-symbol" aria-hidden="true">＋</div><h2 id="installHelpTitle">تثبيت MUDAMID على جهازك</h2><p id="installHelpIntro">أضف التطبيق إلى الشاشة الرئيسية للوصول إليه بسرعة.</p><ol id="installSteps"><li>اضغط زر المشاركة في Safari <span class="share-symbol" aria-hidden="true">□↑</span>.</li><li>مرّر الخيارات واختر <b>إضافة إلى الشاشة الرئيسية</b>.</li><li>اضغط <b>إضافة</b>، وستظهر أيقونة MUDAMID على الشاشة.</li></ol><p class="install-note">إذا لم يظهر خيار «إضافة إلى الشاشة الرئيسية»، تأكد أنك تفتح الرابط في Safari وليس داخل متصفح تطبيق آخر.</p><button type="button" id="installHelpDone" class="primary">حسناً</button></div></section>
 <script src="./supabase.js"></script>
-<script src="app.js?v=20261225-login-identity-green-v1"></script>
+<script src="app.js?v=20261225-ejada-compact-v1"></script>
+<script src="ejada.js?v=20261225-ejada-compact-v1"></script>
 
 </body></html>
