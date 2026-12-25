@@ -3855,3 +3855,15 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 @media(max-width:360px){.ejada-goal-meta{grid-template-columns:minmax(0,1fr) 78px 68px!important}}
 
 @media(max-width:600px){#ejadaResultEditors{grid-template-columns:minmax(0,1fr)!important}}
+
+/* Ejada: choose service section first, then reveal its work items */
+.ejada-source-picker{display:block!important}
+.ejada-section-select-label{display:grid;grid-template-columns:auto minmax(150px,1fr);align-items:center;gap:8px;max-width:430px;font-size:11px;font-weight:700}
+.ejada-section-select-label select{min-width:0;width:100%;padding:8px 10px;border:1px solid #d5e2d7;border-radius:9px;background:#fff;color:inherit;font:inherit}
+.ejada-selected-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:7px}
+.ejada-source-group{min-width:0;padding:8px;border:1px solid #dce8de;border-radius:9px;background:#f8fbf8}
+.ejada-source-group-head>div{display:flex;align-items:center;gap:9px}
+.ejada-remove-group{border:0;background:transparent;color:#8a5b5b;font-size:10px;padding:3px 4px}
+.ejada-all-choice{font-size:10px;display:flex;align-items:center;gap:4px}
+.ejada-source-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+@media(max-width:600px){.ejada-selected-groups{grid-template-columns:1fr}.ejada-source-options{grid-template-columns:repeat(2,minmax(0,1fr))}.ejada-section-select-label{grid-template-columns:1fr;gap:4px}}
