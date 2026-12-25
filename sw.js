@@ -1,11 +1,11 @@
-const CACHE_NAME = "mudamid-shell-20261225-report-feedback-v1";
+const CACHE_NAME = "mudamid-shell-20261225-ejada-linked-goals-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261225-report-feedback-v1",
+  "./styles.css?v=20261225-ejada-linked-goals-v1",
   "./supabase.js",
-  "./app.js?v=20261225-report-feedback-v1",
-  "./ejada.js?v=20261225-report-feedback-v1",
+  "./app.js?v=20261225-ejada-linked-goals-v1",
+  "./ejada.js?v=20261225-ejada-linked-goals-v1",
   "./manifest.webmanifest?v=20261225-login-green-v1",
   "./assets/apple-touch-icon.png?v=20261225-login-green-v1",
   "./assets/mudamid-icon.svg?v=20261225-login-green-v1"
