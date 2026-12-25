@@ -2766,8 +2766,9 @@
     registration.update().catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.getRegistration(new URL('./',location.href).href)
-      .then(watchUpdateRegistration).catch(()=>{});
+    const currentWorkerUrl=new URL('./sw.js?v=20261225-login-identity-green-v1',location.href).href;
+    navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
+      .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
   }
   // عند تفعيل عامل خدمة جديد، أعد تحميل الواجهة مرة واحدة لتشغيل الملفات المحدّثة.
@@ -2804,9 +2805,8 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const scope=new URL('./',location.href).href;
-      let registration=await navigator.serviceWorker.getRegistration(scope);
-      if(!registration)registration=await navigator.serviceWorker.register('./sw.js?v=20261225-login-identity-green-v1',{updateViaCache:'none'});
+      const currentWorkerUrl=new URL('./sw.js?v=20261225-login-identity-green-v1',location.href).href;
+      const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
         registration.waiting.postMessage({type:'SKIP_WAITING'});
