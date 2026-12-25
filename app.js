@@ -303,12 +303,14 @@
     const target=$(targetId);if(!target||!employee||employee.role!=='employee')return;
     target.innerHTML='<div class="awards-loading">جارٍ تحميل أوسمتك...</div>';
     try{
-      const [awards,total]=await Promise.all([
-        db.from('mudamid_employee_awards').select('id,awarded_at,goal:mudamid_achievement_goals(title,description,badge_icon,track_name,level,threshold)').eq('employee_id',employee.id).order('awarded_at',{ascending:false}).limit(1000),
-        db.from('mudamid_achievement_goals').select('id',{count:'exact',head:true})
-      ]);
-      if(awards.error)throw awards.error;if(total.error)throw total.error;
-      const rows=awards.data||[],seen=readSeenAwards(),unseen=rows.filter(a=>!seen.has(String(a.id))),latest=rows[0],newest=unseen[0];
+      const awards=await db.from('mudamid_employee_awards').select('id,goal_id,awarded_at').eq('employee_id',employee.id).order('awarded_at',{ascending:false}).limit(1000);
+      if(awards.error)throw awards.error;
+      const awardRows=awards.data||[],goalIds=[...new Set(awardRows.map(a=>a.goal_id).filter(Boolean))];
+      let goalRows=[];
+      if(goalIds.length){const goals=await db.from('mudamid_achievement_goals').select('id,title,description,badge_icon,track_name,level,threshold').in('id',goalIds);if(goals.error)throw goals.error;goalRows=goals.data||[];}
+      const goalMap=new Map(goalRows.map(g=>[String(g.id),g]));
+      const rows=awardRows.map(a=>({...a,goal:goalMap.get(String(a.goal_id))||null}));
+      const seen=readSeenAwards(),unseen=rows.filter(a=>!seen.has(String(a.id))),latest=rows[0],newest=unseen[0];
       const greeting=newest?'<section class="employee-award-congrats" role="status"><span class="employee-award-congrats-icon">'+esc(newest.goal?.badge_icon||'🏅')+'</span><div class="employee-award-congrats-copy"><small>إنجاز يستحق التقدير</small><b>مبارك! حصلت على وسام جديد</b><strong>'+esc(newest.goal?.title||'وسام إنجاز')+'</strong><p>'+esc(newest.goal?.description||'تم توثيق إنجازك بنجاح.')+'</p>'+(unseen.length>1?'<small>لديك '+unseen.length+' أوسمة جديدة لم تشاهدها بعد</small>':'')+'<button type="button" data-awards-view>عرض أوسمتي</button></div></section>':'';
       target.innerHTML=greeting+'<details class="employee-awards-details" '+(openDetails?'open':'')+'><summary class="employee-awards-summary"><span class="awards-summary-icon">'+esc(latest?.goal?.badge_icon||'🏅')+'</span><span class="awards-summary-copy"><b>أوسمتي</b><small>'+ (latest?'آخر وسام: '+esc(latest.goal?.title||'إنجاز جديد'):'ابدأ رحلتك نحو أول وسام') +'</small></span>'+(unseen.length?'<span class="awards-unseen-badge">'+unseen.length+' جديد</span>':'')+'<span class="awards-count"><b>'+rows.length+'</b><small>وسام</small></span><span class="awards-expand" aria-hidden="true">⌄</span></summary><div class="employee-awards-content"><p class="employee-awards-intro">إنجازاتك الموثقة والأهداف التي حققتها.</p>'+
         (rows.length?'<div class="employee-awards-grid">'+rows.map(a=>'<article class="employee-award-card"><span class="employee-award-icon">'+esc(a.goal?.badge_icon||'🏅')+'</span><div><b>'+esc(a.goal?.title||'وسام إنجاز')+'</b><small>'+esc(a.goal?.description||'')+'</small><time>'+esc(new Date(a.awarded_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</time></div></article>').join('')+'</div>':'<div class="employee-awards-empty"><b>رحلتك نحو أول وسام تبدأ من هنا</b><p>واصل توثيق أعمالك الفعلية، وسيمنحك التطبيق الأوسمة تلقائياً عند تحقيق الأهداف.</p></div>')+
