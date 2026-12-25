@@ -109,17 +109,6 @@ function resultForm(r){
  '<div class="ejada-indicators">'+(r.indicators||[]).map(indicatorRow).join('')+'</div>'+
  '<small class="ejada-form-hint">وزّع وزن المؤشرات حتى يساوي 100%.</small></section>';
 }
-function refreshResultIndicators(section){
- const holder=section.querySelector('.ejada-indicators');
- const old=[...holder.querySelectorAll('[data-indicator]')].map(row=>{
-  const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
-  return {id:row.dataset.indicator,source:row.dataset.source,itemName:v('itemName')|| (row.dataset.source==='daily_extra_quantity'&&row.querySelector('.ejada-indicator-name b')?.textContent.includes('الكل')?'*':''),target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source)?.unit||'وحدة'};
- });
- const chosen=[...section.querySelectorAll('input[data-source]:checked')].map(x=>x.dataset.source);
- const dailyAll=section.querySelector('[data-group-all="daily"]')?.checked;
- const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:0,weight:100,actual:0,itemName:src==='daily_extra_quantity'&&dailyAll?'*':'',unit:sourceById(src)?.unit||'وحدة'});
- holder.innerHTML=inds.map(indicatorRow).join('');
-}
 function readResults(preserved=[]){
  return [...root.querySelectorAll('[data-result]')].map(el=>{
   const getv=k=>el.querySelector('[data-rfield="'+k+'"]')?.value;
@@ -211,7 +200,7 @@ async function act(b){
  if(a==='restore'){$('#ejada-file').click();return}
  if(a==='add-result'){const holder=$('#ejadaResultEditors');holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[]}));bindResultPicker(holder.lastElementChild);return}
  if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();return}
- if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('[data-source="'+source+'"]');if(ch)ch.checked=false;return}
+ if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('input[data-source="'+source+'"]');if(ch)ch.checked=false;const group=sourceById(source)?.group,all=group&&sec.querySelector('[data-group-all="'+group+'"]');if(all)all.checked=SOURCES.filter(x=>x.group===group&&!x.excludeAll).every(x=>sec.querySelector('input[data-source="'+x.id+'"]')?.checked);return}
 }
 async function open(){
  const p=document.getElementById('contentPanel');p.hidden=false;p.innerHTML='<div class="ejada-panel"></div>';root=p.firstElementChild;
