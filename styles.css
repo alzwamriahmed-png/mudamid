@@ -3802,3 +3802,49 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .ejada-entry{padding:8px;margin:5px 0;border:1px solid #dce9de;border-radius:9px;background:#fbfefb}.ejada-entry b{font-size:10px}.ejada-entry small{float:left;color:#718179;font-size:8px}.ejada-entry p{font-size:9px;margin:4px 0}
 .ejada-delete{display:block;margin:12px 0 0 auto;padding:6px 10px;border:1px solid #ead7d4;border-radius:8px;background:#fff9f8;color:#9a4942;font-size:9px}
 @media(max-width:520px){.ejada-overview{grid-template-columns:1fr}.ejada-stats{border-top:1px solid #e4eee5;padding-top:6px}.ejada-result-list{grid-template-columns:1fr}.ejada-source-picker{grid-template-columns:1fr}.ejada-two-fields{gap:6px}.ejada-form{padding:9px}.ejada-result-editor{padding:8px}}
+
+/* Ejada compact multi-section editor */
+.ejada-panel{max-width:1040px!important;font-size:12px!important}
+.ejada-head{padding:10px 13px!important;margin-bottom:7px!important}
+.ejada-overview{padding:9px!important;gap:8px!important}
+.ejada-toolbar{margin:9px 0 6px!important}
+.ejada-form{gap:7px!important;padding:9px!important}
+.ejada-goal-meta{display:grid;grid-template-columns:minmax(0,2fr) minmax(110px,.7fr);gap:8px;align-items:end}
+.ejada-form>label{min-width:0}
+.ejada-two-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+.ejada-result-editor{gap:6px!important;padding:8px!important;margin:5px 0!important}
+.ejada-result-meta{display:grid;grid-template-columns:minmax(0,2fr) minmax(100px,.65fr);gap:7px;align-items:end}
+.ejada-source-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+.ejada-source-picker>b{grid-column:1/-1}
+.ejada-source-group{min-width:0;padding:7px;border:1px solid #e0e9e1;border-radius:8px;background:#f8fbf8}
+.ejada-source-group-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
+.ejada-source-group-head>b{font-size:10px}
+.ejada-all-choice{display:flex!important;align-items:center;gap:4px;font-size:9px!important;white-space:nowrap}
+.ejada-all-choice input,.ejada-source-option input{width:14px;height:14px;flex:0 0 14px;margin:0}
+.ejada-source-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.ejada-source-option{display:flex!important;align-items:center;gap:5px;padding:5px!important;min-width:0;border:1px solid #e5ece6;border-radius:6px;background:#fff;font-size:9px!important}
+.ejada-source-option span{min-width:0;line-height:1.3}
+.ejada-indicators{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+.ejada-indicator-row{gap:5px!important;padding:7px!important}
+.ejada-indicator-row label{font-size:9px!important}
+.ejada-indicator-row input{min-height:30px!important;padding:5px 6px!important;font-size:10px!important}
+.ejada-indicator-fields{gap:5px!important}
+.ejada-auto-source{font-size:8px!important}
+.ejada-form-hint{margin:0!important}
+.ejada-form input:not([type=checkbox]),.ejada-form textarea{min-height:31px!important;padding:5px 7px!important;font-size:10px!important}
+.ejada-result-list{gap:5px!important;margin-top:7px!important}
+.ejada-goal-card{padding:8px!important}
+.ejada-card-actions{margin-top:6px!important;padding-top:4px!important}
+@media(max-width:600px){
+ .ejada-source-picker{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .ejada-source-options{grid-template-columns:1fr}
+ .ejada-indicators{grid-template-columns:1fr!important}
+ .ejada-goal-meta{grid-template-columns:minmax(0,1fr) 105px}
+ .ejada-result-meta{grid-template-columns:minmax(0,1fr) 105px}
+ .ejada-form{padding:7px!important}
+ .ejada-result-editor{padding:7px!important}
+}
+@media(max-width:360px){
+ .ejada-goal-meta,.ejada-result-meta{grid-template-columns:minmax(0,1fr) 88px}
+ .ejada-source-picker{grid-template-columns:1fr!important}
+}
