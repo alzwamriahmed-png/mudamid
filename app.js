@@ -296,7 +296,10 @@
     }
   }
 
-  async function renderMyAwards(targetId){
+  function awardSeenKey(){return 'mudamid_awards_seen_'+String(employee?.id||'employee');}
+  function readSeenAwards(){try{const v=JSON.parse(localStorage.getItem(awardSeenKey())||'[]');return new Set(Array.isArray(v)?v.map(String):[]);}catch(e){return new Set();}}
+  function saveSeenAwards(ids){try{localStorage.setItem(awardSeenKey(),JSON.stringify([...ids].map(String)));}catch(e){}}
+  async function renderMyAwards(targetId,openDetails=false){
     const target=$(targetId);if(!target||!employee||employee.role!=='employee')return;
     target.innerHTML='<div class="awards-loading">جارٍ تحميل أوسمتك...</div>';
     try{
@@ -305,21 +308,24 @@
         db.from('mudamid_achievement_goals').select('id',{count:'exact',head:true})
       ]);
       if(awards.error)throw awards.error;if(total.error)throw total.error;
-      const rows=awards.data||[];
-      const latest=rows[0];
-      target.innerHTML='<details class="employee-awards-details"><summary class="employee-awards-summary"><span class="awards-summary-icon">'+esc(latest?.goal?.badge_icon||'🏅')+'</span><span class="awards-summary-copy"><b>أوسمتي</b><small>'+ (latest?'آخر وسام: '+esc(latest.goal?.title||'إنجاز جديد'):'ابدأ رحلتك نحو أول وسام') +'</small></span><span class="awards-count"><b>'+rows.length+'</b><small>وسام</small></span><span class="awards-expand" aria-hidden="true">⌄</span></summary><div class="employee-awards-content"><p class="employee-awards-intro">إنجازاتك الموثقة والأهداف التي حققتها.</p>'+
+      const rows=awards.data||[],seen=readSeenAwards(),unseen=rows.filter(a=>!seen.has(String(a.id))),latest=rows[0],newest=unseen[0];
+      const greeting=newest?'<section class="employee-award-congrats" role="status"><span class="employee-award-congrats-icon">'+esc(newest.goal?.badge_icon||'🏅')+'</span><div class="employee-award-congrats-copy"><small>إنجاز يستحق التقدير</small><b>مبارك! حصلت على وسام جديد</b><strong>'+esc(newest.goal?.title||'وسام إنجاز')+'</strong><p>'+esc(newest.goal?.description||'تم توثيق إنجازك بنجاح.')+'</p>'+(unseen.length>1?'<small>لديك '+unseen.length+' أوسمة جديدة لم تشاهدها بعد</small>':'')+'<button type="button" data-awards-view>عرض أوسمتي</button></div></section>':'';
+      target.innerHTML=greeting+'<details class="employee-awards-details" '+(openDetails?'open':'')+'><summary class="employee-awards-summary"><span class="awards-summary-icon">'+esc(latest?.goal?.badge_icon||'🏅')+'</span><span class="awards-summary-copy"><b>أوسمتي</b><small>'+ (latest?'آخر وسام: '+esc(latest.goal?.title||'إنجاز جديد'):'ابدأ رحلتك نحو أول وسام') +'</small></span>'+(unseen.length?'<span class="awards-unseen-badge">'+unseen.length+' جديد</span>':'')+'<span class="awards-count"><b>'+rows.length+'</b><small>وسام</small></span><span class="awards-expand" aria-hidden="true">⌄</span></summary><div class="employee-awards-content"><p class="employee-awards-intro">إنجازاتك الموثقة والأهداف التي حققتها.</p>'+
         (rows.length?'<div class="employee-awards-grid">'+rows.map(a=>'<article class="employee-award-card"><span class="employee-award-icon">'+esc(a.goal?.badge_icon||'🏅')+'</span><div><b>'+esc(a.goal?.title||'وسام إنجاز')+'</b><small>'+esc(a.goal?.description||'')+'</small><time>'+esc(new Date(a.awarded_at).toLocaleDateString('ar-OM',{timeZone:'Asia/Muscat'}))+'</time></div></article>').join('')+'</div>':'<div class="employee-awards-empty"><b>رحلتك نحو أول وسام تبدأ من هنا</b><p>واصل توثيق أعمالك الفعلية، وسيمنحك التطبيق الأوسمة تلقائياً عند تحقيق الأهداف.</p></div>')+
         '<p class="employee-awards-foot">1000 هدف موزعة على 10 مسارات إنجاز.</p></div></details>';
+      const details=target.querySelector('.employee-awards-details');
+      const markSeen=()=>{const all=readSeenAwards();rows.forEach(a=>all.add(String(a.id)));saveSeenAwards(all);target.querySelector('.employee-award-congrats')?.remove();target.querySelector('.awards-unseen-badge')?.remove();};
+      details?.addEventListener('toggle',()=>{if(details.open)markSeen();});
+      target.querySelector('[data-awards-view]')?.addEventListener('click',()=>{markSeen();details.open=true;});
     }catch(error){target.innerHTML=notice('تعذر تحميل الأوسمة: '+(error.message||'تحقق من الاتصال والصلاحيات.'));}
   }
   function ensureEmployeeAwardsPanel(){
     if(!employee||employee.role!=='employee')return;
     let target=$('employeeAwardsPanel');
-    if(!target){
-      target=document.createElement('section');target.id='employeeAwardsPanel';target.className='employee-awards-panel';
-      const dashboard=$('dashboard');
-      if(dashboard)dashboard.appendChild(target);
-    }
+    if(!target){target=document.createElement('section');target.id='employeeAwardsPanel';target.className='employee-awards-panel';}
+    const welcome=$('dashboard')?.querySelector('.welcome');
+    if(welcome&&target.previousElementSibling!==welcome)welcome.insertAdjacentElement('afterend',target);
+    else if(!target.isConnected)$('dashboard')?.prepend(target);
     target.hidden=false;
     renderMyAwards('employeeAwardsPanel');
   }
