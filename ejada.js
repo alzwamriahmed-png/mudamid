@@ -76,13 +76,21 @@ function goalProgress(g){
  const rs=g._results||g.results||[],w=rs.reduce((s,r)=>s+num(r.weight),0);
  return w?rs.reduce((s,r)=>s+(r._progress??0)*num(r.weight),0)/w:0;
 }
+const SEEN_GOALS_KEY='mudamid_ejada_goals_seen_v1';
+function readSeenGoals(){try{return new Set(JSON.parse(localStorage.getItem(SEEN_GOALS_KEY)||'[]').map(String))}catch(e){return new Set()}}
+function markGoalsSeen(ids){try{const seen=readSeenGoals();ids.forEach(x=>seen.add(String(x)));localStorage.setItem(SEEN_GOALS_KEY,JSON.stringify([...seen]))}catch(e){}}
+function completedGoalIds(){return currentData.goals.filter(g=>goalProgress(g)>=100).map(g=>g.id)}
 async function render(){
  currentData=await get();await calculate();
  const goals=currentData.goals,n=goals.length,totalWeight=goals.reduce((s,g)=>s+num(g.weight),0);
  const overall=totalWeight?goals.reduce((s,g)=>s+goalProgress(g)*num(g.weight),0)/totalWeight:0;
+ const completedGoals=goals.filter(g=>goalProgress(g)>=100),seenGoals=readSeenGoals();
+ const unseenGoals=completedGoals.filter(g=>!seenGoals.has(String(g.id)));
+ const goalCongrats=unseenGoals.length?'<section class="ejada-goal-congrats" role="status"><span class="ejada-goal-congrats-icon">🏆</span><div class="ejada-goal-congrats-copy"><small>إنجاز يستحق التقدير</small><b>مبارك! حققت هدفاً بنجاح</b><strong>'+esc(unseenGoals[0].title||'هدف مكتمل')+'</strong>'+(unseenGoals.length>1?'<small>لديك '+unseenGoals.length+' أهداف مكتملة لم تشاهد تهنئتها بعد</small>':'')+'<button type="button" data-do="goals-seen">عرض أهدافي</button></div></section>':'';
  root.innerHTML='<header class="ejada-head"><div><small>مساعدك لتحقيق أهداف إجادة</small><h2>مسار الإجادة</h2><p>اربط نتائجك بأعمالك اليومية، وتابع تقدمك تلقائياً.</p></div><span>✦</span></header>'+
  '<section class="ejada-overview"><div><small>التقدم الموزون للأهداف</small><b>'+Math.round(overall)+'%</b><div class="ejada-track"><i style="width:'+Math.min(100,overall)+'%"></i></div></div><div class="ejada-stats"><b>'+n+'<small>أهداف رئيسية</small></b><b>'+Math.round(totalWeight)+'%<small>إجمالي الأوزان</small></b></div></section>'+
  (progressError?'<p class="ejada-warning">'+esc(progressError)+'</p>':'')+
+ goalCongrats+
  '<div class="ejada-toolbar"><b>أهدافي الرئيسية</b><button class="primary" data-do="new">＋ إضافة هدف</button></div>'+
  (n?'<div class="ejada-goals">'+goals.map(g=>'<article class="ejada-goal-card '+(goalProgress(g)>=100?'ejada-goal-achieved':'')+'"><div class="ejada-goal-head"><div><b>'+esc(g.title)+'</b><small>وزن الهدف '+num(g.weight)+'% · '+(g.results||[]).length+' نتائج رئيسية</small></div><strong>'+(goalProgress(g)>=100?'✅ ':'')+Math.round(goalProgress(g))+'%</strong></div><div class="ejada-track"><i style="width:'+Math.min(100,goalProgress(g))+'%"></i></div><div class="ejada-result-list">'+(g._results||[]).map(resultMarkup).join('')+'</div><div class="ejada-card-actions"><button data-do="detail" data-id="'+g.id+'">متابعة الهدف</button><button data-do="edit" data-id="'+g.id+'">تعديل</button><button class="ejada-card-delete" data-do="delete" data-id="'+g.id+'">حذف</button></div></article>').join('')+'</div>':'<div class="ejada-empty"><b>ابدأ بهدفك الرئيسي</b><small>اكتب الهدف ووزنه، ثم أضف النتائج واربطها بمؤشرات من سجلات أعمالك.</small><button class="primary" data-do="new">إضافة أول هدف</button></div>')+
  '<footer class="ejada-tools"><button data-do="backup">نسخ احتياطي</button><button data-do="restore">استعادة ملف</button><input type="file" id="ejada-file" accept=".mudamid-ejada" hidden></footer><p class="ejada-note">تُحفظ الأهداف والأوزان والإعدادات والشواهد محلياً على هذا الجهاز.</p>';
@@ -214,9 +222,10 @@ async function restore(file){try{const x=JSON.parse(await file.text());if(x.form
 async function act(b){
  const a=b.dataset.do,d=await get(),g=d.goals.find(x=>x.id===b.dataset.id);
  if(a==='home'){await render();return}
+ if(a==='goals-seen'){markGoalsSeen(completedGoalIds());await render();return}
  if(a==='new'){form();return}
  if(a==='edit'&&g){form(g);return}
- if(a==='detail'&&g){await calculate();detail(currentData.goals.find(x=>x.id===g.id)||g);return}
+ if(a==='detail'&&g){markGoalsSeen([g.id]);await calculate();detail(currentData.goals.find(x=>x.id===g.id)||g);return}
  if(a==='entry'&&b.dataset.goal){const goal=d.goals.find(x=>x.id===b.dataset.goal),r=goal?.results.find(x=>x.id===b.dataset.result);if(goal&&r)entry(goal,r);return}
  if(a==='delete'&&g&&confirm('حذف الهدف وجميع ملاحظاته وشواهده المحلية؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);await render();toast('تم حذف الهدف من هذا الجهاز');return}
  if(a==='backup'){backup();return}
