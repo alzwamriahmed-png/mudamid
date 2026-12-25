@@ -1163,16 +1163,40 @@
   }
   async function reports(){
     const manager=['super_admin','center_admin'].includes(employee.role);
-    const reportForm=employee.role==='super_admin'?'<p class="section-intro">عرض ومتابعة البلاغات الواردة من جميع المراكز الصحية.</p>':'<form id="reportForm" class="data-form"><label for="rCategory">نوع البلاغ</label><select id="rCategory"><option value="facility">مشكلة في المركز</option><option value="equipment">عطل جهاز أو أداة</option><option value="supplies">نقص مستلزمات</option><option value="other">أخرى</option></select>'+formField('عنوان البلاغ','rTitle','text','maxlength="180" required')+textArea('وصف المشكلة','rDesc','required')+'<label for="rImage">صورة اختيارية</label><input id="rImage" type="file" accept="image/png,image/jpeg,image/webp"><button class="primary" type="submit">إرسال البلاغ</button><p id="reportMsg" class="hint"></p></form>';
-    panel(titles.reports,reportForm+'<h3>'+(employee.role==='super_admin'?'بلاغات جميع المراكز ومتابعتها':(manager?'بلاغات المركز ومتابعتها':'بلاغاتي ومتابعتها'))+'</h3><div id="reportRows"></div>');
-    if($('reportForm'))$('reportForm').onsubmit=async e=>{e.preventDefault();busy(e.currentTarget,true,'جارٍ الإرسال...');try{const path=await uploadOptional($('rImage').files[0],'reports');await insert('incident_reports',{center_id:employee.center_id,reporter_employee_id:employee.id,category:$('rCategory').value,title:$('rTitle').value.trim(),description:$('rDesc').value.trim(),image_path:path,status:'new'});message('reportMsg','تم إرسال البلاغ بنجاح.');reports();}catch(err){message('reportMsg',err.message||'تعذر إرسال البلاغ.',true);}finally{busy(e.currentTarget,false);}};
+    const employeeView=!manager;
+    const reportForm=employee.role==='super_admin'
+      ?'<p class="section-intro">عرض ومتابعة البلاغات الواردة من جميع المراكز الصحية.</p>'
+      :'<form id="reportForm" class="data-form report-form-compact"><label for="rCategory">نوع البلاغ</label><select id="rCategory"><option value="facility">مشكلة في المركز</option><option value="equipment">عطل جهاز أو أداة</option><option value="supplies">نقص مستلزمات</option><option value="other">أخرى</option></select>'+formField('عنوان البلاغ','rTitle','text','maxlength="180" required')+textArea('وصف المشكلة','rDesc','required')+'<label for="rImage">صورة اختيارية</label><input id="rImage" type="file" accept="image/png,image/jpeg,image/webp"><button class="primary" type="submit">إرسال البلاغ</button><p id="reportMsg" class="hint"></p></form>';
+    const heading=employee.role==='super_admin'?'بلاغات جميع المراكز ومتابعتها':(manager?'بلاغات المركز ومتابعتها':'بلاغاتي ومتابعتها');
+    panel(titles.reports,reportForm+'<h3>'+heading+'</h3><div id="reportRows"></div>');
+    if($('reportForm'))$('reportForm').onsubmit=async e=>{
+      e.preventDefault();busy(e.currentTarget,true,'جارٍ الإرسال...');
+      try{
+        const path=await uploadOptional($('rImage').files[0],'reports');
+        await insert('incident_reports',{center_id:employee.center_id,reporter_employee_id:employee.id,category:$('rCategory').value,title:$('rTitle').value.trim(),description:$('rDesc').value.trim(),image_path:path,status:'new'});
+        message('reportMsg','تم إرسال البلاغ بنجاح.');reports();
+      }catch(err){message('reportMsg',err.message||'تعذر إرسال البلاغ.',true);}
+      finally{busy(e.currentTarget,false);}
+    };
     try{
       let query=db.from('incident_reports').select('id,title,description,category,status,created_at,closing_reason,image_path,reporter_employee_id,center_id').order('created_at',{ascending:false}).limit(80);
       query=employee.role==='super_admin'?query:(employee.role==='center_admin'?query.eq('center_id',employee.center_id):query.eq('reporter_employee_id',employee.id));
       const {data,error}=await query;if(error)throw error;
+      const rows=data||[];
+      const reportIds=rows.map(r=>r.id);
+      let updates=[];
+      if(reportIds.length){
+        const result=await db.from('incident_report_updates').select('report_id,body,created_at,update_type,author_employee_id,old_status,new_status').in('report_id',reportIds).order('created_at');
+        if(result.error)throw result.error;
+        updates=result.data||[];
+      }
+      const updatesByReport=new Map();
+      updates.forEach(u=>{if(!updatesByReport.has(u.report_id))updatesByReport.set(u.report_id,[]);updatesByReport.get(u.report_id).push(u);});
+      const feedbackByReport=new Map();
+      updates.filter(u=>u.update_type==='reporter_feedback').forEach(u=>feedbackByReport.set(u.report_id,u));
       let centerNames={},reporterNames={};
       if(employee.role==='super_admin'){
-        const reporterIds=[...new Set((data||[]).map(r=>r.reporter_employee_id).filter(Boolean))];
+        const reporterIds=[...new Set(rows.map(r=>r.reporter_employee_id).filter(Boolean))];
         const [centers,reporters]=await Promise.all([
           db.from('health_centers').select('id,center_name'),
           reporterIds.length?db.from('employees').select('id,full_name').in('id',reporterIds):Promise.resolve({data:[],error:null})
@@ -1181,13 +1205,56 @@
         (centers.data||[]).forEach(c=>centerNames[c.id]=c.center_name);
         (reporters.data||[]).forEach(p=>reporterNames[p.id]=p.full_name);
       }
-      $('reportRows').innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="record"><b>'+esc(r.title)+'</b><span class="status">'+({'new':'جديد','in_progress':'قيد المعالجة','closed':'مغلق'}[r.status]||r.status)+'</span><small>'+esc(r.category)+(employee.role==='super_admin'?' · '+esc(centerNames[r.center_id]||'مركز غير معروف')+' · المبلّغ: '+esc(reporterNames[r.reporter_employee_id]||'غير معروف'):'')+' · '+new Date(r.created_at).toLocaleString('ar-OM')+'</small><p>'+esc(r.description)+'</p><div id="report-file-'+r.id+'"></div>'+(r.closing_reason?'<p>سبب الإغلاق: '+esc(r.closing_reason)+'</p>':'')+(manager?'<div class="admin-request"><label>تحديث حالة البلاغ</label><select id="report-status-'+r.id+'"><option value="new" '+(r.status==='new'?'selected':'')+'>جديد</option><option value="in_progress" '+(r.status==='in_progress'?'selected':'')+'>قيد المعالجة</option><option value="closed" '+(r.status==='closed'?'selected':'')+'>مغلق</option></select><input id="report-close-'+r.id+'" placeholder="سبب الإغلاق / ملاحظة المعالجة" value="'+esc(r.closing_reason||'')+'"><button class="outline small-btn" data-save-report="'+r.id+'">حفظ الحالة</button></div>':'')+'<div id="updates-'+r.id+'"></div><div class="inline-actions"><input id="comment-'+r.id+'" placeholder="إضافة رد أو متابعة" aria-label="إضافة رد"><button class="outline small-btn" data-comment="'+r.id+'">إرسال الرد</button></div></article>').join(''):notice('لا توجد بلاغات مسجلة.');
-      for(const r of data||[]){
-        if(r.image_path){const signed=await db.storage.from('mudamid-files').createSignedUrl(r.image_path,300);const fileEl=$('report-file-'+r.id);if(fileEl&&signed.data?.signedUrl)fileEl.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">عرض الصورة المرفقة (صالحة 5 دقائق)</a>';}
-        const u=await db.from('incident_report_updates').select('body,created_at,update_type').eq('report_id',r.id).order('created_at');const el=$('updates-'+r.id);if(el&&u.data)el.innerHTML=u.data.map(x=>'<p class="small-note">'+esc(x.body)+' · '+new Date(x.created_at).toLocaleString('ar-OM')+'</p>').join('');
+      const activeRows=employeeView?rows.filter(r=>!(r.status==='closed'&&feedbackByReport.has(r.id))):rows;
+      const archivedRows=employeeView?rows.filter(r=>r.status==='closed'&&feedbackByReport.has(r.id)):[];
+      const renderReport=r=>{
+        const reportUpdates=updatesByReport.get(r.id)||[];
+        const feedback=feedbackByReport.get(r.id);
+        const isClosed=r.status==='closed';
+        const archiveFeedback=feedback?'<div class="report-saved-feedback"><span>'+(/👍/.test(feedback.body)?'👍 تم التقييم إيجابياً':'👎 تم التقييم سلبياً')+'</span>'+(feedback.body.includes('ملاحظة الموظف:')?'<p>'+esc(feedback.body.split('ملاحظة الموظف:').slice(1).join('ملاحظة الموظف:').trim())+'</p>':'')+'</div>':'';
+        const managerActions=manager?'<div class="admin-request report-manager-actions"><label>تحديث حالة البلاغ</label><select id="report-status-'+r.id+'"><option value="new" '+(r.status==='new'?'selected':'')+'>جديد</option><option value="in_progress" '+(r.status==='in_progress'?'selected':'')+'>قيد المعالجة</option><option value="closed" '+(r.status==='closed'?'selected':'')+'>مغلق</option></select><input id="report-close-'+r.id+'" placeholder="سبب الإغلاق / ملاحظة المعالجة" value="'+esc(r.closing_reason||'')+'"><button class="outline small-btn" data-save-report="'+r.id+'">حفظ الحالة</button></div>':'';
+        const reporterAction=employeeView&&!isClosed
+          ?'<div class="report-optional-reply"><input id="comment-'+r.id+'" maxlength="1000" placeholder="رد أو ملاحظة (اختياري)" aria-label="رد أو ملاحظة اختيارية"><button class="outline small-btn" data-comment="'+r.id+'">إرسال</button></div>'
+          :employeeView&&isClosed&&!feedback
+            ?'<div class="report-feedback-box"><small>تم إغلاق البلاغ. قيّم المعالجة لإضافته إلى سجلاتك.</small><input id="report-feedback-note-'+r.id+'" maxlength="1000" placeholder="ملاحظة إضافية (اختيارية)" aria-label="ملاحظة اختيارية على معالجة البلاغ"><div class="report-feedback-actions"><button type="button" class="report-like" data-report-feedback="'+r.id+'" data-feedback="positive" aria-label="راضٍ عن المعالجة">👍</button><button type="button" class="report-dislike" data-report-feedback="'+r.id+'" data-feedback="negative" aria-label="غير راضٍ عن المعالجة">👎</button></div></div>'
+            :'';
+        const updateHistory=manager?'<div class="report-updates-list">'+reportUpdates.map(u=>'<p class="small-note">'+esc(u.body)+' · '+new Date(u.created_at).toLocaleString('ar-OM')+'</p>').join('')+'</div>':'';
+        return '<article class="record report-record"><div class="report-record-head"><b>'+esc(r.title)+'</b><span class="status">'+({'new':'جديد','in_progress':'قيد المعالجة','closed':'مغلق'}[r.status]||r.status)+'</span></div><small>'+esc(r.category)+(employee.role==='super_admin'?' · '+esc(centerNames[r.center_id]||'مركز غير معروف')+' · المبلّغ: '+esc(reporterNames[r.reporter_employee_id]||'غير معروف'):'')+' · '+new Date(r.created_at).toLocaleString('ar-OM')+'</small><p>'+esc(r.description)+'</p><div id="report-file-'+r.id+'"></div>'+(r.closing_reason?'<p class="report-close-reason">سبب الإغلاق: '+esc(r.closing_reason)+'</p>':'')+managerActions+archiveFeedback+updateHistory+reporterAction+'</article>';
+      };
+      const activeHtml=activeRows.map(renderReport).join('');
+      const archiveHtml=archivedRows.length?'<details class="report-archive"><summary>سجلات البلاغات السابقة <span>'+archivedRows.length+'</span></summary><div class="report-archive-list">'+archivedRows.map(renderReport).join('')+'</div></details>':'';
+      $('reportRows').innerHTML=activeHtml||(!archiveHtml?notice('لا توجد بلاغات مسجلة.'):'<p class="report-empty">لا توجد بلاغات قيد المتابعة.</p>') ;
+      if(archiveHtml)$('reportRows').insertAdjacentHTML('beforeend',archiveHtml);
+      for(const r of rows){
+        if(r.image_path){
+          const signed=await db.storage.from('mudamid-files').createSignedUrl(r.image_path,300);
+          const fileEl=$('report-file-'+r.id);
+          if(fileEl&&signed.data?.signedUrl)fileEl.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">عرض الصورة المرفقة</a>';
+        }
       }
-      document.querySelectorAll('[data-comment]').forEach(b=>b.onclick=async()=>{const id=b.dataset.comment,body=$('comment-'+id).value.trim();if(!body)return;const {error}=await db.from('incident_report_updates').insert({report_id:id,author_employee_id:employee.id,update_type:'comment',body});if(error)alert(error.message);else reports();});
-      document.querySelectorAll('[data-save-report]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveReport,status=$('report-status-'+id).value,reason=$('report-close-'+id).value.trim();if(status==='closed'&&!reason){alert('اكتب سبب إغلاق البلاغ قبل إغلاقه.');return;}const {error}=await db.rpc('mudamid_update_incident_report_status',{p_report_id:id,p_status:status,p_closing_reason:status==='closed'?reason:null});if(error)alert(error.message);else reports();});
+      document.querySelectorAll('[data-comment]').forEach(b=>b.onclick=async()=>{
+        const id=b.dataset.comment,body=$('comment-'+id)?.value.trim();
+        if(!body)return;
+        b.disabled=true;
+        const {error}=await db.from('incident_report_updates').insert({report_id:id,author_employee_id:employee.id,update_type:'comment',body});
+        if(error){b.disabled=false;alert(error.message);}else reports();
+      });
+      document.querySelectorAll('[data-report-feedback]').forEach(b=>b.onclick=async()=>{
+        const id=b.dataset.reportFeedback,feedback=b.dataset.feedback,reply=$('report-feedback-note-'+id)?.value.trim()||null;
+        if(reply&&reply.length>1000){alert('الملاحظة طويلة جداً.');return;}
+        const pair=document.querySelectorAll('[data-report-feedback="'+id+'"]');
+        pair.forEach(button=>button.disabled=true);
+        const {error}=await db.rpc('mudamid_submit_incident_report_feedback',{p_report_id:id,p_feedback:feedback,p_reply:reply});
+        if(error){pair.forEach(button=>button.disabled=false);alert('تعذر حفظ تقييم البلاغ: '+error.message);}
+        else reports();
+      });
+      document.querySelectorAll('[data-save-report]').forEach(b=>b.onclick=async()=>{
+        const id=b.dataset.saveReport,status=$('report-status-'+id).value,reason=$('report-close-'+id).value.trim();
+        if(status==='closed'&&!reason){alert('اكتب سبب إغلاق البلاغ قبل إغلاقه.');return;}
+        b.disabled=true;
+        const {error}=await db.rpc('mudamid_update_incident_report_status',{p_report_id:id,p_status:status,p_closing_reason:status==='closed'?reason:null});
+        if(error){b.disabled=false;alert(error.message);}else reports();
+      });
     }catch(e){$('reportRows').innerHTML=notice('تعذر تحميل البلاغات: '+e.message);}
   }
   async function externalTasks(){
@@ -2777,7 +2844,7 @@
     }).catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261225-pwa-fresh-compact-v2',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261225-report-feedback-v1',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
@@ -2821,7 +2888,7 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const currentWorkerUrl=new URL('./sw.js?v=20261225-pwa-fresh-compact-v2',location.href).href;
+      const currentWorkerUrl=new URL('./sw.js?v=20261225-report-feedback-v1',location.href).href;
       const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
