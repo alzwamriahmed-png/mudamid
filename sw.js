@@ -1,11 +1,11 @@
-const CACHE_NAME = "mudamid-shell-20261225-ejada-section-picker-v3";
+const CACHE_NAME = "mudamid-shell-20261225-ejada-no-indicator-weight-v1";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261225-ejada-section-picker-v3",
+  "./styles.css?v=20261225-ejada-no-indicator-weight-v1",
   "./supabase.js",
-  "./app.js?v=20261225-ejada-section-picker-v3",
-  "./ejada.js?v=20261225-ejada-section-picker-v3",
+  "./app.js?v=20261225-ejada-no-indicator-weight-v1",
+  "./ejada.js?v=20261225-ejada-no-indicator-weight-v1",
   "./manifest.webmanifest?v=20261225-login-green-v1",
   "./assets/apple-touch-icon.png?v=20261225-login-green-v1",
   "./assets/mudamid-icon.svg?v=20261225-login-green-v1"
