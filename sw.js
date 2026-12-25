@@ -1,4 +1,4 @@
-const CACHE_NAME = "mudamid-shell-20261225-awards-visibility-v1";
+const CACHE_NAME = "mudamid-shell-20261225-gold-achieved-goals-v1";
 const ASSETS = [
   "./",
   "./index.html",
