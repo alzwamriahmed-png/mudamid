@@ -3962,3 +3962,5 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .ejada-rank-congrats b{font-size:15px}
 .ejada-rank-congrats strong{font-size:13px}
 .ejada-rank-congrats button{justify-self:start;margin-top:4px;padding:6px 10px;border:1px solid #d9b95e;border-radius:9px;background:#fff8df;color:#80590b;font:inherit;font-size:10px}
+
+.employee-award-optional{display:inline-flex;width:max-content;align-items:center;padding:2px 7px;border-radius:999px;background:rgba(59,130,246,.09);color:#2563a6;font-size:8px;font-weight:700;line-height:1.5}
