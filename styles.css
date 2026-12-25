@@ -2213,6 +2213,19 @@ body{background:var(--background);color:var(--text)}
 .app-feedback-badge{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:20px;background:#b45309;color:#fff;font-size:9px;line-height:1;font-weight:800}
 
 
+
+/* Visible award celebrations, including awards earned before this release */
+.employee-award-congrats{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:14px;border:1px solid rgba(22,139,131,.28);border-radius:16px;background:linear-gradient(115deg,rgba(22,139,131,.11),var(--surface) 75%);box-shadow:0 5px 18px rgba(16,90,82,.07)}
+.employee-award-congrats-icon{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:16px;background:rgba(22,139,131,.14);font-size:29px}
+.employee-award-congrats-copy{display:grid;gap:3px;min-width:0}
+.employee-award-congrats-copy>small{font-size:9px;color:var(--accent);font-weight:800}
+.employee-award-congrats-copy>b{font-size:13px;color:var(--text)}
+.employee-award-congrats-copy>strong{font-size:12px;color:var(--accent)}
+.employee-award-congrats-copy>p{margin:0;font-size:10px;line-height:1.6;color:var(--muted)}
+.employee-award-congrats-copy>button{justify-self:start;margin-top:5px;padding:6px 12px;border:0;border-radius:9px;background:var(--accent);color:#fff;font:inherit;font-size:10px;font-weight:800}
+.awards-unseen-badge{padding:4px 8px;border-radius:20px;background:#168b83;color:#fff;font-size:9px;font-weight:800;white-space:nowrap}
+.employee-awards-panel{scroll-margin-top:14px}
+
 /* Automatic achievement awards */
 .employee-awards-panel,.manager-my-awards{margin:14px 0;padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
 .employee-awards-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
