@@ -92,11 +92,21 @@
       const out = {};
       const tasks = [...wanted].some(x => x.startsWith('daily_'));
       const sterilization = [...wanted].some(x => x.startsWith('ster_'));
+      const coverage = [...wanted].some(x => x.startsWith('coverage_'));
+      const initiatives = wanted.has('initiative_count');
       const jobs = [];
       if (tasks) jobs.push(db.from('daily_tasks')
         .select('id,task_date,room_preparation_count,cotton_quantity,gauze_quantity,additional_work_items')
         .eq('employee_id', employee.id).gte('task_date', fromDate).lte('task_date', toDate)
         .order('task_date', {ascending:true}).limit(5000).then(r => ({kind:'daily', ...r})));
+      if (coverage) jobs.push(db.from('coverage_records')
+        .select('id,coverage_date,patients_count,coverage_type,patients_range')
+        .eq('employee_id', employee.id).gte('coverage_date', fromDate).lte('coverage_date', toDate)
+        .order('coverage_date', {ascending:true}).limit(5000).then(r => ({kind:'coverage', ...r})));
+      if (initiatives) jobs.push(db.from('center_initiatives')
+        .select('id,initiative_date,title,status')
+        .eq('created_by', employee.id).gte('initiative_date', fromDate).lte('initiative_date', toDate)
+        .order('initiative_date', {ascending:true}).limit(5000).then(r => ({kind:'initiatives', ...r})));
       if (sterilization) jobs.push(db.from('sterilization_log')
         .select('id,batch_id,item_name,quantity,sterilization_date')
         .eq('employee_id', employee.id).gte('sterilization_date', fromDate + 'T00:00:00+04:00')
@@ -2872,7 +2882,7 @@
     }).catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261225-report-feedback-v1',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261225-ejada-services-layout-v2',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
@@ -2916,7 +2926,7 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const currentWorkerUrl=new URL('./sw.js?v=20261225-report-feedback-v1',location.href).href;
+      const currentWorkerUrl=new URL('./sw.js?v=20261225-ejada-services-layout-v2',location.href).href;
       const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
