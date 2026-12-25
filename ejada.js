@@ -9,19 +9,28 @@ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat'}).format
 const year=new Date().getFullYear();
 const defaultFrom=year+'-01-01',defaultTo=year+'-12-31';
 const SOURCES=[
- {id:'daily_rooms',section:'الأعمال اليومية',label:'عدد الغرف المجهزة',unit:'غرفة'},
- {id:'daily_cotton',section:'الأعمال اليومية',label:'كمية القطن المجهزة',unit:'كمية'},
- {id:'daily_gauze',section:'الأعمال اليومية',label:'كمية الشاش المجهزة',unit:'كمية'},
- {id:'daily_extra_quantity',section:'الأعمال اليومية',label:'كمية عمل إضافي محدد',unit:'كمية',custom:true},
- {id:'ster_total_quantity',section:'التعقيم',label:'إجمالي الأدوات/القطع المعقمة',unit:'قطعة'},
- {id:'ster_cycle_count',section:'التعقيم',label:'عدد دورات التعقيم',unit:'دورة'},
- {id:'ster_item_quantity',section:'التعقيم',label:'كمية أداة محددة معقمة',unit:'قطعة',custom:true},
+ {id:'daily_rooms',group:'daily',section:'الأعمال اليومية',label:'الغرف المجهزة',unit:'غرفة'},
+ {id:'daily_cotton',group:'daily',section:'الأعمال اليومية',label:'القطن المجهز',unit:'كمية'},
+ {id:'daily_gauze',group:'daily',section:'الأعمال اليومية',label:'الشاش المجهز',unit:'كمية'},
+ {id:'daily_extra_quantity',group:'daily',section:'الأعمال اليومية',label:'الأعمال الإضافية',unit:'كمية',custom:true},
+ {id:'ster_total_quantity',group:'ster',section:'سجلات التعقيم',label:'الأدوات والقطع المعقمة',unit:'قطعة'},
+ {id:'ster_cycle_count',group:'ster',section:'سجلات التعقيم',label:'دورات التعقيم',unit:'دورة'},
+ {id:'ster_item_quantity',group:'ster',section:'سجلات التعقيم',label:'أداة محددة',unit:'قطعة',custom:true},
+ {id:'coverage_count',group:'coverage',section:'غرفة المعاينة',label:'مرات التغطية والمساعدة',unit:'مرة'},
+ {id:'coverage_patients',group:'coverage',section:'غرفة المعاينة',label:'عدد المرضى',unit:'مريض'},
+ {id:'initiative_count',group:'initiatives',section:'المبادرات',label:'المبادرات المسجلة',unit:'مبادرة'},
  {id:'manual',section:'قياس يدوي',label:'مؤشر يدوي',unit:'وحدة'}
+];
+const SOURCE_GROUPS=[
+ {id:'daily',label:'الأعمال اليومية',all:true},
+ {id:'ster',label:'سجلات التعقيم',all:true},
+ {id:'coverage',label:'غرفة المعاينة',all:true},
+ {id:'initiatives',label:'المبادرات',all:true}
 ];
 const sourceById=x=>SOURCES.find(s=>s.id===x);
 const num=x=>Number.isFinite(Number(x))?Number(x):0;
 const pct=(actual,target)=>target>0?Math.max(0,actual/target*100):0;
-const statusFor=(value,warning=60,success=100)=>value>=success?'green':value>=warning?'yellow':'red';
+const statusFor=value=>value>=80?'green':value>=35?'yellow':'red';
 const statusLabel=s=>s==='green'?'تحقق المستهدف':s==='yellow'?'قريب من الهدف':'بحاجة إلى تحسين';
 function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function get(){const d=await db();return new Promise((ok,no)=>{const r=d.transaction(STORE).objectStore(STORE).get(KEY);r.onsuccess=()=>{const v=r.result||{goals:[]};v.goals=(v.goals||[]).map(g=>{if(Array.isArray(g.results))return g;return {...g,weight:num(g.weight),periodStart:g.periodStart||defaultFrom,periodEnd:g.periodEnd||defaultTo,results:[{id:id(),title:g.result||'متابعة الإنجاز السابق',weight:100,target:num(g.target),unit:g.unit||'وحدة',warningAt:60,successAt:100,indicators:[{id:id(),source:'manual',label:'القيمة المسجلة سابقاً',target:num(g.target),actual:num(g.actual),weight:100,unit:g.unit||'وحدة'}],entries:g.entries||[]}]}});ok(v)};r.onerror=()=>no(r.error)})}
@@ -33,10 +42,13 @@ function indicatorValue(ind,data){
  if(ind.source==='daily_rooms')return daily.reduce((s,r)=>s+num(r.room_preparation_count),0);
  if(ind.source==='daily_cotton')return daily.reduce((s,r)=>s+num(r.cotton_quantity),0);
  if(ind.source==='daily_gauze')return daily.reduce((s,r)=>s+num(r.gauze_quantity),0);
- if(ind.source==='daily_extra_quantity')return daily.reduce((s,r)=>s+(Array.isArray(r.additional_work_items)?r.additional_work_items.filter(x=>String(x.name||'').trim()===String(ind.itemName||'').trim()).reduce((a,x)=>a+num(x.quantity),0):0),0);
+ if(ind.source==='daily_extra_quantity')return daily.reduce((s,r)=>s+(Array.isArray(r.additional_work_items)?r.additional_work_items.filter(x=>ind.itemName==='*'||String(x.name||'').trim()===String(ind.itemName||'').trim()).reduce((a,x)=>a+num(x.quantity),0):0),0);
  if(ind.source==='ster_total_quantity')return ster.reduce((s,r)=>s+num(r.quantity),0);
  if(ind.source==='ster_cycle_count')return new Set(ster.map(r=>r.batch_id).filter(Boolean)).size;
  if(ind.source==='ster_item_quantity')return ster.filter(r=>String(r.item_name||'').trim()===String(ind.itemName||'').trim()).reduce((s,r)=>s+num(r.quantity),0);
+ if(ind.source==='coverage_count')return (data.coverage||[]).length;
+ if(ind.source==='coverage_patients')return (data.coverage||[]).reduce((s,r)=>s+num(r.patients_count),0);
+ if(ind.source==='initiative_count')return (data.initiatives||[]).length;
  return 0;
 }
 async function calculate(){
@@ -55,10 +67,10 @@ function calcResult(r,data){
  const inds=(r.indicators||[]).map(i=>({...i,actual:indicatorValue(i,data),progress:pct(indicatorValue(i,data),num(i.target))}));
  const total=inds.reduce((s,i)=>s+num(i.weight),0);
  const value=total?inds.reduce((s,i)=>s+i.progress*num(i.weight),0)/total:0;
- return {...r,_indicators:inds,_progress:value,_status:statusFor(value,num(r.warningAt??60),num(r.successAt??100))};
+ return {...r,_indicators:inds,_progress:value,_status:statusFor(value)};
 }
 function resultMarkup(r){
- const st=r._status||statusFor(r._progress||0,r.warningAt??60,r.successAt??100),v=Math.round(r._progress||0);
+ const st=r._status||statusFor(r._progress||0),v=Math.round(r._progress||0);
  return '<article class="ejada-result-card ejada-'+st+'"><div class="ejada-result-top"><div><b>'+esc(r.title)+'</b><small>وزن النتيجة '+num(r.weight)+'%</small></div><span class="ejada-state">'+statusLabel(st)+'</span></div><div class="ejada-progress-line"><i style="width:'+Math.min(100,v)+'%"></i></div><div class="ejada-result-foot"><b>'+v+'%</b><small>'+(r._indicators||[]).length+' مؤشرات مرتبطة</small></div></article>';
 }
 function goalProgress(g){
@@ -78,21 +90,35 @@ async function render(){
 }
 function indicatorRow(i){
  const src=sourceById(i.source)||SOURCES[0];
- return '<div class="ejada-indicator-row" data-indicator="'+esc(i.id)+'" data-source="'+esc(i.source)+'"><div class="ejada-indicator-name"><b>'+esc(src.label)+'</b><button type="button" data-do="remove-indicator" data-id="'+esc(i.id)+'">إزالة</button></div>'+
- (src.custom?'<label>اسم العمل/الأداة<input data-ifield="itemName" value="'+esc(i.itemName||'')+'" placeholder="'+(i.source==='daily_extra_quantity'?'مثال: تجهيز أكياس':'اسم الأداة كما يظهر في سجل التعقيم')+'" required></label>':'')+
- '<div class="ejada-indicator-fields"><label>المستهدف<input data-ifield="target" type="number" min="0.01" step="any" value="'+num(i.target||0)+'" required></label><label>وزن المؤشر %<input data-ifield="weight" type="number" min="0.01" max="100" step="any" value="'+num(i.weight||100)+'" required></label></div>'+
- (i.source==='manual'?'<label>المحقق حالياً<input data-ifield="actual" type="number" min="0" step="any" value="'+num(i.actual||0)+'"></label>':'<small class="ejada-auto-source">يُقرأ الإنجاز تلقائياً من '+esc(src.section)+' خلال فترة الهدف.</small>')+'</div>';
+ const wildcard=src.id==='daily_extra_quantity'&&i.itemName==='*';
+ return '<div class="ejada-indicator-row" data-indicator="'+esc(i.id)+'" data-source="'+esc(i.source)+'"><div class="ejada-indicator-name"><b>'+esc(src.label)+(wildcard?' · الكل':'')+'</b><button type="button" data-do="remove-indicator" data-id="'+esc(i.id)+'">إزالة</button></div>'+
+ (src.custom&&!wildcard?'<label>اسم العمل/الأداة<input data-ifield="itemName" value="'+esc(i.itemName||'')+'" required></label>':'')+
+ '<div class="ejada-indicator-fields"><label>العدد المستهدف<input data-ifield="target" type="number" min="0.01" step="any" value="'+num(i.target||0)+'" required></label><label>وزن المؤشر %<input data-ifield="weight" type="number" min="0.01" max="100" step="any" value="'+num(i.weight||100)+'" required></label></div>'+
+ (i.source==='manual'?'<label>المحقق حالياً<input data-ifield="actual" type="number" min="0" step="any" value="'+num(i.actual||0)+'"></label>':'<small class="ejada-auto-source">يُحسب من السجلات خلال فترة الهدف.</small>')+'</div>';
 }
 function resultForm(r){
  const selected=(r.indicators||[]).map(i=>i.source);
- return '<section class="ejada-result-editor" data-result="'+esc(r.id)+'"><div class="ejada-result-editor-head"><b>نتيجة رئيسية</b><button type="button" data-do="remove-result" data-id="'+esc(r.id)+'">حذف النتيجة</button></div>'+
- '<label>اسم النتيجة<input data-rfield="title" maxlength="180" required value="'+esc(r.title||'')+'" placeholder="مثال: تجهيز وتغليف القطن والشاش"></label>'+
- '<div class="ejada-two-fields"><label>وزن النتيجة %<input data-rfield="weight" type="number" min="0.01" max="100" step="any" required value="'+num(r.weight||0)+'"></label><label>لون الأصفر يبدأ عند %<input data-rfield="warningAt" type="number" min="1" max="99" step="1" value="'+num(r.warningAt??60)+'"></label></div>'+
- '<label>الأخضر يبدأ عند %<input data-rfield="successAt" type="number" min="1" max="200" step="1" value="'+num(r.successAt??100)+'"></label>'+
- '<div class="ejada-source-picker"><b>اربط النتيجة بمصادر الأعمال</b><small>اختر المؤشرات التي تقيس هذه النتيجة. لا حاجة لإعادة تسجيل العمل.</small>'+
- SOURCES.map(s=>'<label class="ejada-source-option"><input type="checkbox" data-source="'+s.id+'" '+(selected.includes(s.id)?'checked':'')+'><span><b>'+s.label+'</b><small>'+s.section+'</small></span></label>').join('')+'</div>'+
+ const groups=SOURCE_GROUPS.map(group=>{
+  const items=SOURCES.filter(s=>s.group===group.id);
+  const all=items.length>0&&items.every(s=>selected.includes(s.id));
+  return '<section class="ejada-source-group" data-source-group="'+group.id+'"><div class="ejada-source-group-head"><b>'+group.label+'</b><label class="ejada-all-choice"><input type="checkbox" data-group-all="'+group.id+'" '+(all?'checked':'')+'> كل الأعمال</label></div><div class="ejada-source-options">'+items.map(s=>'<label class="ejada-source-option"><input type="checkbox" data-source="'+s.id+'" '+(selected.includes(s.id)?'checked':'')+'><span>'+s.label+'</span></label>').join('')+'</div></section>';
+ }).join('');
+ return '<section class="ejada-result-editor" data-result="'+esc(r.id)+'"><div class="ejada-result-editor-head"><b>نتيجة رئيسية</b><button type="button" data-do="remove-result" data-id="'+esc(r.id)+'">حذف</button></div>'+
+ '<div class="ejada-result-meta"><label>اسم النتيجة<input data-rfield="title" maxlength="180" required value="'+esc(r.title||'')+'"></label><label>وزن النتيجة %<input data-rfield="weight" type="number" min="0.01" max="100" step="any" required value="'+num(r.weight||0)+'"></label></div>'+
+ '<div class="ejada-source-picker"><b>مصادر خدماتي</b>'+groups+'</div>'+
  '<div class="ejada-indicators">'+(r.indicators||[]).map(indicatorRow).join('')+'</div>'+
- '<small class="ejada-form-hint">وزن مؤشرات هذه النتيجة يجب أن يساوي 100%، وأوزان النتائج يجب أن تساوي وزن الهدف الرئيسي.</small></section>';
+ '<small class="ejada-form-hint">وزّع وزن المؤشرات حتى يساوي 100%.</small></section>';
+}
+function refreshResultIndicators(section){
+ const holder=section.querySelector('.ejada-indicators');
+ const old=[...holder.querySelectorAll('[data-indicator]')].map(row=>{
+  const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
+  return {id:row.dataset.indicator,source:row.dataset.source,itemName:v('itemName')|| (row.dataset.source==='daily_extra_quantity'&&row.querySelector('.ejada-indicator-name b')?.textContent.includes('الكل')?'*':''),target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source)?.unit||'وحدة'};
+ });
+ const chosen=[...section.querySelectorAll('input[data-source]:checked')].map(x=>x.dataset.source);
+ const dailyAll=section.querySelector('[data-group-all="daily"]')?.checked;
+ const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:0,weight:100,actual:0,itemName:src==='daily_extra_quantity'&&dailyAll?'*':'',unit:sourceById(src)?.unit||'وحدة'});
+ holder.innerHTML=inds.map(indicatorRow).join('');
 }
 function readResults(preserved=[]){
  return [...root.querySelectorAll('[data-result]')].map(el=>{
@@ -101,7 +127,7 @@ function readResults(preserved=[]){
    const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
    return {id:row.dataset.indicator,source:row.dataset.source||'',itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
   });
-  return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:num(getv('warningAt')||60),successAt:num(getv('successAt')||100),indicators:inds,entries:(preserved.find(x=>x.id===el.dataset.result)?.entries||[])};
+  return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:35,successAt:80,indicators:inds,entries:(preserved.find(x=>x.id===el.dataset.result)?.entries||[])};
  });
 }
 function refreshResultIndicators(section){
@@ -117,16 +143,16 @@ function refreshResultIndicators(section){
 function form(g){
  const isEdit=!!g?.id,goal=g||{id:id(),title:'',weight:0,periodStart:defaultFrom,periodEnd:defaultTo,results:[]};
  const results=(goal.results||[]).map(r=>({...r,id:r.id||id(),indicators:(r.indicators||[]).map(i=>({...i,id:i.id||id()}))}));
- if(!results.length)results.push({id:id(),title:'',weight:0,warningAt:60,successAt:100,indicators:[],entries:[]});
+ if(!results.length)results.push({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[],entries:[]});
  root.innerHTML='<div class="ejada-sub"><button data-do="home">‹</button><b>'+(isEdit?'تعديل الهدف الرئيسي':'إنشاء هدف رئيسي')+'</b></div>'+
  '<form id="ejadaGoalForm" class="ejada-form"><label>الهدف الرئيسي<input name="title" maxlength="180" required value="'+esc(goal.title)+'" placeholder="مثال: رفع كفاءة التجهيز وتعقيم الأدوات الطبية"></label>'+
- '<div class="ejada-two-fields"><label>وزن الهدف من إجمالي الأهداف %<input name="weight" type="number" min="0.01" max="100" step="any" required value="'+num(goal.weight)+'"></label><label>من تاريخ<input name="periodStart" type="date" required value="'+esc(goal.periodStart||defaultFrom)+'"></label></div>'+
- '<label>إلى تاريخ<input name="periodEnd" type="date" required value="'+esc(goal.periodEnd||defaultTo)+'"></label>'+
+ '<div class="ejada-two-fields"><label>من تاريخ<input name="periodStart" type="date" required value="'+esc(goal.periodStart||defaultFrom)+'"></label><label>إلى تاريخ<input name="periodEnd" type="date" required value="'+esc(goal.periodEnd||defaultTo)+'"></label></div>'+
+ 
  '<div class="ejada-results-heading"><b>النتائج الرئيسية وأوزانها</b><small>قسّم وزن الهدف على النتائج التي ستقيس تحقيقه.</small></div>'+
  '<div id="ejadaResultEditors">'+results.map(resultForm).join('')+'</div><button type="button" class="ejada-add-result" data-do="add-result">＋ إضافة نتيجة رئيسية</button>'+
  '<label>ملاحظة عامة (اختياري)<textarea name="notes" rows="2">'+esc(goal.notes||'')+'</textarea></label>'+
  '<button class="primary" type="submit">حفظ الهدف والربط</button><p class="ejada-form-hint">كل البيانات التي تدخلها هنا تبقى على جهازك. تُقرأ سجلات العمل الموجودة لحساب التقدم فقط.</p></form>';
- root.querySelectorAll('[data-result]').forEach(sec=>{const old=results.find(x=>x.id===sec.dataset.result)?.indicators||[];sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec)));sec.querySelectorAll('[data-indicator]').forEach(row=>{const ind=old.find(x=>x.id===row.dataset.indicator);if(ind)row.dataset.source=ind.source;});});
+ root.querySelectorAll('[data-result]').forEach(sec=>{sec.querySelectorAll('input[data-source]').forEach(ch=>ch.addEventListener('change',()=>{if(ch.dataset.groupAll){sec.querySelectorAll('input[data-source]').forEach(x=>x.checked=ch.checked||x.checked);if(!ch.checked)sec.querySelectorAll('input[data-source]').forEach(x=>{if(x.dataset.source&&SOURCE_GROUPS.find(g=>g.id===ch.dataset.groupAll)&&sourceById(x.dataset.source)?.group===ch.dataset.groupAll)x.checked=false;});}else{const group=sourceById(ch.dataset.source)?.group,all=sec.querySelector('[data-group-all="'+group+'"]');if(all)all.checked=sec.querySelectorAll('input[data-source]:checked').length===SOURCES.filter(x=>x.group===group&&sec.querySelector('input[data-source="'+x.id+'"]')?.checked).length&&SOURCES.filter(x=>x.group===group).every(x=>sec.querySelector('input[data-source="'+x.id+'"]')?.checked);}refreshResultIndicators(sec);}));});
  $('#ejadaGoalForm').onsubmit=async e=>{
   e.preventDefault();
   const f=new FormData(e.target),rs=readResults(results),weight=num(f.get('weight')),start=String(f.get('periodStart')),end=String(f.get('periodEnd'));
@@ -134,9 +160,8 @@ function form(g){
   if(!rs.length||rs.some(r=>!r.title||!r.indicators.length)){toast('أضف نتيجة واحدة على الأقل واربطها بمؤشر.',true);return}
   if(Math.abs(rs.reduce((s,r)=>s+r.weight,0)-weight)>0.01){toast('مجموع أوزان النتائج يجب أن يساوي وزن الهدف الرئيسي.',true);return}
   for(const r of rs){
-   if(r.warningAt>=r.successAt){toast('حد اللون الأخضر يجب أن يكون أكبر من حد اللون الأصفر.',true);return}
    if(Math.abs(r.indicators.reduce((s,i)=>s+i.weight,0)-100)>0.01){toast('مجموع أوزان مؤشرات كل نتيجة يجب أن يساوي 100%.',true);return}
-   if(r.indicators.some(i=>!i.target||i.target<=0||((i.source==='daily_extra_quantity'||i.source==='ster_item_quantity')&&!i.itemName.trim()))){toast('أكمل المستهدف واسم العمل أو الأداة للمؤشرات المحددة.',true);return}
+   if(r.indicators.some(i=>!i.target||i.target<=0||((i.source==='daily_extra_quantity'||i.source==='ster_item_quantity')&&!i.itemName.trim()&&!(i.source==='daily_extra_quantity'&&i.itemName==='*')))){toast('أكمل المستهدف واسم العمل أو الأداة للمؤشرات المحددة.',true);return}
   }
   const d=await get(),other=d.goals.filter(x=>x.id!==goal.id),allWeight=other.reduce((s,x)=>s+num(x.weight),0)+weight;
   if(allWeight>100.01){toast('مجموع أوزان الأهداف الرئيسية لا يمكن أن يتجاوز 100%.',true);return}
@@ -152,14 +177,14 @@ function detail(g){
  '<div class="ejada-toolbar"><b>النتائج ومؤشرات القياس</b></div>'+
  rs.map(r=>'<section class="ejada-detail-result"><div class="ejada-result-top"><div><b>'+esc(r.title)+'</b><small>وزن النتيجة '+num(r.weight)+'% · '+statusLabel(r._status)+'</small></div><strong>'+Math.round(r._progress||0)+'%</strong></div><div class="ejada-progress-line"><i style="width:'+Math.min(100,r._progress||0)+'%"></i></div>'+
  '<div class="ejada-metric-list">'+(r._indicators||[]).map(i=>'<div class="ejada-metric"><span><b>'+esc(sourceById(i.source)?.label||i.label||'مؤشر')+'</b>'+(i.itemName?'<small>'+esc(i.itemName)+'</small>':'')+'</span><strong>'+num(i.actual)+' / '+num(i.target)+' '+esc(i.unit||'')+'</strong><small>'+Math.round(i.progress)+'% · وزن '+num(i.weight)+'%</small></div>').join('')+'</div>'+
- '<div class="ejada-thresholds"><small>الألوان: أحمر أقل من '+num(r.warningAt??60)+'% · أصفر حتى '+num(r.successAt??100)+'% · أخضر عند '+num(r.successAt??100)+'% فأكثر</small></div>'+
+ '<div class="ejada-thresholds"><small>الأحمر 0–35% · الأصفر 35–80% · الأخضر 80–100%</small></div>'+
  '<div class="ejada-entry-tools"><button data-do="entry" data-goal="'+g.id+'" data-result="'+r.id+'">＋ ملاحظة أو شاهد</button></div>'+
  (r.entries||[]).map(e=>'<article class="ejada-entry"><b>'+esc(e.title)+'</b><small>'+esc(e.date)+'</small><p>'+esc(e.note||'')+'</p>'+(e.files?.length?'<small>'+e.files.length+' مرفق محفوظ محلياً</small>':'')+'</article>').join('')+'</section>').join('')+
  '<p class="ejada-note">تُحسب مؤشرات الأعمال من سجلاتك المسجلة مسبقاً؛ لا يُنشأ سجل عمل جديد ولا يُكرر الإنجاز.</p>'+
  '<button class="ejada-delete" data-do="delete" data-id="'+g.id+'">حذف الهدف وسجله المحلي</button>';
 }
 function entry(g,r){
- root.innerHTML='<div class="ejada-sub"><button data-do="detail" data-id="'+g.id+'">‹</button><b>ملاحظة أو شاهد للنتيجة</b></div><form id="ejadaEntryForm" class="ejada-form"><label>عنوان الملاحظة<input name="title" required maxlength="160" placeholder="مثال: تحسين طريقة تجهيز الشاش"></label><label>التاريخ<input name="date" type="date" value="'+today()+'" required></label><label>التفاصيل<textarea name="note" rows="3" placeholder="ماذا تعلمت؟ ما الذي يحتاج إلى تحسين؟"></textarea></label><label>شواهد اختيارية<input name="files" type="file" multiple accept="image/*,.pdf"></label><button class="primary">حفظ محلياً</button></form>';
+ root.innerHTML='<div class="ejada-sub"><button data-do="detail" data-id="'+g.id+'">‹</button><b>ملاحظة أو شاهد للنتيجة</b></div><form id="ejadaEntryForm" class="ejada-form"><label>عنوان الملاحظة<input name="title" required maxlength="160" ></label><label>التاريخ<input name="date" type="date" value="'+today()+'" required></label><label>التفاصيل<textarea name="note" rows="3" ></textarea></label><label>شواهد اختيارية<input name="files" type="file" multiple accept="image/*,.pdf"></label><button class="primary">حفظ محلياً</button></form>';
  $('#ejadaEntryForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),files=[];for(const file of f.getAll('files'))if(file.name){if(file.size>5*1024*1024){toast('الملف أكبر من 5 MB',true);return}files.push({name:file.name,type:file.type,data:await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(file)})})}const d=await get(),goal=d.goals.find(x=>x.id===g.id),result=goal?.results.find(x=>x.id===r.id);if(!result)return;result.entries=result.entries||[];result.entries.unshift({id:id(),title:String(f.get('title')).trim(),date:String(f.get('date')),note:String(f.get('note')||''),files});await put(d);await render();const fresh=currentData.goals.find(x=>x.id===g.id);detail(fresh);toast('تم حفظ الملاحظة والشاهد على الجهاز')};
 }
 async function backup(){const p=prompt('ضع كلمة مرور للنسخة الاحتياطية (8 أحرف على الأقل)');if(p===null)return;if(p.length<8){toast('كلمة المرور قصيرة',true);return}try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt']),plain=new TextEncoder().encode(JSON.stringify({format:'MUDAMID_EJADA',version:2,data:await get()})),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain),out={format:'MUDAMID_EJADA_ENCRYPTED',version:2,salt:[...salt],iv:[...iv],cipher:[...new Uint8Array(cipher)]},url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MUDAMID-Ejada-'+today()+'.mudamid-ejada';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('تم إنشاء النسخة المشفرة')}catch(e){toast('تعذر إنشاء النسخة الاحتياطية',true)}}
@@ -174,7 +199,7 @@ async function act(b){
  if(a==='delete'&&g&&confirm('حذف الهدف وجميع ملاحظاته وشواهده المحلية؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);await render();toast('تم حذف الهدف من هذا الجهاز');return}
  if(a==='backup'){backup();return}
  if(a==='restore'){$('#ejada-file').click();return}
- if(a==='add-result'){const holder=$('#ejadaResultEditors');holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:60,successAt:100,indicators:[]}));const sec=holder.lastElementChild;sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec)));return}
+ if(a==='add-result'){const holder=$('#ejadaResultEditors');holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[]}));const sec=holder.lastElementChild;sec.querySelectorAll('input[data-source]').forEach(ch=>ch.addEventListener('change',()=>{const group=ch.dataset.groupAll||sourceById(ch.dataset.source)?.group;if(ch.dataset.groupAll){sec.querySelectorAll('input[data-source]').forEach(x=>{if(sourceById(x.dataset.source)?.group===group)x.checked=ch.checked;});}else{const all=sec.querySelector('[data-group-all="'+group+'"]');if(all)all.checked=SOURCES.filter(x=>x.group===group).every(x=>sec.querySelector('input[data-source="'+x.id+'"]')?.checked);}refreshResultIndicators(sec);}));return}
  if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();return}
  if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('[data-source="'+source+'"]');if(ch)ch.checked=false;return}
 }
