@@ -1,1 +1,186 @@
-(()=>{'use strict';const DB='mudamid-ejada-local-v1',S='data',K='main';let dbp,root;const $=s=>root.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat'}).format(new Date());function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(S))r.result.createObjectStore(S)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}async function get(){const d=await db();return new Promise((ok,no)=>{const r=d.transaction(S).objectStore(S).get(K);r.onsuccess=()=>ok(r.result||{goals:[]});r.onerror=()=>no(r.error)})}async function put(v){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(S,'readwrite');t.objectStore(S).put(v,K);t.oncomplete=ok;t.onerror=()=>no(t.error)})}const pct=g=>g.target>0?Math.max(0,Math.min(100,Math.round(g.actual/g.target*100))):0;function toast(t,e=false){let n=document.getElementById('ejadaToast');if(!n){n=document.createElement('div');n.id='ejadaToast';n.className='mudamid-toast';document.body.append(n)}n.classList.toggle('is-error',e);n.innerHTML='<span class="'+(e?'mudamid-toast-symbol':'mudamid-toast-check')+'">'+(e?'!':'✓')+'</span>'+esc(t);n.classList.add('is-visible');clearTimeout(toast.t);toast.t=setTimeout(()=>n.classList.remove('is-visible'),2200)}async function render(){const d=await get(),n=d.goals.length,avg=n?Math.round(d.goals.reduce((s,g)=>s+pct(g),0)/n):0;root.innerHTML='<header class="ejada-head"><div><small>مساحة الإنجاز الشخصية</small><h2>مسار الإجادة</h2><p>أهدافك وإنجازاتك في مكان واحد</p></div><span>✦</span></header><section class="ejada-overview"><div><small>التقدم الإجمالي</small><b>'+avg+'%</b><div class="ejada-track"><i style="width:'+avg+'%"></i></div></div><div class="ejada-stats"><b>'+n+'<small>أهداف</small></b><b>'+d.goals.reduce((s,g)=>s+(g.entries||[]).length,0)+'<small>إنجازات</small></b></div></section><div class="ejada-toolbar"><b>أهدافي المعتمدة</b><button class="primary" data-do="new">＋ إضافة هدف</button></div>'+(n?'<div class="ejada-grid">'+d.goals.map(g=>'<article class="ejada-card"><b>'+esc(g.title)+'</b><small>'+esc(g.result||'')+'</small><div class="ejada-progress"><strong>'+pct(g)+'%</strong><span>'+g.actual+' / '+g.target+' '+esc(g.unit||'')+'</span></div><div class="ejada-track"><i style="width:'+pct(g)+'%"></i></div><div class="ejada-card-actions"><button data-do="detail" data-id="'+g.id+'">التفاصيل والإنجازات</button><button data-do="edit" data-id="'+g.id+'">تعديل</button></div></article>').join('')+'</div>':'<div class="ejada-empty"><b>أضف أهدافك المعتمدة</b><small>تابع تقدمك وسجل إنجازاتك وشواهدك.</small><button class="primary" data-do="new">إضافة أول هدف</button></div>')+'<footer class="ejada-tools"><button data-do="backup">نسخ احتياطي</button><button data-do="restore">استعادة ملف</button><input type="file" id="ejada-file" accept=".mudamid-ejada" hidden></footer><p class="ejada-note">● تحفظ بيانات هذا القسم على هذا الجهاز فقط</p>'}function form(g={}){root.innerHTML='<div class="ejada-sub"><button data-do="home">‹</button><b>'+(g.id?'تعديل الهدف':'إضافة هدف معتمد')+'</b></div><form id="goalForm" class="ejada-form"><label>اسم الهدف<input name="title" required maxlength="180" value="'+esc(g.title||'')+'"></label><label>النتيجة الرئيسية<input name="result" maxlength="220" value="'+esc(g.result||'')+'"></label><div><label>المستهدف<input name="target" type="number" min="0.01" step="any" required value="'+(g.target??'')+'"></label><label>المحقق<input name="actual" type="number" min="0" step="any" value="'+(g.actual??0)+'"></label></div><div><label>وحدة القياس<input name="unit" maxlength="30" value="'+esc(g.unit||'')+'"></label><label>تاريخ الاستحقاق<input name="due" type="date" value="'+esc(g.due||'')+'"></label></div><label>ملاحظات<textarea name="notes" rows="2">'+esc(g.notes||'')+'</textarea></label><button class="primary">حفظ الهدف</button></form>';$('#goalForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),d=await get(),v={...g,id:g.id||id(),title:String(f.get('title')).trim(),result:String(f.get('result')).trim(),target:Number(f.get('target')),actual:Number(f.get('actual')||0),unit:String(f.get('unit')).trim(),due:String(f.get('due')),notes:String(f.get('notes')).trim(),entries:g.entries||[]};const i=d.goals.findIndex(x=>x.id===v.id);if(i<0)d.goals.unshift(v);else d.goals[i]=v;await put(d);await render();toast('تم الحفظ')}}function detail(g){root.innerHTML='<div class="ejada-sub"><button data-do="home">‹</button><b>'+esc(g.title)+'</b><button data-do="edit" data-id="'+g.id+'">تعديل</button></div><section class="ejada-overview"><div><b>'+pct(g)+'%</b><div class="ejada-track"><i style="width:'+pct(g)+'%"></i></div></div><small>المحقق '+g.actual+' من '+g.target+' '+esc(g.unit||'')+'</small></section><div class="ejada-toolbar"><b>سجل الإنجازات</b><button class="primary" data-do="entry" data-id="'+g.id+'">＋ تسجيل إنجاز</button></div>'+(g.entries?.length?g.entries.map(e=>'<article class="ejada-entry"><b>'+esc(e.title)+'</b><small>'+esc(e.date)+'</small><p>'+esc(e.note||'')+'</p>'+(e.files?.length?'<small>'+e.files.length+' مرفق</small>':'')+'</article>').join(''):'<div class="ejada-empty">لا توجد إنجازات مسجلة لهذا الهدف.</div>')+'<button class="ejada-delete" data-do="delete" data-id="'+g.id+'">حذف الهدف</button>'}function entry(g){root.innerHTML='<div class="ejada-sub"><button data-do="detail" data-id="'+g.id+'">‹</button><b>تسجيل إنجاز</b></div><form id="entryForm" class="ejada-form"><label>عنوان الإنجاز<input name="title" required maxlength="180"></label><label>التاريخ<input name="date" type="date" value="'+today()+'" required></label><label>التفاصيل<textarea name="note" rows="2"></textarea></label><label>الشواهد<input type="file" name="files" multiple accept="image/*,.pdf"></label><button class="primary">حفظ الإنجاز</button></form>';$('#entryForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),files=[];for(const x of f.getAll('files'))if(x.name){if(x.size>5*1024*1024){toast('الملف أكبر من 5 MB',true);return}files.push({name:x.name,type:x.type,data:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(x)})})}const d=await get(),o=d.goals.find(x=>x.id===g.id);o.entries=o.entries||[];o.entries.unshift({id:id(),title:String(f.get('title')),date:String(f.get('date')),note:String(f.get('note')),files});await put(d);detail(o);toast('تم حفظ الإنجاز')}}async function backup(){const p=prompt('ضع كلمة مرور للنسخة (8 أحرف على الأقل)');if(p===null)return;if(p.length<8){toast('كلمة المرور قصيرة',true);return}try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt']),plain=new TextEncoder().encode(JSON.stringify({format:'MUDAMID_EJADA',version:1,data:await get()})),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain),out={format:'MUDAMID_EJADA_ENCRYPTED',version:1,salt:[...salt],iv:[...iv],cipher:[...new Uint8Array(cipher)]},url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MUDAMID-Ejada-'+today()+'.mudamid-ejada';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('تم إنشاء النسخة المشفرة')}catch(e){toast('تعذر إنشاء النسخة الاحتياطية',true);console.error(e)}}async function restore(file){try{const x=JSON.parse(await file.text());if(x.format!=='MUDAMID_EJADA_ENCRYPTED'||x.version!==1)throw Error('ملف غير صالح');const p=prompt('أدخل كلمة مرور النسخة');if(p===null)return;const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new Uint8Array(x.salt),iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x.iv)},k,new Uint8Array(x.cipher)),v=JSON.parse(new TextDecoder().decode(plain));if(v.format!=='MUDAMID_EJADA'||v.version!==1||!Array.isArray(v.data?.goals))throw Error('بيانات النسخة غير مكتملة');if(!confirm('سيتم استبدال بيانات هذا القسم بالنسخة المحددة. هل تريد المتابعة؟'))return;await put(v.data);await render();toast('تمت الاستعادة')}catch(e){toast('تعذرت الاستعادة: كلمة مرور خاطئة أو ملف تالف',true);console.error(e)}}async function act(b){const a=b.dataset.do,d=await get(),g=d.goals.find(x=>x.id===b.dataset.id);if(a==='home'){render();return}if(a==='new'){form();return}if(a==='edit'&&g){form(g);return}if(a==='detail'&&g){detail(g);return}if(a==='entry'&&g){entry(g);return}if(a==='delete'&&g&&confirm('حذف الهدف وسجل إنجازاته؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);render();toast('تم الحذف');return}if(a==='backup'){backup();return}if(a==='restore')$('#ejada-file').click()}async function open(){const p=document.getElementById('contentPanel');p.hidden=false;p.innerHTML='<div class="ejada-panel"></div>';root=p.firstElementChild;root.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)act(b).catch(x=>toast(x.message||'حدث خطأ',true))});root.addEventListener('change',e=>{if(e.target.id==='ejada-file'&&e.target.files[0])restore(e.target.files[0])});try{await render()}catch(e){root.textContent='تعذر فتح مساحة الإجادة. بقية أقسام التطبيق لم تتأثر.';console.error(e)}}window.MudamidEjada={open}})();
+(()=>{
+'use strict';
+const DB='mudamid-ejada-local-v1',STORE='data',KEY='main';
+let dbp,root,currentData={goals:[]},progressError='';
+const $=s=>root.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Muscat'}).format(new Date());
+const year=new Date().getFullYear();
+const defaultFrom=year+'-01-01',defaultTo=year+'-12-31';
+const SOURCES=[
+ {id:'daily_rooms',section:'الأعمال اليومية',label:'عدد الغرف المجهزة',unit:'غرفة'},
+ {id:'daily_cotton',section:'الأعمال اليومية',label:'كمية القطن المجهزة',unit:'كمية'},
+ {id:'daily_gauze',section:'الأعمال اليومية',label:'كمية الشاش المجهزة',unit:'كمية'},
+ {id:'daily_extra_quantity',section:'الأعمال اليومية',label:'كمية عمل إضافي محدد',unit:'كمية',custom:true},
+ {id:'ster_total_quantity',section:'التعقيم',label:'إجمالي الأدوات/القطع المعقمة',unit:'قطعة'},
+ {id:'ster_cycle_count',section:'التعقيم',label:'عدد دورات التعقيم',unit:'دورة'},
+ {id:'ster_item_quantity',section:'التعقيم',label:'كمية أداة محددة معقمة',unit:'قطعة',custom:true},
+ {id:'manual',section:'قياس يدوي',label:'مؤشر يدوي',unit:'وحدة'}
+];
+const sourceById=x=>SOURCES.find(s=>s.id===x);
+const num=x=>Number.isFinite(Number(x))?Number(x):0;
+const pct=(actual,target)=>target>0?Math.max(0,actual/target*100):0;
+const statusFor=(value,warning=60,success=100)=>value>=success?'green':value>=warning?'yellow':'red';
+const statusLabel=s=>s==='green'?'تحقق المستهدف':s==='yellow'?'قريب من الهدف':'بحاجة إلى تحسين';
+function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function get(){const d=await db();return new Promise((ok,no)=>{const r=d.transaction(STORE).objectStore(STORE).get(KEY);r.onsuccess=()=>{const v=r.result||{goals:[]};v.goals=(v.goals||[]).map(g=>{if(Array.isArray(g.results))return g;return {...g,weight:num(g.weight),periodStart:g.periodStart||defaultFrom,periodEnd:g.periodEnd||defaultTo,results:[{id:id(),title:g.result||'متابعة الإنجاز السابق',weight:100,target:num(g.target),unit:g.unit||'وحدة',warningAt:60,successAt:100,indicators:[{id:id(),source:'manual',label:'القيمة المسجلة سابقاً',target:num(g.target),actual:num(g.actual),weight:100,unit:g.unit||'وحدة'}],entries:g.entries||[]}]}});ok(v)};r.onerror=()=>no(r.error)})}
+async function put(v){const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+function toast(t,error=false){let n=document.getElementById('ejadaToast');if(!n){n=document.createElement('div');n.id='ejadaToast';n.className='mudamid-toast';document.body.append(n)}n.classList.toggle('is-error',error);n.innerHTML='<span class="'+(error?'mudamid-toast-symbol':'mudamid-toast-check')+'">'+(error?'!':'✓')+'</span>'+esc(t);n.classList.add('is-visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove('is-visible'),2200)}
+function indicatorValue(ind,data){
+ if(ind.source==='manual')return num(ind.actual);
+ const daily=data.daily||[],ster=data.ster||[];
+ if(ind.source==='daily_rooms')return daily.reduce((s,r)=>s+num(r.room_preparation_count),0);
+ if(ind.source==='daily_cotton')return daily.reduce((s,r)=>s+num(r.cotton_quantity),0);
+ if(ind.source==='daily_gauze')return daily.reduce((s,r)=>s+num(r.gauze_quantity),0);
+ if(ind.source==='daily_extra_quantity')return daily.reduce((s,r)=>s+(Array.isArray(r.additional_work_items)?r.additional_work_items.filter(x=>String(x.name||'').trim()===String(ind.itemName||'').trim()).reduce((a,x)=>a+num(x.quantity),0):0),0);
+ if(ind.source==='ster_total_quantity')return ster.reduce((s,r)=>s+num(r.quantity),0);
+ if(ind.source==='ster_cycle_count')return new Set(ster.map(r=>r.batch_id).filter(Boolean)).size;
+ if(ind.source==='ster_item_quantity')return ster.filter(r=>String(r.item_name||'').trim()===String(ind.itemName||'').trim()).reduce((s,r)=>s+num(r.quantity),0);
+ return 0;
+}
+async function calculate(){
+ progressError='';
+ for(const g of currentData.goals){
+  const chosen=(g.results||[]).flatMap(r=>r.indicators||[]).filter(i=>i.source!=='manual');
+  if(!chosen.length){g._results=(g.results||[]).map(r=>calcResult(r,{}));continue}
+  if(!window.MudamidWorkData?.load){progressError='تعذر الوصول إلى سجلات الأعمال حالياً؛ يمكنك متابعة المؤشرات اليدوية.';g._results=(g.results||[]).map(r=>calcResult(r,{}));continue}
+  try{
+   const data=await window.MudamidWorkData.load(chosen,g.periodStart||defaultFrom,g.periodEnd||defaultTo);
+   g._results=(g.results||[]).map(r=>calcResult(r,data));
+  }catch(e){progressError=e.message||'تعذر قراءة سجلات الأعمال';g._results=(g.results||[]).map(r=>calcResult(r,{}))}
+ }
+}
+function calcResult(r,data){
+ const inds=(r.indicators||[]).map(i=>({...i,actual:indicatorValue(i,data),progress:pct(indicatorValue(i,data),num(i.target))}));
+ const total=inds.reduce((s,i)=>s+num(i.weight),0);
+ const value=total?inds.reduce((s,i)=>s+i.progress*num(i.weight),0)/total:0;
+ return {...r,_indicators:inds,_progress:value,_status:statusFor(value,num(r.warningAt??60),num(r.successAt??100))};
+}
+function resultMarkup(r){
+ const st=r._status||statusFor(r._progress||0,r.warningAt??60,r.successAt??100),v=Math.round(r._progress||0);
+ return '<article class="ejada-result-card ejada-'+st+'"><div class="ejada-result-top"><div><b>'+esc(r.title)+'</b><small>وزن النتيجة '+num(r.weight)+'%</small></div><span class="ejada-state">'+statusLabel(st)+'</span></div><div class="ejada-progress-line"><i style="width:'+Math.min(100,v)+'%"></i></div><div class="ejada-result-foot"><b>'+v+'%</b><small>'+(r._indicators||[]).length+' مؤشرات مرتبطة</small></div></article>';
+}
+function goalProgress(g){
+ const rs=g._results||g.results||[],w=rs.reduce((s,r)=>s+num(r.weight),0);
+ return w?rs.reduce((s,r)=>s+(r._progress??0)*num(r.weight),0)/w:0;
+}
+async function render(){
+ currentData=await get();await calculate();
+ const goals=currentData.goals,n=goals.length,totalWeight=goals.reduce((s,g)=>s+num(g.weight),0);
+ const overall=totalWeight?goals.reduce((s,g)=>s+goalProgress(g)*num(g.weight),0)/totalWeight:0;
+ root.innerHTML='<header class="ejada-head"><div><small>مساعدك لتحقيق أهداف إجادة</small><h2>مسار الإجادة</h2><p>اربط نتائجك بأعمالك اليومية، وتابع تقدمك تلقائياً.</p></div><span>✦</span></header>'+
+ '<section class="ejada-overview"><div><small>التقدم الموزون للأهداف</small><b>'+Math.round(overall)+'%</b><div class="ejada-track"><i style="width:'+Math.min(100,overall)+'%"></i></div></div><div class="ejada-stats"><b>'+n+'<small>أهداف رئيسية</small></b><b>'+Math.round(totalWeight)+'%<small>إجمالي الأوزان</small></b></div></section>'+
+ (progressError?'<p class="ejada-warning">'+esc(progressError)+'</p>':'')+
+ '<div class="ejada-toolbar"><b>أهدافي الرئيسية</b><button class="primary" data-do="new">＋ إضافة هدف</button></div>'+
+ (n?'<div class="ejada-goals">'+goals.map(g=>'<article class="ejada-goal-card"><div class="ejada-goal-head"><div><b>'+esc(g.title)+'</b><small>وزن الهدف '+num(g.weight)+'% · '+(g.results||[]).length+' نتائج رئيسية</small></div><strong>'+Math.round(goalProgress(g))+'%</strong></div><div class="ejada-track"><i style="width:'+Math.min(100,goalProgress(g))+'%"></i></div><div class="ejada-result-list">'+(g._results||[]).map(resultMarkup).join('')+'</div><div class="ejada-card-actions"><button data-do="detail" data-id="'+g.id+'">متابعة الهدف</button><button data-do="edit" data-id="'+g.id+'">تعديل</button></div></article>').join('')+'</div>':'<div class="ejada-empty"><b>ابدأ بهدفك الرئيسي</b><small>اكتب الهدف ووزنه، ثم أضف النتائج واربطها بمؤشرات من سجلات أعمالك.</small><button class="primary" data-do="new">إضافة أول هدف</button></div>')+
+ '<footer class="ejada-tools"><button data-do="backup">نسخ احتياطي</button><button data-do="restore">استعادة ملف</button><input type="file" id="ejada-file" accept=".mudamid-ejada" hidden></footer><p class="ejada-note">تُحفظ الأهداف والأوزان والإعدادات والشواهد محلياً على هذا الجهاز.</p>';
+}
+function indicatorRow(i){
+ const src=sourceById(i.source)||SOURCES[0];
+ return '<div class="ejada-indicator-row" data-indicator="'+esc(i.id)+'"><div class="ejada-indicator-name"><b>'+esc(src.label)+'</b><button type="button" data-do="remove-indicator" data-id="'+esc(i.id)+'">إزالة</button></div>'+
+ (src.custom?'<label>اسم العمل/الأداة<input data-ifield="itemName" value="'+esc(i.itemName||'')+'" placeholder="'+(i.source==='daily_extra_quantity'?'مثال: تجهيز أكياس':'اسم الأداة كما يظهر في سجل التعقيم')+'" required></label>':'')+
+ '<div class="ejada-indicator-fields"><label>المستهدف<input data-ifield="target" type="number" min="0.01" step="any" value="'+num(i.target||0)+'" required></label><label>وزن المؤشر %<input data-ifield="weight" type="number" min="0.01" max="100" step="any" value="'+num(i.weight||100)+'" required></label></div>'+
+ (i.source==='manual'?'<label>المحقق حالياً<input data-ifield="actual" type="number" min="0" step="any" value="'+num(i.actual||0)+'"></label>':'<small class="ejada-auto-source">يُقرأ الإنجاز تلقائياً من '+esc(src.section)+' خلال فترة الهدف.</small>')+'</div>';
+}
+function resultForm(r){
+ const selected=(r.indicators||[]).map(i=>i.source);
+ return '<section class="ejada-result-editor" data-result="'+esc(r.id)+'"><div class="ejada-result-editor-head"><b>نتيجة رئيسية</b><button type="button" data-do="remove-result" data-id="'+esc(r.id)+'">حذف النتيجة</button></div>'+
+ '<label>اسم النتيجة<input data-rfield="title" maxlength="180" required value="'+esc(r.title||'')+'" placeholder="مثال: تجهيز وتغليف القطن والشاش"></label>'+
+ '<div class="ejada-two-fields"><label>وزن النتيجة %<input data-rfield="weight" type="number" min="0.01" max="100" step="any" required value="'+num(r.weight||0)+'"></label><label>لون الأصفر يبدأ عند %<input data-rfield="warningAt" type="number" min="1" max="99" step="1" value="'+num(r.warningAt??60)+'"></label></div>'+
+ '<label>الأخضر يبدأ عند %<input data-rfield="successAt" type="number" min="1" max="200" step="1" value="'+num(r.successAt??100)+'"></label>'+
+ '<div class="ejada-source-picker"><b>اربط النتيجة بمصادر الأعمال</b><small>اختر المؤشرات التي تقيس هذه النتيجة. لا حاجة لإعادة تسجيل العمل.</small>'+
+ SOURCES.map(s=>'<label class="ejada-source-option"><input type="checkbox" data-source="'+s.id+'" '+(selected.includes(s.id)?'checked':'')+'><span><b>'+s.label+'</b><small>'+s.section+'</small></span></label>').join('')+'</div>'+
+ '<div class="ejada-indicators">'+(r.indicators||[]).map(indicatorRow).join('')+'</div>'+
+ '<small class="ejada-form-hint">وزن مؤشرات هذه النتيجة يجب أن يساوي 100%، وأوزان النتائج يجب أن تساوي وزن الهدف الرئيسي.</small></section>';
+}
+function readResults(){
+ return [...root.querySelectorAll('[data-result]')].map(el=>{
+  const getv=k=>el.querySelector('[data-rfield="'+k+'"]')?.value;
+  const inds=[...el.querySelectorAll('[data-indicator]')].map(row=>{
+   const v=k=>row.querySelector('[data-ifield="'+k+'"]')?.value;
+   return {id:row.dataset.indicator,source:row.querySelector('[data-ifield="source"]')?.value||row.dataset.source||'',itemName:v('itemName')||'',target:num(v('target')),weight:num(v('weight')),actual:num(v('actual')),unit:sourceById(row.dataset.source||'manual')?.unit||'وحدة'};
+  });
+  return {id:el.dataset.result,title:String(getv('title')||'').trim(),weight:num(getv('weight')),warningAt:num(getv('warningAt')||60),successAt:num(getv('successAt')||100),indicators:inds,entries:[]};
+ });
+}
+function refreshResultIndicators(section,existing){
+ const holder=section.querySelector('.ejada-indicators');
+ const chosen=[...section.querySelectorAll('[data-source]:checked')].map(x=>x.dataset.source);
+ const old=existing||[];
+ const inds=chosen.map(src=>old.find(x=>x.source===src)||{id:id(),source:src,target:100,weight:100,actual:0,itemName:'',unit:sourceById(src)?.unit||'وحدة'});
+ holder.innerHTML=inds.map(indicatorRow).join('');
+ holder.querySelectorAll('[data-indicator]').forEach(row=>{row.dataset.source=inds.find(i=>i.id===row.dataset.indicator)?.source||'';});
+}
+function form(g){
+ const isEdit=!!g?.id,goal=g||{id:id(),title:'',weight:0,periodStart:defaultFrom,periodEnd:defaultTo,results:[]};
+ const results=(goal.results||[]).map(r=>({...r,id:r.id||id(),indicators:(r.indicators||[]).map(i=>({...i,id:i.id||id()}))}));
+ if(!results.length)results.push({id:id(),title:'',weight:0,warningAt:60,successAt:100,indicators:[],entries:[]});
+ root.innerHTML='<div class="ejada-sub"><button data-do="home">‹</button><b>'+(isEdit?'تعديل الهدف الرئيسي':'إنشاء هدف رئيسي')+'</b></div>'+
+ '<form id="ejadaGoalForm" class="ejada-form"><label>الهدف الرئيسي<input name="title" maxlength="180" required value="'+esc(goal.title)+'" placeholder="مثال: رفع كفاءة التجهيز وتعقيم الأدوات الطبية"></label>'+
+ '<div class="ejada-two-fields"><label>وزن الهدف من إجمالي الأهداف %<input name="weight" type="number" min="0.01" max="100" step="any" required value="'+num(goal.weight)+'"></label><label>من تاريخ<input name="periodStart" type="date" required value="'+esc(goal.periodStart||defaultFrom)+'"></label></div>'+
+ '<label>إلى تاريخ<input name="periodEnd" type="date" required value="'+esc(goal.periodEnd||defaultTo)+'"></label>'+
+ '<div class="ejada-results-heading"><b>النتائج الرئيسية وأوزانها</b><small>قسّم وزن الهدف على النتائج التي ستقيس تحقيقه.</small></div>'+
+ '<div id="ejadaResultEditors">'+results.map(resultForm).join('')+'</div><button type="button" class="ejada-add-result" data-do="add-result">＋ إضافة نتيجة رئيسية</button>'+
+ '<label>ملاحظة عامة (اختياري)<textarea name="notes" rows="2">'+esc(goal.notes||'')+'</textarea></label>'+
+ '<button class="primary" type="submit">حفظ الهدف والربط</button><p class="ejada-form-hint">كل البيانات التي تدخلها هنا تبقى على جهازك. تُقرأ سجلات العمل الموجودة لحساب التقدم فقط.</p></form>';
+ root.querySelectorAll('[data-result]').forEach(sec=>{const old=results.find(x=>x.id===sec.dataset.result)?.indicators||[];sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec,old)));sec.querySelectorAll('[data-indicator]').forEach(row=>{const ind=old.find(x=>x.id===row.dataset.indicator);if(ind)row.dataset.source=ind.source;});});
+ $('#ejadaGoalForm').onsubmit=async e=>{
+  e.preventDefault();
+  const f=new FormData(e.target),rs=readResults(),weight=num(f.get('weight')),start=String(f.get('periodStart')),end=String(f.get('periodEnd'));
+  if(end<start){toast('تاريخ نهاية الفترة يجب أن يكون بعد تاريخ بدايتها.',true);return}
+  if(!rs.length||rs.some(r=>!r.title||!r.indicators.length)){toast('أضف نتيجة واحدة على الأقل واربطها بمؤشر.',true);return}
+  if(Math.abs(rs.reduce((s,r)=>s+r.weight,0)-weight)>0.01){toast('مجموع أوزان النتائج يجب أن يساوي وزن الهدف الرئيسي.',true);return}
+  for(const r of rs){
+   if(r.warningAt>=r.successAt){toast('حد اللون الأخضر يجب أن يكون أكبر من حد اللون الأصفر.',true);return}
+   if(Math.abs(r.indicators.reduce((s,i)=>s+i.weight,0)-100)>0.01){toast('مجموع أوزان مؤشرات كل نتيجة يجب أن يساوي 100%.',true);return}
+   if(r.indicators.some(i=>!i.target||i.target<=0||((i.source==='daily_extra_quantity'||i.source==='ster_item_quantity')&&!i.itemName.trim()))){toast('أكمل المستهدف واسم العمل أو الأداة للمؤشرات المحددة.',true);return}
+  }
+  const d=await get(),other=d.goals.filter(x=>x.id!==goal.id),allWeight=other.reduce((s,x)=>s+num(x.weight),0)+weight;
+  if(allWeight>100.01){toast('مجموع أوزان الأهداف الرئيسية لا يمكن أن يتجاوز 100%.',true);return}
+  const value={...goal,title:String(f.get('title')).trim(),weight,periodStart:start,periodEnd:end,notes:String(f.get('notes')||'').trim(),results:rs.map(r=>({...r,indicators:r.indicators.map(i=>({...i,unit:sourceById(i.source)?.unit||i.unit||'وحدة'}))}))};
+  const index=d.goals.findIndex(x=>x.id===value.id);if(index<0)d.goals.unshift(value);else d.goals[index]=value;
+  await put(d);await render();toast('تم حفظ الهدف وربط مؤشراته');
+ };
+}
+function detail(g){
+ const rs=g._results||g.results||[];
+ root.innerHTML='<div class="ejada-sub"><button data-do="home">‹</button><b>تفاصيل الهدف</b><button data-do="edit" data-id="'+g.id+'">تعديل</button></div>'+
+ '<section class="ejada-detail-hero"><small>الهدف الرئيسي · الوزن '+num(g.weight)+'%</small><h3>'+esc(g.title)+'</h3><b>'+Math.round(goalProgress(g))+'%</b><div class="ejada-track"><i style="width:'+Math.min(100,goalProgress(g))+'%"></i></div><small>فترة القياس: '+esc(g.periodStart)+' إلى '+esc(g.periodEnd)+'</small></section>'+
+ '<div class="ejada-toolbar"><b>النتائج ومؤشرات القياس</b></div>'+
+ rs.map(r=>'<section class="ejada-detail-result"><div class="ejada-result-top"><div><b>'+esc(r.title)+'</b><small>وزن النتيجة '+num(r.weight)+'% · '+statusLabel(r._status)+'</small></div><strong>'+Math.round(r._progress||0)+'%</strong></div><div class="ejada-progress-line"><i style="width:'+Math.min(100,r._progress||0)+'%"></i></div>'+
+ '<div class="ejada-metric-list">'+(r._indicators||[]).map(i=>'<div class="ejada-metric"><span><b>'+esc(sourceById(i.source)?.label||i.label||'مؤشر')+'</b>'+(i.itemName?'<small>'+esc(i.itemName)+'</small>':'')+'</span><strong>'+num(i.actual)+' / '+num(i.target)+' '+esc(i.unit||'')+'</strong><small>'+Math.round(i.progress)+'% · وزن '+num(i.weight)+'%</small></div>').join('')+'</div>'+
+ '<div class="ejada-thresholds"><small>الألوان: أحمر أقل من '+num(r.warningAt??60)+'% · أصفر حتى '+num(r.successAt??100)+'% · أخضر عند '+num(r.successAt??100)+'% فأكثر</small></div>'+
+ '<div class="ejada-entry-tools"><button data-do="entry" data-goal="'+g.id+'" data-result="'+r.id+'">＋ ملاحظة أو شاهد</button></div>'+
+ (r.entries||[]).map(e=>'<article class="ejada-entry"><b>'+esc(e.title)+'</b><small>'+esc(e.date)+'</small><p>'+esc(e.note||'')+'</p>'+(e.files?.length?'<small>'+e.files.length+' مرفق محفوظ محلياً</small>':'')+'</article>').join('')+'</section>').join('')+
+ '<p class="ejada-note">تُحسب مؤشرات الأعمال من سجلاتك المسجلة مسبقاً؛ لا يُنشأ سجل عمل جديد ولا يُكرر الإنجاز.</p>'+
+ '<button class="ejada-delete" data-do="delete" data-id="'+g.id+'">حذف الهدف وسجله المحلي</button>';
+}
+function entry(g,r){
+ root.innerHTML='<div class="ejada-sub"><button data-do="detail" data-id="'+g.id+'">‹</button><b>ملاحظة أو شاهد للنتيجة</b></div><form id="ejadaEntryForm" class="ejada-form"><label>عنوان الملاحظة<input name="title" required maxlength="160" placeholder="مثال: تحسين طريقة تجهيز الشاش"></label><label>التاريخ<input name="date" type="date" value="'+today()+'" required></label><label>التفاصيل<textarea name="note" rows="3" placeholder="ماذا تعلمت؟ ما الذي يحتاج إلى تحسين؟"></textarea></label><label>شواهد اختيارية<input name="files" type="file" multiple accept="image/*,.pdf"></label><button class="primary">حفظ محلياً</button></form>';
+ $('#ejadaEntryForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),files=[];for(const file of f.getAll('files'))if(file.name){if(file.size>5*1024*1024){toast('الملف أكبر من 5 MB',true);return}files.push({name:file.name,type:file.type,data:await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(file)})})}const d=await get(),goal=d.goals.find(x=>x.id===g.id),result=goal?.results.find(x=>x.id===r.id);if(!result)return;result.entries=result.entries||[];result.entries.unshift({id:id(),title:String(f.get('title')).trim(),date:String(f.get('date')),note:String(f.get('note')||''),files});await put(d);await render();const fresh=currentData.goals.find(x=>x.id===g.id);detail(fresh);toast('تم حفظ الملاحظة والشاهد على الجهاز')};
+}
+async function backup(){const p=prompt('ضع كلمة مرور للنسخة الاحتياطية (8 أحرف على الأقل)');if(p===null)return;if(p.length<8){toast('كلمة المرور قصيرة',true);return}try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt']),plain=new TextEncoder().encode(JSON.stringify({format:'MUDAMID_EJADA',version:2,data:await get()})),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain),out={format:'MUDAMID_EJADA_ENCRYPTED',version:2,salt:[...salt],iv:[...iv],cipher:[...new Uint8Array(cipher)]},url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MUDAMID-Ejada-'+today()+'.mudamid-ejada';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('تم إنشاء النسخة المشفرة')}catch(e){toast('تعذر إنشاء النسخة الاحتياطية',true)}}
+async function restore(file){try{const x=JSON.parse(await file.text());if(x.format!=='MUDAMID_EJADA_ENCRYPTED'||![1,2].includes(x.version))throw Error('ملف غير صالح');const p=prompt('أدخل كلمة مرور النسخة');if(p===null)return;const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new Uint8Array(x.salt),iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x.iv)},k,new Uint8Array(x.cipher)),v=JSON.parse(new TextDecoder().decode(plain));if(v.format!=='MUDAMID_EJADA'||![1,2].includes(v.version)||!Array.isArray(v.data?.goals))throw Error('بيانات النسخة غير مكتملة');if(!confirm('سيتم استبدال بيانات مسار الإجادة على هذا الجهاز بالنسخة المحددة. هل تريد المتابعة؟'))return;await put(v.data);await render();toast('تمت الاستعادة')}catch(e){toast('تعذرت الاستعادة: كلمة مرور خاطئة أو ملف تالف',true)}}
+async function act(b){
+ const a=b.dataset.do,d=await get(),g=d.goals.find(x=>x.id===b.dataset.id);
+ if(a==='home'){await render();return}
+ if(a==='new'){form();return}
+ if(a==='edit'&&g){form(g);return}
+ if(a==='detail'&&g){await calculate();detail(currentData.goals.find(x=>x.id===g.id)||g);return}
+ if(a==='entry'&&b.dataset.goal){const goal=d.goals.find(x=>x.id===b.dataset.goal),r=goal?.results.find(x=>x.id===b.dataset.result);if(goal&&r)entry(goal,r);return}
+ if(a==='delete'&&g&&confirm('حذف الهدف وجميع ملاحظاته وشواهده المحلية؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);await render();toast('تم حذف الهدف من هذا الجهاز');return}
+ if(a==='backup'){backup();return}
+ if(a==='restore'){$('#ejada-file').click();return}
+ if(a==='add-result'){const holder=$('#ejadaResultEditors');holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:60,successAt:100,indicators:[]}));const sec=holder.lastElementChild;sec.querySelectorAll('[data-source]').forEach(ch=>ch.addEventListener('change',()=>refreshResultIndicators(sec,[])));return}
+ if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();return}
+ if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('[data-source="'+source+'"]');if(ch)ch.checked=false;return}
+}
+async function open(){
+ const p=document.getElementById('contentPanel');p.hidden=false;p.innerHTML='<div class="ejada-panel"></div>';root=p.firstElementChild;
+ root.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)act(b).catch(x=>toast(x.message||'حدث خطأ',true))});
+ root.addEventListener('change',e=>{if(e.target.id==='ejada-file'&&e.target.files[0])restore(e.target.files[0])});
+ try{await render()}catch(e){root.textContent='تعذر فتح مسار الإجادة. بقية أقسام التطبيق لم تتأثر.';console.error(e)}
+}
+window.MudamidEjada={open};
+})();
