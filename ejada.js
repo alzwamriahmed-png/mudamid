@@ -144,7 +144,7 @@ function form(g){
  const results=(goal.results||[]).map(r=>({...r,id:r.id||id(),indicators:(r.indicators||[]).map(i=>({...i,id:i.id||id()}))}));
  if(!results.length)results.push({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[],entries:[]});
  root.innerHTML='<div class="ejada-sub"><button data-do="home">‹</button><b>'+(isEdit?'تعديل الهدف الرئيسي':'إنشاء هدف رئيسي')+'</b></div>'+
- '<form id="ejadaGoalForm" class="ejada-form"><div class="ejada-goal-meta"><label>الهدف الرئيسي<input name="title" maxlength="180" required value="'+esc(goal.title)+'"></label><label>وزن الهدف %<input name="weight" type="number" min="0.01" max="100" step="any" required value="'+num(goal.weight)+'"></label></div>'+
+ '<form id="ejadaGoalForm" class="ejada-form"><div class="ejada-goal-meta"><label>الهدف الرئيسي<input name="title" maxlength="180" required value="'+esc(goal.title)+'"></label><label>وزن الهدف %<input name="weight" type="number" min="0.01" max="100" step="any" required value="'+num(goal.weight)+'"></label><label>عدد النتائج<input id="ejadaResultCount" name="resultCount" type="number" min="1" max="20" step="1" required value="'+results.length+'"></label></div>'+
  '<div class="ejada-two-fields"><label>من تاريخ<input name="periodStart" type="date" required value="'+esc(goal.periodStart||defaultFrom)+'"></label><label>إلى تاريخ<input name="periodEnd" type="date" required value="'+esc(goal.periodEnd||defaultTo)+'"></label></div>'+
  
  '<div class="ejada-results-heading"><b>النتائج الرئيسية وأوزانها</b><small>قسّم وزن الهدف على النتائج التي ستقيس تحقيقه.</small></div>'+
@@ -152,6 +152,17 @@ function form(g){
  '<label>ملاحظة عامة (اختياري)<textarea name="notes" rows="2">'+esc(goal.notes||'')+'</textarea></label>'+
  '<button class="primary" type="submit">حفظ الهدف والربط</button><p class="ejada-form-hint">كل البيانات التي تدخلها هنا تبقى على جهازك. تُقرأ سجلات العمل الموجودة لحساب التقدم فقط.</p></form>';
  root.querySelectorAll('[data-result]').forEach(bindResultPicker);
+ const resultCount=$('#ejadaResultCount'),resultHolder=$('#ejadaResultEditors');
+ const syncResultCount=()=>{
+  const count=Math.max(1,Math.min(20,Math.floor(num(resultCount.value)||1)));
+  while(resultHolder.querySelectorAll('[data-result]').length>count)resultHolder.lastElementChild.remove();
+  while(resultHolder.querySelectorAll('[data-result]').length<count){
+   resultHolder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[],entries:[]}));
+   bindResultPicker(resultHolder.lastElementChild);
+  }
+  resultCount.value=count;
+ };
+ resultCount.addEventListener('change',syncResultCount);
  $('#ejadaGoalForm').onsubmit=async e=>{
   e.preventDefault();
   const f=new FormData(e.target),rs=readResults(results),weight=num(f.get('weight')),start=String(f.get('periodStart')),end=String(f.get('periodEnd'));
@@ -198,8 +209,8 @@ async function act(b){
  if(a==='delete'&&g&&confirm('حذف الهدف وجميع ملاحظاته وشواهده المحلية؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);await render();toast('تم حذف الهدف من هذا الجهاز');return}
  if(a==='backup'){backup();return}
  if(a==='restore'){$('#ejada-file').click();return}
- if(a==='add-result'){const holder=$('#ejadaResultEditors');holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[]}));bindResultPicker(holder.lastElementChild);return}
- if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();return}
+ if(a==='add-result'){const holder=$('#ejadaResultEditors'),count=$('#ejadaResultCount');if(holder.querySelectorAll('[data-result]').length>=20){toast('الحد الأعلى 20 نتيجة للهدف الواحد.',true);return}holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[],entries:[]}));bindResultPicker(holder.lastElementChild);if(count)count.value=holder.querySelectorAll('[data-result]').length;return}
+ if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();const count=$('#ejadaResultCount');if(count)count.value=root.querySelectorAll('[data-result]').length;return}
  if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('input[data-source="'+source+'"]');if(ch)ch.checked=false;const group=sourceById(source)?.group,all=group&&sec.querySelector('[data-group-all="'+group+'"]');if(all)all.checked=SOURCES.filter(x=>x.group===group&&!x.excludeAll).every(x=>sec.querySelector('input[data-source="'+x.id+'"]')?.checked);return}
 }
 async function open(){
