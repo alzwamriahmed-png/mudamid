@@ -3128,3 +3128,37 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
   background:#fffaf0!important;
   border-color:#ead9b6!important;
 }
+
+
+/* Center-admin identity: restore the employee workspace's deep-green hero */
+#dashboard #contentPanel:has(.manager-hero) .manager-hero{
+  background:linear-gradient(120deg,#1c5439 0%,#28734f 100%)!important;
+  border:1px solid #2e7954!important;
+  box-shadow:0 12px 28px rgba(28,84,57,.13)!important;
+  color:#fff!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-hero small{
+  color:#c8e2cf!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-hero h2{
+  color:#fff!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-hero p{
+  color:#e0eee4!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-fingerprint{
+  display:grid!important;
+  place-items:center!important;
+  width:68px!important;height:68px!important;
+  border-radius:19px!important;
+  background:rgba(255,255,255,.12)!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  color:#fff!important;
+  box-shadow:0 5px 15px rgba(0,0,0,.10)!important;
+  font-size:0!important;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-fingerprint svg{
+  display:block!important;
+  width:42px!important;height:42px!important;
+  color:#fff!important;
+}
