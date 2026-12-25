@@ -1710,7 +1710,7 @@
     const managerTitle='مسؤول التمريض'+(employee.job_title?' · '+employee.job_title:'');
     const managerMotivation=employee.motivationText||chooseMotivation();
     panel('لوحة مسؤول التمريض',
-      '<section class="manager-hero manager-hero-compact"><div class="manager-hero-copy"><small>MUDAMID · إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p></div><span class="manager-fingerprint" aria-hidden="true">◉</span></section>'+
+      '<section class="manager-hero manager-hero-compact"><div class="manager-hero-copy"><small>MUDAMID · إدارة المركز</small><h2>'+esc(employee.full_name)+'</h2><p>'+esc(managerTitle)+'</p></div><span class="manager-fingerprint" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M32 8c-13 0-23 10-23 23 0 7 2 13 5 19M32 15c-9 0-16 7-16 16 0 8 2 15 5 22M32 22c-5 0-9 4-9 9 0 9 2 16 5 23M32 29c-2 0-3 1-3 3 0 9 2 16 5 22M40 13c8 3 13 10 13 19 0 8-2 15-6 22M44 24c3 2 4 5 4 9 0 6-1 12-4 17M32 8c7 0 13 3 17 8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span></section>'+
       '<section class="manager-navigation"><div class="manager-navigation-heading"><span>الأقسام</span><small>اختر القسم</small></div>'+
       '<nav class="manager-tabs" aria-label="أقسام إدارة المركز">'+
       '<button type="button" data-manager-tab="overview" class="active">الرئيسية</button>'+
