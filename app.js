@@ -82,6 +82,34 @@
     "واصل بثبات؛ فالأثر الطيب يتراكم مع الأيام."
   ];
   let employee = null, recoveryMode = location.hash.includes('type=recovery'), signingUp = false;
+
+  // Local Ejada goals can read the employee's existing work logs without copying
+  // goal data to Supabase or creating duplicate work entries.
+  window.MudamidWorkData = {
+    async load(sources, fromDate, toDate) {
+      if (!employee || employee.role !== 'employee') throw new Error('يلزم تسجيل الدخول بحساب موظف.');
+      const wanted = new Set((sources || []).map(x => x.source));
+      const out = {};
+      const tasks = [...wanted].some(x => x.startsWith('daily_'));
+      const sterilization = [...wanted].some(x => x.startsWith('ster_'));
+      const jobs = [];
+      if (tasks) jobs.push(db.from('daily_tasks')
+        .select('id,task_date,room_preparation_count,cotton_quantity,gauze_quantity,additional_work_items')
+        .eq('employee_id', employee.id).gte('task_date', fromDate).lte('task_date', toDate)
+        .order('task_date', {ascending:true}).limit(5000).then(r => ({kind:'daily', ...r})));
+      if (sterilization) jobs.push(db.from('sterilization_log')
+        .select('id,batch_id,item_name,quantity,sterilization_date')
+        .eq('employee_id', employee.id).gte('sterilization_date', fromDate + 'T00:00:00+04:00')
+        .lte('sterilization_date', toDate + 'T23:59:59+04:00')
+        .order('sterilization_date', {ascending:true}).limit(5000).then(r => ({kind:'ster', ...r})));
+      const results = await Promise.all(jobs);
+      for (const r of results) {
+        if (r.error) throw r.error;
+        out[r.kind] = r.data || [];
+      }
+      return out;
+    }
+  };
   let recoveryTicket = null;
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Muscat'});
