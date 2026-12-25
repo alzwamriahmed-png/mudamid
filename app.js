@@ -160,7 +160,7 @@
     const title=document.createElement('b');title.className='employee-rank-title';title.textContent=state.award.title;
     const caption=document.createElement('small');caption.textContent='وسام الإجادة الأعلى';
     const badge=document.createElement('div');badge.className='employee-rank-medal-line';badge.append(medal,title,caption);el.append(badge);
-    if(state.pending){const congrats=document.createElement('div');congrats.className='employee-rank-congrats';const msg=document.createElement('span');msg.textContent='مبارك '+(state.pending.employeeName||employee.full_name)+'! '+(state.pending.congrats||('أصبحت '+state.pending.title));const done=document.createElement('button');done.type='button';done.textContent='حسناً';done.onclick=()=>{try{state.pending=null;localStorage.setItem('mudamid_ejada_rank_'+employee.id,JSON.stringify(state))}catch(e){}renderEmployeeRankBadge()};congrats.append(msg,done);el.append(congrats)}
+    if(state.pending){const congrats=document.createElement('div');congrats.className='employee-rank-congrats';const msg=document.createElement('span');msg.textContent='مبارك '+(state.pending.employeeName||employee.full_name)+'! '+(state.pending.congrats||('أصبحت '+state.pending.title));const done=document.createElement('button');done.type='button';done.textContent='حسناً';done.onclick=()=>{window.MudamidEjada?.dismissCongrats?.().then(renderEmployeeRankBadge).catch(()=>{try{state.pending=null;localStorage.setItem('mudamid_ejada_rank_'+employee.id,JSON.stringify(state))}catch(e){}renderEmployeeRankBadge()})};congrats.append(msg,done);el.append(congrats)}
   }
   window.MudamidUpdateRankBadge=renderEmployeeRankBadge;
   async function showFirstLoginWelcome(user,data){
