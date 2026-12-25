@@ -3671,3 +3671,50 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
   #dashboard #contentPanel :is(.daily-history-card,.coverage-history,.employee-review-card){padding:8px}
   #dashboard #contentPanel .ster-history summary{min-height:35px;padding:6px 8px}
 }
+
+
+/* MUDAMID: denser history cards, consistent across all work sections */
+#dashboard #contentPanel :is(#dailyRows,#coverageRows,#sterRows,#reportRows,#externalRows,#initiativeRows,#employeeReviewRows,#superSterRows){
+  gap:5px!important;
+}
+#dashboard #contentPanel .record,
+#dashboard #contentPanel :is(.daily-history-card,.coverage-history,.employee-review-card){
+  padding:7px 8px!important;
+  border-radius:9px!important;
+  box-shadow:0 1px 4px rgba(28,84,57,.025)!important;
+}
+#dashboard #contentPanel .record{gap:3px!important}
+#dashboard #contentPanel .record>b,
+#dashboard #contentPanel .daily-history-top>b,
+#dashboard #contentPanel .coverage-history-head>b{font-size:10px!important}
+#dashboard #contentPanel .record>p,
+#dashboard #contentPanel .coverage-history p,
+#dashboard #contentPanel .employee-review-card>p{
+  margin:1px 0!important;font-size:9px!important;line-height:1.4!important;
+}
+#dashboard #contentPanel .record>small,
+#dashboard #contentPanel .coverage-history-meta,
+#dashboard #contentPanel .daily-history-top>small{font-size:8px!important}
+#dashboard #contentPanel .record .status{padding:1px 6px!important;font-size:8px!important}
+#dashboard #contentPanel .daily-history-stats{gap:4px!important}
+#dashboard #contentPanel .daily-history-stats>span{padding:4px 3px!important}
+#dashboard #contentPanel .daily-history-stats strong{font-size:12px!important}
+#dashboard #contentPanel .daily-history-extras>span{padding:3px 5px!important;font-size:8px!important}
+#dashboard #contentPanel .daily-history-photo{flex-basis:56px!important;font-size:8px!important}
+#dashboard #contentPanel .daily-history-photo img{width:56px!important;height:42px!important}
+#dashboard #contentPanel .manager-work-record{padding:6px 7px!important;margin:3px 0!important}
+#dashboard #contentPanel .manager-review-history{gap:4px!important;padding:5px!important}
+#dashboard #contentPanel .manager-review-history article{padding:5px!important}
+#dashboard #contentPanel .manager-review-fold>summary{padding:5px 0!important;font-size:9px!important}
+#dashboard #contentPanel #externalRows .table-wrap{border:1px solid var(--border);border-radius:9px}
+#dashboard #contentPanel #externalRows table{min-width:480px;font-size:9px}
+#dashboard #contentPanel #externalRows th,
+#dashboard #contentPanel #externalRows td{padding:5px 6px}
+@media(max-width:520px){
+  #dashboard #contentPanel :is(#dailyRows,#coverageRows,#sterRows,#reportRows,#externalRows,#initiativeRows,#employeeReviewRows,#superSterRows){gap:5px!important}
+  #dashboard #contentPanel .record,
+  #dashboard #contentPanel :is(.daily-history-card,.coverage-history,.employee-review-card){padding:7px!important}
+  #dashboard #contentPanel .ster-history summary{min-height:33px!important;padding:5px 7px!important}
+  #dashboard #contentPanel .ster-history-body{padding:0 7px 7px!important}
+  #dashboard #contentPanel .ster-history-items li{padding:4px 6px!important;font-size:8px!important}
+}
