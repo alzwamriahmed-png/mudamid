@@ -3324,3 +3324,171 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
   #dashboard #workSummary .summary-legend-item b,
   #dashboard #workSummary .summary-legend-value{font-size:8px!important}
 }
+
+
+/* MUDAMID adaptive internal workspaces — responsive presentation only */
+#dashboard #contentPanel{
+  width:100%;
+  max-width:1320px;
+  margin-inline:auto;
+  min-width:0;
+  padding:clamp(8px,1.5vw,18px);
+}
+#dashboard #contentPanel :is(.panel-head,.section-intro,.manager-directory-heading,.manager-priorities-head,.manager-report-heading,.manager-report-toolbar,.manager-pending-heading){
+  gap:clamp(7px,1vw,13px);
+  min-width:0;
+}
+#dashboard #contentPanel :is(.panel-head,.section-intro) h2{
+  font-size:clamp(15px,1.35vw,19px);
+  line-height:1.4;
+}
+#dashboard #contentPanel :is(.panel-head,.section-intro) p{
+  font-size:clamp(10px,.9vw,12px);
+  line-height:1.55;
+}
+#dashboard #contentPanel :is(.panel,.panel-body,.super-page-intro,.manager-workspace,.manager-navigation,.manager-priorities,.manager-summary,.manager-profile-hero,.manager-employee-overview,.manager-pending-work,.employee-awards-panel){
+  min-width:0;
+  border-radius:clamp(11px,1.1vw,16px);
+}
+#dashboard #contentPanel :is(.panel,.super-page-intro,.manager-workspace,.manager-navigation,.manager-priorities,.manager-summary,.manager-profile-hero,.manager-employee-overview,.manager-pending-work,.employee-awards-panel){
+  padding:clamp(10px,1.25vw,17px);
+}
+#dashboard #contentPanel :is(.stats-grid,.super-kpi-grid,.manager-kpis,.manager-super-kpis,.super-storage-grid){
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
+  gap:clamp(7px,1vw,12px);
+}
+#dashboard #contentPanel :is(.stat,.super-kpi,.manager-kpi){
+  min-width:0;
+  padding:clamp(9px,1vw,14px);
+  border-radius:12px;
+}
+#dashboard #contentPanel :is(.super-center-grid,.super-home-grid,.super-experience-grid,.super-report-columns,.manager-employee-list,.manager-directory-results,.employee-awards-grid){
+  gap:clamp(8px,1.1vw,14px);
+}
+#dashboard #contentPanel :is(.super-center-card,.super-home-card,.super-experience-tile,.manager-employee-card,.manager-priority-card,.manager-pending-card,.manager-global-pending-item,.manager-work-record,.daily-history-card,.employee-review-card,.employee-award-card){
+  min-width:0;
+  border-radius:12px;
+}
+#dashboard #contentPanel :is(.daily-work-form,.manager-review-form,.employee-review-reply-form,.ejada-form){
+  gap:clamp(8px,1vw,12px);
+  padding:clamp(10px,1.2vw,16px);
+  border-radius:12px;
+}
+#dashboard #contentPanel :is(input:not([type=checkbox]):not([type=radio]),select,textarea){
+  max-width:100%;
+  min-width:0;
+}
+#dashboard #contentPanel :is(.table-wrap,.manager-closed-reports,.manager-closed-list,.manager-global-pending){
+  max-width:100%;
+  min-width:0;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+#dashboard #contentPanel table{
+  width:100%;
+  min-width:560px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+#dashboard #contentPanel :is(button,.button){
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+#dashboard #contentPanel :is(.manager-tabs,.admin-tabs,.super-admin-nav,.manager-navigation){
+  min-width:0;
+}
+#dashboard #contentPanel :is(.manager-tabs,.admin-tabs,.super-admin-nav){
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+#dashboard #contentPanel :is(.manager-tabs button,.admin-tabs button,.super-admin-nav button){
+  min-height:34px;
+  padding:7px 11px;
+  font-size:clamp(10px,.9vw,12px);
+}
+#dashboard #contentPanel :is(.manager-record-meta,.daily-history-top,.daily-history-stats,.manager-pending-card-head,.manager-employee-info){
+  min-width:0;
+  flex-wrap:wrap;
+  gap:6px 10px;
+}
+#dashboard #contentPanel :is(.manager-report-actions,.report-export-actions,.account-admin-actions,.manager-directory-tools,.manager-report-toolbar){
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+}
+#dashboard #contentPanel :is(.manager-directory-search input,.manager-directory-filters select){
+  min-width:0;
+  max-width:100%;
+}
+@media(min-width:900px){
+  #dashboard #contentPanel{padding:14px 20px 22px}
+  #dashboard #contentPanel :is(.stats-grid,.super-kpi-grid,.manager-kpis){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #dashboard #contentPanel :is(.super-center-grid,.super-home-grid,.super-experience-grid,.employee-awards-grid){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  #dashboard #contentPanel{padding:7px 5px 14px}
+  #dashboard #contentPanel :is(.panel,.super-page-intro,.manager-workspace,.manager-navigation,.manager-priorities,.manager-summary,.manager-profile-hero,.manager-employee-overview,.manager-pending-work,.employee-awards-panel){
+    padding:10px;
+  }
+  #dashboard #contentPanel :is(.stats-grid,.super-kpi-grid,.manager-kpis,.super-storage-grid){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #dashboard #contentPanel :is(.super-center-grid,.super-home-grid,.super-experience-grid,.super-report-columns,.employee-awards-grid){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #dashboard #contentPanel :is(.manager-tabs,.admin-tabs,.super-admin-nav){
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #dashboard #contentPanel :is(.manager-tabs button,.admin-tabs button,.super-admin-nav button){
+    min-width:0;
+    white-space:normal;
+    line-height:1.35;
+  }
+  #dashboard #contentPanel :is(.daily-base-grid,.manager-close-fields,.manager-review-form,.employee-review-reply-form,.super-report-columns){
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #dashboard #contentPanel :is(.panel-head,.section-intro,.manager-directory-heading,.manager-report-heading){
+    align-items:flex-start;
+  }
+  #dashboard #contentPanel :is(.table-wrap table,.manager-report-table){font-size:11px}
+}
+@media(max-width:420px){
+  #dashboard #contentPanel{padding:5px 2px 12px}
+  #dashboard #contentPanel :is(.stats-grid,.super-kpi-grid,.manager-kpis,.super-storage-grid){
+    gap:6px;
+  }
+  #dashboard #contentPanel :is(.stat,.super-kpi,.manager-kpi){padding:8px;border-radius:10px}
+  #dashboard #contentPanel :is(.super-center-grid,.super-home-grid,.super-experience-grid,.super-report-columns,.employee-awards-grid){
+    grid-template-columns:minmax(0,1fr);
+    gap:7px;
+  }
+  #dashboard #contentPanel :is(.manager-tabs,.admin-tabs,.super-admin-nav){
+    gap:5px;
+  }
+  #dashboard #contentPanel :is(.manager-tabs button,.admin-tabs button,.super-admin-nav button){
+    min-height:32px;
+    padding:6px 7px;
+    font-size:10px;
+  }
+  #dashboard #contentPanel :is(.daily-base-grid,.manager-close-fields,.manager-review-form,.employee-review-reply-form){
+    grid-template-columns:minmax(0,1fr);
+  }
+  #dashboard #contentPanel :is(.manager-hero,.manager-hero-compact,.manager-priorities-head,.manager-priority-card,.manager-work-shortcut){
+    gap:8px;
+  }
+  #dashboard #contentPanel :is(.manager-employee-card,.manager-work-record,.daily-history-card,.manager-pending-card){
+    padding:9px;
+  }
+  #dashboard #contentPanel :is(.report-export-actions,.manager-report-actions,.account-admin-actions) > button{
+    flex:1 1 auto;
+  }
+}
+@media(min-width:1200px){
+  #dashboard #contentPanel :is(.super-center-grid,.super-home-grid,.super-experience-grid,.employee-awards-grid){
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
