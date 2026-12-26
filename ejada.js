@@ -278,7 +278,7 @@ async function restore(file){
    plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},k,cipher);
   }catch(e){throw new Error('كلمة المرور غير صحيحة أو أن الملف تالف')}
   let v;try{v=JSON.parse(new TextDecoder().decode(plain))}catch(e){throw new Error('تعذر فك بيانات النسخة؛ الملف غير صالح')}
-  if(v.format!=='MUDAMID_EJADA'||![1,2,3].includes(Number(v.version))||!v.data||!Array.isArray(v.data.goals))throw new Error('بيانات النسخة غير مكتملة أو غير مدعومة');
+  if(v.format!=='MUDAMID_EJADA'||![1,2,3,4].includes(Number(v.version))||!v.data||!Array.isArray(v.data.goals))throw new Error('بيانات النسخة غير مكتملة أو غير مدعومة');
   if(!confirm('سيتم استبدال بيانات مسار الإجادة المحفوظة على هذا الجهاز بالنسخة المحددة. لن تتغير بيانات خدماتي أو حسابك. هل تريد المتابعة؟'))return false;
   v.data.goals=v.data.goals.map(g=>({...g,results:Array.isArray(g.results)?g.results:[]}));
   v.data.cycles=v.data.cycles&&typeof v.data.cycles==='object'?v.data.cycles:{};
