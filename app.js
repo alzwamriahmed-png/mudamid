@@ -980,16 +980,6 @@
         });
         $('dailySaveButton').textContent='حفظ التعديلات';$('dailyCancelEdit').hidden=false;message('dailyMsg','يمكنك تعديل السجل خلال 24 ساعة ما لم تتم مراجعته.');$('dailyForm').scrollIntoView({behavior:'smooth',block:'start'});
       });
-      $('dailyRows').querySelectorAll('[data-delete-daily]').forEach(button=>button.onclick=async()=>{
-        const record=data[Number(button.dataset.deleteDaily)];if(!record||!confirm('هل تريد حذف سجل العمل هذا؟'))return;
-        button.disabled=true;
-        try{
-          const {error}=await db.from('daily_tasks').delete().eq('id',record.id);if(error)throw error;
-          const paths=Array.isArray(record.attachment_paths)?record.attachment_paths:[];
-          if(paths.length){const removed=await db.storage.from('mudamid-files').remove(paths);if(removed.error)console.warn('تعذر حذف بعض مرفقات السجل المحذوف.',removed.error);}
-          await dailyWork();
-        }catch(error){button.disabled=false;alert(error.message||'تعذر حذف السجل.');}
-      });
       for(let index=0;index<(data||[]).length;index++){
         const record=data[index],isReviewed=reviewedDailyIds.has(record.id),paths=isReviewed?[]:(Array.isArray(record.attachment_paths)?record.attachment_paths:[]),metadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
         const target=$('daily-attachments-'+index);if(!target)continue;
