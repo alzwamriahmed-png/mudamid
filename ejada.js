@@ -251,14 +251,22 @@ function entry(g,r){
  root.innerHTML='<div class="ejada-sub"><button data-do="detail" data-id="'+g.id+'">‹</button><b>ملاحظة أو شاهد للنتيجة</b></div><form id="ejadaEntryForm" class="ejada-form"><label>عنوان الملاحظة<input name="title" required maxlength="160" ></label><label>التاريخ<input name="date" type="date" value="'+today()+'" required></label><label>التفاصيل<textarea name="note" rows="3" ></textarea></label><label>شواهد اختيارية<input name="files" type="file" multiple accept="image/*,.pdf"></label><button class="primary">حفظ محلياً</button></form>';
  $('#ejadaEntryForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),files=[];for(const file of f.getAll('files'))if(file.name){if(file.size>5*1024*1024){toast('الملف أكبر من 5 MB',true);return}files.push({name:file.name,type:file.type,data:await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(file)})})}const d=await get(),goal=d.goals.find(x=>x.id===g.id),result=goal?.results.find(x=>x.id===r.id);if(!result)return;result.entries=result.entries||[];result.entries.unshift({id:id(),title:String(f.get('title')).trim(),date:String(f.get('date')),note:String(f.get('note')||''),files});await put(d);await render();const fresh=currentData.goals.find(x=>x.id===g.id);detail(fresh);toast('تم حفظ الملاحظة والشاهد على الجهاز')};
 }
-async function backup(){const p=prompt('ضع كلمة مرور للنسخة الاحتياطية (8 أحرف على الأقل)');if(p===null)return;if(p.length<8){toast('كلمة المرور قصيرة',true);return}try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt']),plain=new TextEncoder().encode(JSON.stringify({format:'MUDAMID_EJADA',version:3,data:await get()})),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain),out={format:'MUDAMID_EJADA_ENCRYPTED',version:3,salt:[...salt],iv:[...iv],cipher:[...new Uint8Array(cipher)]},url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MUDAMID-Ejada-'+today()+'.mudamid-ejada';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('تم إنشاء النسخة المشفرة')}catch(e){toast('تعذر إنشاء النسخة الاحتياطية',true)}}
+function bytesToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
+function base64ToBytes(value){const binary=atob(value);return Uint8Array.from(binary,c=>c.charCodeAt(0))}
+async function backup(){const p=prompt('أنشئ كلمة مرور للنسخة الاحتياطية (8 أحرف على الأقل). احتفظ بها لاستعادة الملف لاحقاً.');if(p===null)return;if(p.length<8){toast('كلمة المرور قصيرة؛ استخدم 8 أحرف على الأقل.',true);return}try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt']),plain=new TextEncoder().encode(JSON.stringify({format:'MUDAMID_EJADA',version:4,data:await get()})),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain),out={format:'MUDAMID_EJADA_ENCRYPTED',version:4,encryption:'AES-GCM-256',kdf:'PBKDF2-SHA256',salt:bytesToBase64(salt),iv:bytesToBase64(iv),cipher:bytesToBase64(new Uint8Array(cipher))},url=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MUDAMID-Ejada-Backup-'+today()+'.json';a.style.display='none';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);toast('تم إنشاء ملف النسخة الاحتياطية المشفّر')}catch(e){toast('تعذر إنشاء النسخة الاحتياطية: '+(e.message||'خطأ غير معروف'),true)}}
 async function restore(file){
   if(!file)throw new Error('لم يتم اختيار ملف للاستعادة');
   if(file.size===0)throw new Error('الملف المحدد فارغ');
   let x;
   try{x=JSON.parse(await file.text())}catch(e){throw new Error('تعذر قراءة الملف؛ تأكد من اختيار نسخة MUDAMID الصحيحة')}
-  if(!x||x.format!=='MUDAMID_EJADA_ENCRYPTED'||![1,2,3].includes(Number(x.version)))throw new Error('صيغة الملف غير مدعومة؛ اختر ملف النسخة الاحتياطية الأصلي');
-  if(!Array.isArray(x.salt)||x.salt.length!==16||!Array.isArray(x.iv)||x.iv.length!==12||!Array.isArray(x.cipher)||x.cipher.length<17)throw new Error('ملف النسخة غير مكتمل أو تالف');
+  if(!x||x.format!=='MUDAMID_EJADA_ENCRYPTED'||![1,2,3,4].includes(Number(x.version)))throw new Error('صيغة الملف غير مدعومة؛ اختر ملف النسخة الاحتياطية الأصلي');
+  let salt,iv,cipher;
+  try{
+   salt=Array.isArray(x.salt)?new Uint8Array(x.salt):base64ToBytes(x.salt);
+   iv=Array.isArray(x.iv)?new Uint8Array(x.iv):base64ToBytes(x.iv);
+   cipher=Array.isArray(x.cipher)?new Uint8Array(x.cipher):base64ToBytes(x.cipher);
+  }catch(e){throw new Error('تعذر قراءة بيانات التشفير في الملف')}
+  if(salt.length!==16||iv.length!==12||cipher.length<17)throw new Error('ملف النسخة غير مكتمل أو تالف');
   const p=prompt('أدخل كلمة مرور النسخة الاحتياطية نفسها التي أنشأتها عند النسخ');
   if(p===null)return false;
   if(!p.length){toast('أدخل كلمة مرور النسخة الاحتياطية',true);return false}
@@ -266,8 +274,8 @@ async function restore(file){
   let plain;
   try{
    const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
-   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new Uint8Array(x.salt),iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
-   plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x.iv)},k,new Uint8Array(x.cipher));
+   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
+   plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:iv},k,cipher);
   }catch(e){throw new Error('كلمة المرور غير صحيحة أو أن الملف تالف')}
   let v;try{v=JSON.parse(new TextDecoder().decode(plain))}catch(e){throw new Error('تعذر فك بيانات النسخة؛ الملف غير صالح')}
   if(v.format!=='MUDAMID_EJADA'||![1,2,3].includes(Number(v.version))||!v.data||!Array.isArray(v.data.goals))throw new Error('بيانات النسخة غير مكتملة أو غير مدعومة');
@@ -281,7 +289,12 @@ async function restore(file){
   return true;
  }
 async function act(b){
- const a=b.dataset.do,d=await get(),g=d.goals.find(x=>x.id===b.dataset.id);
+ const a=b.dataset.do;
+ // Open the iOS file picker directly inside the original tap handler.
+ // Any await before input.click() loses Safari's transient user activation.
+ if(a==='restore'){const input=$('#ejada-file');if(!input)return;input.value='';input.click();return}
+ if(a==='backup'){backup();return}
+ const d=await get(),g=d.goals.find(x=>x.id===b.dataset.id);
  if(a==='home'){await render();return}
  if(a==='goals-seen'){markGoalsSeen(completedGoalIds());await render();return}
  if(a==='rank-seen'){const state=d.cycle||{};state.pending=null;d.cycle=state;await put(d);await render();return}
@@ -290,8 +303,6 @@ async function act(b){
  if(a==='detail'&&g){markGoalsSeen([g.id]);await calculate();detail(currentData.goals.find(x=>x.id===g.id)||g);return}
  if(a==='entry'&&b.dataset.goal){const goal=d.goals.find(x=>x.id===b.dataset.goal),r=goal?.results.find(x=>x.id===b.dataset.result);if(goal&&r)entry(goal,r);return}
  if(a==='delete'&&g&&confirm('حذف الهدف وجميع ملاحظاته وشواهده المحلية؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);await render();toast('تم حذف الهدف من هذا الجهاز');return}
- if(a==='backup'){backup();return}
- if(a==='restore'){const input=$('#ejada-file');input.value='';input.click();return}
  if(a==='add-result'){const holder=$('#ejadaResultEditors'),count=$('#ejadaResultCount');if(holder.querySelectorAll('[data-result]').length>=20){toast('الحد الأعلى 20 نتيجة للهدف الواحد.',true);return}holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[],entries:[]}));bindResultPicker(holder.lastElementChild);if(count)count.value=holder.querySelectorAll('[data-result]').length;return}
  if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();const count=$('#ejadaResultCount');if(count)count.value=root.querySelectorAll('[data-result]').length;return}
  if(a==='remove-source-group'){const sec=b.closest('[data-result]'),panel=b.closest('[data-source-group]'),group=panel?.dataset.sourceGroup;if(!panel||!sec)return;panel.remove();const select=sec.querySelector('[data-group-select]');if(select){const g=SOURCE_GROUPS.find(x=>x.id===group);if(g){const opt=document.createElement('option');opt.value=g.id;opt.textContent=g.label;select.append(opt);}}refreshResultIndicators(sec);return}if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('input[data-source="'+source+'"]');if(ch)ch.checked=false;const group=sourceById(source)?.group,all=group&&sec.querySelector('[data-group-all="'+group+'"]');if(all)all.checked=SOURCES.filter(x=>x.group===group&&!x.excludeAll).every(x=>sec.querySelector('input[data-source="'+x.id+'"]')?.checked);return}
