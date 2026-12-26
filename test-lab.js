@@ -1,7 +1,7 @@
 'use strict';
 (function(){
 var KEY='mudamid_test_lab_v1',centers=['مركز صلالة الغربية الصحي','مركز السعادة الصحي','مركز عوقد الصحي'];
-var roles={employee:'موظف',center_admin:'مسؤول المركز',super_admin:'المسؤول العام'};
+var roles={employee:'موظف',center_admin:'مسؤول التمريض',super_admin:'المسؤول العام'};
 var $=function(id){return document.getElementById(id);};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
 var seed=function(){return {employees:[{id:'e1',name:'سالم بن أحمد',job:'مضمد',center:centers[0]},{id:'e2',name:'مريم بنت علي',job:'ممرضة',center:centers[0]},{id:'e3',name:'خالد بن سعيد',job:'مضمد',center:centers[1]}],works:[{id:1,title:'تجهيز غرفة المعاينة',detail:'تجهيز غرفتين وتوثيق الكميات',employee:'e1',center:centers[0],status:'مسجل'},{id:2,title:'دورة تعقيم أدوات',detail:'تعقيم 12 قطعة · بواسطة الجهاز',employee:'e2',center:centers[0],status:'بانتظار المراجعة'}],reports:[{id:1,title:'نقص مستلزمات تضميد',detail:'نقص شاش وقطن في غرفة المعاينة',employee:'e1',center:centers[0],status:'جديد'}],reviews:[],log:[],next:3};};
