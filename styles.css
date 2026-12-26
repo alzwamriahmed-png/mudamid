@@ -4201,3 +4201,95 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
     font-size:8px;
   }
 }
+
+
+/* Manager review workspace: attachment, text and form resilience */
+#dashboard #contentPanel:has(.manager-hero) .manager-attachments{
+  align-items:flex-start;
+  min-width:0;
+  max-width:100%;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-attachments a{
+  box-sizing:border-box;
+  max-width:100%;
+  min-height:36px;
+  padding:6px 10px;
+  gap:6px;
+  background:var(--surface);
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  text-align:center;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-attachments img{
+  max-width:100%;
+  height:auto;
+  aspect-ratio:1.22/1;
+  object-fit:cover;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-form{
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+  box-sizing:border-box;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-form :is(label,select,textarea,button){
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-form select,
+#dashboard #contentPanel:has(.manager-hero) .manager-review-form textarea{
+  width:100%;
+  line-height:1.55;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-form textarea{
+  resize:vertical;
+  overflow-wrap:anywhere;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-form button{
+  width:100%;
+  min-height:42px;
+  white-space:normal;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-history,
+#dashboard #contentPanel:has(.manager-hero) .manager-review-history-body,
+#dashboard #contentPanel:has(.manager-hero) .manager-review-history article,
+#dashboard #contentPanel:has(.manager-hero) .manager-review-reply{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-history article p,
+#dashboard #contentPanel:has(.manager-hero) .manager-review-reply p{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-review-reply a{
+  display:inline-flex;
+  max-width:100%;
+  margin-top:5px;
+  padding:5px 8px;
+  border-radius:8px;
+  background:var(--surface);
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-pending-card-head{
+  flex-wrap:wrap;
+}
+#dashboard #contentPanel:has(.manager-hero) .manager-pending-card-head>span,
+#dashboard #contentPanel:has(.manager-hero) .manager-pending-card-head>small{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+@media(max-width:600px){
+  #dashboard #contentPanel:has(.manager-hero) .manager-review-form{
+    padding:9px;
+    gap:6px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-attachments a{
+    min-height:34px;
+    padding:5px 8px;
+    font-size:10px;
+  }
+}
