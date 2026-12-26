@@ -2381,7 +2381,7 @@
     const pendingLabels={daily_task:'الأعمال اليومية',coverage_record:'غرفة المعاينة',sterilization_batch:'التعقيم',external_task:'المهام الخارجية',center_initiative:'المبادرات والإنجازات'};
     let pendingHtml='<div class="manager-pending-heading"><div><b>الأعمال التي تحتاج مراجعة</b><small>من جميع أقسام هذا الموظف</small></div><span>'+pendingWork.length+' عمل</span></div>';
     if(!pendingWork.length)pendingHtml+=notice('ممتاز! لا توجد أعمال بانتظار المراجعة.');
-    for(const item of pendingWork)pendingHtml+='<article class="manager-pending-card"><div class="manager-pending-card-head"><span>'+esc(item.title)+'</span><small>'+esc(item.date||'—')+'</small></div>'+(item.detail?'<p>'+esc(item.detail)+'</p>':'')+await attachHtml(item.paths)+'<details class="manager-review-fold" open><summary>مراجعة هذا العمل</summary>'+reviewForm(item.type,item.id)+'</details></article>';
+    for(const item of pendingWork)pendingHtml+='<article class="manager-pending-card"><div class="manager-pending-card-head"><span>'+esc(item.title)+'</span><small>'+esc(item.date||'—')+'</small></div>'+(item.detail?'<p>'+esc(item.detail)+'</p>':'')+await attachHtml(item.paths)+'<details class="manager-review-fold"><summary>مراجعة هذا العمل</summary>'+reviewForm(item.type,item.id)+'</details></article>';
     const dailyPhotoCounts=new Map();
     for(const record of daily.data||[])if(!reviewedDailyIds.has(record.id))for(const path of record.attachment_paths||[])if(path)dailyPhotoCounts.set(path,(dailyPhotoCounts.get(path)||0)+1);
     html+='<details class="manager-section-fold" data-employee-section="daily"><summary><span>الأعمال اليومية</span><span class="manager-section-count">'+daily.data.length+' سجل</span></summary><div class="manager-section-content">';
