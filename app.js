@@ -2905,7 +2905,7 @@
     }).catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261225-ejada-services-layout-v2',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261226-prelaunch-audit-v1',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
@@ -2949,7 +2949,7 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const currentWorkerUrl=new URL('./sw.js?v=20261225-ejada-services-layout-v2',location.href).href;
+      const currentWorkerUrl=new URL('./sw.js?v=20261226-prelaunch-audit-v1',location.href).href;
       const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
