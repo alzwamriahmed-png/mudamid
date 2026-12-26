@@ -34,7 +34,7 @@ const statusFor=value=>value>=80?'green':value>=35?'yellow':'red';
 const statusLabel=s=>s==='green'?'تحقق المستهدف':s==='yellow'?'قريب من الهدف':'بحاجة إلى تحسين';
 function db(){return dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE))r.result.createObjectStore(STORE)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
 async function get(){const d=await db();return new Promise((ok,no)=>{const r=d.transaction(STORE).objectStore(STORE).get(KEY);r.onsuccess=()=>{const v=r.result||{goals:[]};v.goals=(v.goals||[]).map(g=>{if(Array.isArray(g.results))return g;return {...g,weight:num(g.weight),periodStart:g.periodStart||defaultFrom,periodEnd:g.periodEnd||defaultTo,results:[{id:id(),title:g.result||'متابعة الإنجاز السابق',weight:100,target:num(g.target),unit:g.unit||'وحدة',warningAt:60,successAt:100,indicators:[{id:id(),source:'manual',label:'القيمة المسجلة سابقاً',target:num(g.target),actual:num(g.actual),weight:100,unit:g.unit||'وحدة'}],entries:g.entries||[]}]}});v.cycles=v.cycles&&typeof v.cycles==='object'?v.cycles:{};const employeeKey=String(window.MudamidCurrentEmployeeId||'device');if(!v.cycles[employeeKey]&&v.cycle&&Object.keys(v.cycles).length===0)v.cycles[employeeKey]=v.cycle;v.cycle=v.cycles[employeeKey]||{stage:0,rank:null,history:[],pending:null,completed:false};ok(v)};r.onerror=()=>no(r.error)})}
-async function put(v){const employeeKey=String(window.MudamidCurrentEmployeeId||'device');v.cycles=v.cycles&&typeof v.cycles==='object'?v.cycles:{};if(v.cycle)v.cycles[employeeKey]=v.cycle;delete v.cycle;const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,KEY);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function put(v){const employeeKey=String(window.MudamidCurrentEmployeeId||'device');v.cycles=v.cycles&&typeof v.cycles==='object'?v.cycles:{};if(v.cycle)v.cycles[employeeKey]=v.cycle;delete v.cycle;const d=await db();return new Promise((ok,no)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(v,KEY);t.oncomplete=()=>ok(true);t.onerror=()=>no(t.error||new Error('تعذر حفظ البيانات'));t.onabort=()=>no(t.error||new Error('تم إلغاء حفظ البيانات'))})}
 function toast(t,error=false){let n=document.getElementById('ejadaToast');if(!n){n=document.createElement('div');n.id='ejadaToast';n.className='mudamid-toast';document.body.append(n)}n.classList.toggle('is-error',error);n.innerHTML='<span class="'+(error?'mudamid-toast-symbol':'mudamid-toast-check')+'">'+(error?'!':'✓')+'</span>'+esc(t);n.classList.add('is-visible');clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove('is-visible'),2200)}
 function indicatorValue(ind,data){
  if(ind.source==='manual')return num(ind.actual);
@@ -127,7 +127,7 @@ async function render(){
  rankCongrats+goalCongrats+
  '<div class="ejada-toolbar"><b>أهدافي الرئيسية</b><button class="primary" data-do="new">＋ إضافة هدف</button></div>'+
  (n?'<div class="ejada-goals">'+goals.map(g=>'<article class="ejada-goal-card '+(goalProgress(g)>=100?'ejada-goal-achieved':'')+'"><div class="ejada-goal-head"><div><b>'+esc(g.title)+'</b><small>وزن الهدف '+num(g.weight)+'% · '+(g.results||[]).length+' نتائج رئيسية</small></div><strong>'+(goalProgress(g)>=100?'✅ ':'')+Math.round(goalProgress(g))+'%</strong></div><div class="ejada-track"><i style="width:'+Math.min(100,goalProgress(g))+'%"></i></div><div class="ejada-result-list">'+(g._results||[]).map(resultMarkup).join('')+'</div><div class="ejada-card-actions"><button data-do="detail" data-id="'+g.id+'">متابعة الهدف</button><button data-do="edit" data-id="'+g.id+'">تعديل</button><button class="ejada-card-delete" data-do="delete" data-id="'+g.id+'">حذف</button></div></article>').join('')+'</div>':'<div class="ejada-empty"><b>ابدأ بهدفك الرئيسي</b><small>اكتب الهدف ووزنه، ثم أضف النتائج واربطها بمؤشرات من سجلات أعمالك.</small><button class="primary" data-do="new">إضافة أول هدف</button></div>')+
- '<footer class="ejada-tools"><button data-do="backup">نسخ احتياطي</button><button data-do="restore">استعادة ملف</button><input type="file" id="ejada-file" accept=".mudamid-ejada" hidden></footer><p class="ejada-note">تُحفظ الأهداف والأوزان والإعدادات والشواهد محلياً على هذا الجهاز.</p>';
+ '<footer class="ejada-tools"><button data-do="backup">نسخ احتياطي</button><button data-do="restore">استعادة ملف</button><input type="file" id="ejada-file" accept=".mudamid-ejada,.json,application/json" hidden></footer><p class="ejada-note">تُحفظ الأهداف والأوزان والإعدادات والشواهد محلياً على هذا الجهاز.</p>';
 }
 function indicatorRow(i){
  const src=sourceById(i.source)||{id:i.source,label:i.label||'مؤشر يدوي',unit:i.unit||'وحدة'};
@@ -252,7 +252,34 @@ function entry(g,r){
  $('#ejadaEntryForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),files=[];for(const file of f.getAll('files'))if(file.name){if(file.size>5*1024*1024){toast('الملف أكبر من 5 MB',true);return}files.push({name:file.name,type:file.type,data:await new Promise((ok,no)=>{const rd=new FileReader();rd.onload=()=>ok(rd.result);rd.onerror=no;rd.readAsDataURL(file)})})}const d=await get(),goal=d.goals.find(x=>x.id===g.id),result=goal?.results.find(x=>x.id===r.id);if(!result)return;result.entries=result.entries||[];result.entries.unshift({id:id(),title:String(f.get('title')).trim(),date:String(f.get('date')),note:String(f.get('note')||''),files});await put(d);await render();const fresh=currentData.goals.find(x=>x.id===g.id);detail(fresh);toast('تم حفظ الملاحظة والشاهد على الجهاز')};
 }
 async function backup(){const p=prompt('ضع كلمة مرور للنسخة الاحتياطية (8 أحرف على الأقل)');if(p===null)return;if(p.length<8){toast('كلمة المرور قصيرة',true);return}try{const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt']),plain=new TextEncoder().encode(JSON.stringify({format:'MUDAMID_EJADA',version:3,data:await get()})),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain),out={format:'MUDAMID_EJADA_ENCRYPTED',version:3,salt:[...salt],iv:[...iv],cipher:[...new Uint8Array(cipher)]},url=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='MUDAMID-Ejada-'+today()+'.mudamid-ejada';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);toast('تم إنشاء النسخة المشفرة')}catch(e){toast('تعذر إنشاء النسخة الاحتياطية',true)}}
-async function restore(file){try{const x=JSON.parse(await file.text());if(x.format!=='MUDAMID_EJADA_ENCRYPTED'||![1,2,3].includes(x.version))throw Error('ملف غير صالح');const p=prompt('أدخل كلمة مرور النسخة');if(p===null)return;const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new Uint8Array(x.salt),iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x.iv)},k,new Uint8Array(x.cipher)),v=JSON.parse(new TextDecoder().decode(plain));if(v.format!=='MUDAMID_EJADA'||![1,2,3].includes(v.version)||!Array.isArray(v.data?.goals))throw Error('بيانات النسخة غير مكتملة');if(!confirm('سيتم استبدال بيانات مسار الإجادة على هذا الجهاز بالنسخة المحددة. هل تريد المتابعة؟'))return;v.data.cycle=v.data.cycle||{stage:0,rank:null,history:[],pending:null,completed:false};await put(v.data);await render();toast('تمت الاستعادة')}catch(e){toast('تعذرت الاستعادة: كلمة مرور خاطئة أو ملف تالف',true)}}
+async function restore(file){
+  if(!file)throw new Error('لم يتم اختيار ملف للاستعادة');
+  if(file.size===0)throw new Error('الملف المحدد فارغ');
+  let x;
+  try{x=JSON.parse(await file.text())}catch(e){throw new Error('تعذر قراءة الملف؛ تأكد من اختيار نسخة MUDAMID الصحيحة')}
+  if(!x||x.format!=='MUDAMID_EJADA_ENCRYPTED'||![1,2,3].includes(Number(x.version)))throw new Error('صيغة الملف غير مدعومة؛ اختر ملف النسخة الاحتياطية الأصلي');
+  if(!Array.isArray(x.salt)||x.salt.length!==16||!Array.isArray(x.iv)||x.iv.length!==12||!Array.isArray(x.cipher)||x.cipher.length<17)throw new Error('ملف النسخة غير مكتمل أو تالف');
+  const p=prompt('أدخل كلمة مرور النسخة الاحتياطية نفسها التي أنشأتها عند النسخ');
+  if(p===null)return false;
+  if(!p.length){toast('أدخل كلمة مرور النسخة الاحتياطية',true);return false}
+  if(!crypto?.subtle)throw new Error('التشفير غير مدعوم في هذا المتصفح؛ افتح التطبيق عبر Safari محدّث');
+  let plain;
+  try{
+   const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']);
+   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:new Uint8Array(x.salt),iterations:180000,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
+   plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x.iv)},k,new Uint8Array(x.cipher));
+  }catch(e){throw new Error('كلمة المرور غير صحيحة أو أن الملف تالف')}
+  let v;try{v=JSON.parse(new TextDecoder().decode(plain))}catch(e){throw new Error('تعذر فك بيانات النسخة؛ الملف غير صالح')}
+  if(v.format!=='MUDAMID_EJADA'||![1,2,3].includes(Number(v.version))||!v.data||!Array.isArray(v.data.goals))throw new Error('بيانات النسخة غير مكتملة أو غير مدعومة');
+  if(!confirm('سيتم استبدال بيانات مسار الإجادة المحفوظة على هذا الجهاز بالنسخة المحددة. لن تتغير بيانات خدماتي أو حسابك. هل تريد المتابعة؟'))return false;
+  v.data.goals=v.data.goals.map(g=>({...g,results:Array.isArray(g.results)?g.results:[]}));
+  v.data.cycles=v.data.cycles&&typeof v.data.cycles==='object'?v.data.cycles:{};
+  v.data.cycle=v.data.cycle&&typeof v.data.cycle==='object'?v.data.cycle:{stage:0,rank:null,history:[],pending:null,completed:false};
+  await put(v.data);
+  await render();
+  toast('تمت استعادة بيانات مسار الإجادة بنجاح');
+  return true;
+ }
 async function act(b){
  const a=b.dataset.do,d=await get(),g=d.goals.find(x=>x.id===b.dataset.id);
  if(a==='home'){await render();return}
@@ -264,7 +291,7 @@ async function act(b){
  if(a==='entry'&&b.dataset.goal){const goal=d.goals.find(x=>x.id===b.dataset.goal),r=goal?.results.find(x=>x.id===b.dataset.result);if(goal&&r)entry(goal,r);return}
  if(a==='delete'&&g&&confirm('حذف الهدف وجميع ملاحظاته وشواهده المحلية؟')){d.goals=d.goals.filter(x=>x.id!==g.id);await put(d);await render();toast('تم حذف الهدف من هذا الجهاز');return}
  if(a==='backup'){backup();return}
- if(a==='restore'){$('#ejada-file').click();return}
+ if(a==='restore'){const input=$('#ejada-file');input.value='';input.click();return}
  if(a==='add-result'){const holder=$('#ejadaResultEditors'),count=$('#ejadaResultCount');if(holder.querySelectorAll('[data-result]').length>=20){toast('الحد الأعلى 20 نتيجة للهدف الواحد.',true);return}holder.insertAdjacentHTML('beforeend',resultForm({id:id(),title:'',weight:0,warningAt:35,successAt:80,indicators:[],entries:[]}));bindResultPicker(holder.lastElementChild);if(count)count.value=holder.querySelectorAll('[data-result]').length;return}
  if(a==='remove-result'){if(root.querySelectorAll('[data-result]').length<=1){toast('يجب الاحتفاظ بنتيجة واحدة على الأقل.',true);return}b.closest('[data-result]').remove();const count=$('#ejadaResultCount');if(count)count.value=root.querySelectorAll('[data-result]').length;return}
  if(a==='remove-source-group'){const sec=b.closest('[data-result]'),panel=b.closest('[data-source-group]'),group=panel?.dataset.sourceGroup;if(!panel||!sec)return;panel.remove();const select=sec.querySelector('[data-group-select]');if(select){const g=SOURCE_GROUPS.find(x=>x.id===group);if(g){const opt=document.createElement('option');opt.value=g.id;opt.textContent=g.label;select.append(opt);}}refreshResultIndicators(sec);return}if(a==='remove-indicator'){const row=b.closest('[data-indicator]'),sec=b.closest('[data-result]');const source=row.dataset.source;row.remove();const ch=sec.querySelector('input[data-source="'+source+'"]');if(ch)ch.checked=false;const group=sourceById(source)?.group,all=group&&sec.querySelector('[data-group-all="'+group+'"]');if(all)all.checked=SOURCES.filter(x=>x.group===group&&!x.excludeAll).every(x=>sec.querySelector('input[data-source="'+x.id+'"]')?.checked);return}
@@ -272,7 +299,7 @@ async function act(b){
 async function open(){
  const p=document.getElementById('contentPanel');p.hidden=false;p.innerHTML='<div class="ejada-panel"></div>';root=p.firstElementChild;
  root.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b)act(b).catch(x=>toast(x.message||'حدث خطأ',true))});
- root.addEventListener('change',e=>{if(e.target.id==='ejada-file'&&e.target.files[0])restore(e.target.files[0])});
+ root.addEventListener('change',e=>{if(e.target.id==='ejada-file'){const input=e.target,file=input.files?.[0];if(!file)return;restore(file).catch(err=>toast(err.message||'تعذرت استعادة النسخة',true)).finally(()=>{input.value=''});}});
  try{await render()}catch(e){root.textContent='تعذر فتح مسار الإجادة. بقية أقسام التطبيق لم تتأثر.';console.error(e)}
 }
 window.MudamidEjada={open,check:checkAwards,dismissCongrats};
