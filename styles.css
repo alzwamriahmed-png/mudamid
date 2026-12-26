@@ -4082,3 +4082,122 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
     transition:none!important;
   }
 }
+
+
+/* Employee file: clearer pending queue and responsive profile details */
+#dashboard #contentPanel .manager-profile-hero{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:10px 13px;
+}
+#dashboard #contentPanel .manager-profile-hero .manager-profile-identity{
+  flex:1 1 190px;
+  min-width:0;
+}
+#dashboard #contentPanel .manager-profile-hero .manager-profile-active{
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+#dashboard #contentPanel .manager-overview-premium{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#dashboard #contentPanel .manager-overview-premium>button{
+  min-width:0;
+  width:100%;
+  display:grid;
+  justify-items:start;
+  align-content:center;
+  gap:3px;
+  padding:10px 12px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--surface);
+  color:var(--text);
+  text-align:right;
+  cursor:pointer;
+}
+#dashboard #contentPanel .manager-overview-premium>button:focus-visible,
+#dashboard #contentPanel .manager-pending-card :is(button,summary,select,textarea):focus-visible,
+#dashboard #contentPanel .manager-section-fold>summary:focus-visible,
+#dashboard #contentPanel .manager-review-fold>summary:focus-visible{
+  outline:3px solid rgba(36,112,91,.28);
+  outline-offset:2px;
+}
+#dashboard #contentPanel .manager-pending-work{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+}
+#dashboard #contentPanel .manager-pending-heading{
+  grid-column:1/-1;
+}
+#dashboard #contentPanel .manager-pending-card{
+  min-width:0;
+  margin:0;
+}
+#dashboard #contentPanel .manager-pending-card .manager-review-form{
+  min-width:0;
+}
+#dashboard #contentPanel .manager-pending-card .manager-review-form button{
+  min-height:42px;
+}
+@media(min-width:760px){
+  #dashboard #contentPanel .manager-pending-work{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  #dashboard #contentPanel .manager-profile-hero{
+    padding:20px!important;
+  }
+  #dashboard #contentPanel .manager-profile-hero .manager-avatar{
+    width:56px;height:56px;flex-basis:56px;
+  }
+  #dashboard #contentPanel .manager-profile-hero .manager-profile-identity h3{
+    font-size:18px;
+  }
+  #dashboard #contentPanel .manager-overview-premium{
+    gap:10px;
+  }
+  #dashboard #contentPanel .manager-overview-premium>div,
+  #dashboard #contentPanel .manager-overview-premium>button{
+    min-height:100px;
+    padding:14px 16px;
+  }
+  #dashboard #contentPanel .manager-overview-premium b{
+    font-size:24px;
+  }
+}
+@media(max-width:390px){
+  #dashboard #contentPanel .manager-profile-hero{
+    gap:8px;
+    padding:10px!important;
+  }
+  #dashboard #contentPanel .manager-profile-hero .manager-avatar{
+    width:40px;height:40px;flex-basis:40px;
+  }
+  #dashboard #contentPanel .manager-profile-hero .manager-profile-identity h3{
+    font-size:13px;
+    overflow-wrap:anywhere;
+  }
+  #dashboard #contentPanel .manager-profile-hero .manager-profile-identity p,
+  #dashboard #contentPanel .manager-profile-hero .manager-profile-identity small{
+    font-size:9px;
+    overflow-wrap:anywhere;
+  }
+  #dashboard #contentPanel .manager-overview-premium{
+    gap:5px;
+  }
+  #dashboard #contentPanel .manager-overview-premium>div,
+  #dashboard #contentPanel .manager-overview-premium>button{
+    min-height:76px;
+    padding:7px 6px;
+  }
+  #dashboard #contentPanel .manager-overview-premium b{
+    font-size:17px;
+  }
+  #dashboard #contentPanel .manager-overview-premium span:last-child{
+    font-size:8px;
+  }
+}
