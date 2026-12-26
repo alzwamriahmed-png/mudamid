@@ -548,7 +548,7 @@
     if(identifier.length<2){message('recoveryRequestMessage','أدخل اسم المستخدم أو الرقم الوظيفي أو البريد الإلكتروني.',true);return;}
     busy(form,true,'جارٍ إرسال الطلب...');
     try{
-      const {data,error}=await db.rpc('mudamid_request_password_recovery',{p_identifier:identifier});
+      const {data,error}=await db.functions.invoke('mudamid-password-recovery-request',{body:{action:'request',identifier}});
       if(error)throw error;
       recoveryTicket=data?.ticket||null;
       message('recoveryRequestMessage','إذا كان الحساب نشطاً ومطابقاً، فسيتم إرسال الطلب إلى مسؤول التمريض بعد تأكيدك. لا تكشف هذه الرسالة ما إذا كان الحساب موجوداً.');
@@ -561,7 +561,7 @@
     if(!recoveryTicket){message('recoveryRequestMessage','انتهت جلسة الطلب. أعد إرسال الطلب.',true);return;}
     $('recoveryConfirmRequest').disabled=true;
     try{
-      const {error}=await db.rpc('mudamid_confirm_password_recovery',{p_ticket:recoveryTicket});
+      const {error}=await db.functions.invoke('mudamid-password-recovery-request',{body:{action:'confirm',ticket:recoveryTicket}});
       if(error)throw error;
       recoveryTicket=null;
       message('recoveryRequestMessage','تم استلام تأكيدك. ستتم مراجعة الطلب من المسؤول المختص حسب نوع الحساب، ولن يصدر الرمز قبل التحقق من هويتك وصفـتك الوظيفية.');
