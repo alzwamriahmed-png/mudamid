@@ -822,10 +822,11 @@
       '<div id="dailyCameraPanel" class="daily-camera-panel" hidden><video id="dailyCameraVideo" autoplay playsinline muted></video><img id="dailyCameraPreview" alt="معاينة الصورة قبل اعتمادها" hidden>'+
       '<div class="inline-actions"><button type="button" class="primary small-btn" id="dailyCapture">التقاط الصورة</button><button type="button" class="outline small-btn" id="dailyRetake" hidden>إعادة التصوير</button><button type="button" class="primary small-btn" id="dailyConfirmPhoto" hidden>اعتماد الصورة</button><button type="button" class="outline small-btn" id="dailyCameraClose">إغلاق الكاميرا</button></div></div>'+
       '<div id="dailyPhotoQueue" class="daily-photo-queue"></div></section>'+
-      '<button class="primary" type="submit">حفظ سجل العمل</button><p id="dailyMsg" class="hint"></p></form>'+
+      '<div class="daily-form-actions"><button class="primary" type="submit" id="dailySaveButton">حفظ سجل العمل</button><button class="outline small-btn" type="button" id="dailyCancelEdit" hidden>إلغاء التعديل</button></div><p id="dailyMsg" class="hint"></p></form>'+
       '<div class="daily-history-heading"><div><h3>سجلاتي السابقة</h3><small>عرض مختصر ومنظم لأعمالك المسجلة</small></div></div><div id="dailyRows">'+notice('جارٍ التحميل...')+'</div>');
     let cameraStream=null,previewUrl=null,capturedFile=null,capturedAt=null;
     const pendingPhotos=[];
+    let editingDailyId=null,editingDailyOriginalPaths=[],editingDailyOriginalMetadata=[];
     const stopDailyCamera=()=>{
       if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
       const video=$('dailyCameraVideo');if(video)video.srcObject=null;
@@ -920,17 +921,24 @@
           const path=await uploadDailyAttachment(photo.file);
           uploaded.push(path);metadata.push({path,captured_at:photo.capturedAt});
         }
-        const {error}=await db.from('daily_tasks').insert({
+        const payload={
           employee_id:employee.id,task_title:'عمل يومي',task_description:null,
           task_date:$('dDate').value,
           room_preparation_count:Number($('dRooms').value),
           cotton_quantity:Number($('dCotton').value),
           gauze_quantity:Number($('dGauze').value),
           additional_work:null,additional_work_items:extraItems,
-          attachment_paths:uploaded,attachment_metadata:metadata,notes:null
-        });
-        if(error)throw error;
+          attachment_paths:[...editingDailyOriginalPaths,...uploaded],
+          attachment_metadata:[...editingDailyOriginalMetadata,...metadata],notes:null
+        };
+        const result=editingDailyId
+          ?await db.from('daily_tasks').update(payload).eq('id',editingDailyId).select('id').maybeSingle()
+          :await db.from('daily_tasks').insert(payload);
+        if(result.error)throw result.error;
+        if(editingDailyId&&!result.data)throw new Error('لم يتم تعديل السجل؛ ربما انتهت مهلة التعديل أو تمت مراجعته.');
         pendingPhotos.forEach(photo=>URL.revokeObjectURL(photo.previewUrl));
+        editingDailyId=null;editingDailyOriginalPaths=[];editingDailyOriginalMetadata=[];
+        $('dailySaveButton').textContent='حفظ سجل العمل';$('dailyCancelEdit').hidden=true;
         message('dailyMsg','تم حفظ سجل العمل والأعمال الإضافية والصور.');
         await dailyWork();
       }catch(error){
@@ -954,8 +962,34 @@
         const legacy=record.additional_work?'<p class="daily-legacy-extra"><b>أعمال إضافية:</b> '+esc(record.additional_work)+'</p>':'';
         const extraHtml=extras.length?'<div class="daily-history-extras">'+extras.map(item=>'<span><b>'+esc(item.name||'عمل إضافي')+'</b>'+(item.kind==='note'||item.note?'<small>'+esc(item.note||'')+'</small>':'<strong>'+Number(item.quantity||0)+'</strong>')+'</span>').join('')+'</div>':'';
         const dateText=new Date(record.created_at||record.task_date+'T00:00:00+04:00').toLocaleString('ar-OM',{timeZone:'Asia/Muscat',dateStyle:'medium',timeStyle:'short'});
-        return '<article class="daily-history-card"><div class="daily-history-top"><b>'+esc(record.task_date)+'</b><small>حُفظ في '+esc(dateText)+'</small></div><div class="daily-history-stats"><span><strong>'+Number(record.room_preparation_count||0)+'</strong><small>غرف</small></span><span><strong>'+Number(record.cotton_quantity||0)+'</strong><small>قطن</small></span><span><strong>'+Number(record.gauze_quantity||0)+'</strong><small>شاش</small></span></div>'+extraHtml+legacy+'<div id="daily-attachments-'+index+'" class="daily-history-photos"></div></article>';
+        const canChange=!reviewedDailyIds.has(record.id)&&Date.now()-new Date(record.created_at||record.task_date+'T00:00:00+04:00').getTime()<=24*60*60*1000;
+        return '<article class="daily-history-card"><div class="daily-history-top"><b>'+esc(record.task_date)+'</b><small>حُفظ في '+esc(dateText)+'</small></div><div class="daily-history-stats"><span><strong>'+Number(record.room_preparation_count||0)+'</strong><small>غرف</small></span><span><strong>'+Number(record.cotton_quantity||0)+'</strong><small>قطن</small></span><span><strong>'+Number(record.gauze_quantity||0)+'</strong><small>شاش</small></span></div>'+extraHtml+legacy+(canChange?'<div class="inline-actions daily-record-actions"><button type="button" class="outline small-btn" data-edit-daily="'+index+'">تعديل</button><button type="button" class="text-button" data-delete-daily="'+index+'">حذف</button></div>':'')+'<div id="daily-attachments-'+index+'" class="daily-history-photos"></div></article>';
       }).join(''):notice('لا توجد سجلات مسجلة حتى الآن.');
+      $('dailyCancelEdit').onclick=()=>{editingDailyId=null;editingDailyOriginalPaths=[];editingDailyOriginalMetadata=[];$('dailyForm').reset();$('dailyExtraItems').replaceChildren();$('dailySaveButton').textContent='حفظ سجل العمل';$('dailyCancelEdit').hidden=true;message('dailyMsg','تم إلغاء التعديل.');};
+      $('dailyRows').querySelectorAll('[data-edit-daily]').forEach(button=>button.onclick=()=>{
+        const record=data[Number(button.dataset.editDaily)];if(!record)return;
+        editingDailyId=record.id;editingDailyOriginalPaths=Array.isArray(record.attachment_paths)?record.attachment_paths:[];editingDailyOriginalMetadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
+        $('dDate').value=record.task_date;$('dRooms').value=Number(record.room_preparation_count||0);$('dCotton').value=Number(record.cotton_quantity||0);$('dGauze').value=Number(record.gauze_quantity||0);
+        $('dailyExtraItems').replaceChildren();
+        (Array.isArray(record.additional_work_items)?record.additional_work_items:[]).forEach(extra=>{
+          $('dailyAddExtra').click();const item=$('dailyExtraItems').lastElementChild;
+          item.querySelector('.daily-extra-name').value=extra.name||'';
+          const kind=item.querySelector('.daily-extra-type');kind.value=extra.kind==='note'?'note':'count';kind.dispatchEvent(new Event('change'));
+          if(kind.value==='note')item.querySelector('.daily-extra-note-value').value=extra.note||'';
+          else item.querySelector('.daily-extra-quantity').value=Number(extra.quantity||0);
+        });
+        $('dailySaveButton').textContent='حفظ التعديلات';$('dailyCancelEdit').hidden=false;message('dailyMsg','يمكنك تعديل السجل خلال 24 ساعة ما لم تتم مراجعته.');$('dailyForm').scrollIntoView({behavior:'smooth',block:'start'});
+      });
+      $('dailyRows').querySelectorAll('[data-delete-daily]').forEach(button=>button.onclick=async()=>{
+        const record=data[Number(button.dataset.deleteDaily)];if(!record||!confirm('هل تريد حذف سجل العمل هذا؟'))return;
+        button.disabled=true;
+        try{
+          const {error}=await db.from('daily_tasks').delete().eq('id',record.id);if(error)throw error;
+          const paths=Array.isArray(record.attachment_paths)?record.attachment_paths:[];
+          if(paths.length){const removed=await db.storage.from('mudamid-files').remove(paths);if(removed.error)console.warn('تعذر حذف بعض مرفقات السجل المحذوف.',removed.error);}
+          await dailyWork();
+        }catch(error){button.disabled=false;alert(error.message||'تعذر حذف السجل.');}
+      });
       for(let index=0;index<(data||[]).length;index++){
         const record=data[index],isReviewed=reviewedDailyIds.has(record.id),paths=isReviewed?[]:(Array.isArray(record.attachment_paths)?record.attachment_paths:[]),metadata=Array.isArray(record.attachment_metadata)?record.attachment_metadata:[];
         const target=$('daily-attachments-'+index);if(!target)continue;
