@@ -1,14 +1,14 @@
-const CACHE_NAME = "mudamid-shell-20261226-prelaunch-audit-v4";
+const CACHE_NAME = "mudamid-shell-20261226-prelaunch-audit-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=20261225-awards-optional-v1",
   "./supabase.js",
-  "./app.js?v=20261226-prelaunch-audit-v4",
+  "./app.js?v=20261226-prelaunch-audit-v5",
   "./ejada.js?v=20261226-ejada-restore-v4",
-  "./manifest.webmanifest?v=20261226-prelaunch-audit-v4",
-  "./assets/apple-touch-icon.png?v=20261226-prelaunch-audit-v4",
-  "./assets/mudamid-icon.svg?v=20261226-prelaunch-audit-v4"
+  "./manifest.webmanifest?v=20261226-prelaunch-audit-v5",
+  "./assets/apple-touch-icon.png?v=20261226-prelaunch-audit-v5",
+  "./assets/mudamid-icon.svg?v=20261226-prelaunch-audit-v5"
 ];
 
 self.addEventListener("message", event => {
