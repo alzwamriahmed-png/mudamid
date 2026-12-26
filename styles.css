@@ -3964,3 +3964,121 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
 .ejada-rank-congrats button{justify-self:start;margin-top:4px;padding:6px 10px;border:1px solid #d9b95e;border-radius:9px;background:#fff8df;color:#80590b;font:inherit;font-size:10px}
 
 .employee-award-optional{display:inline-flex;width:max-content;align-items:center;padding:2px 7px;border-radius:999px;background:rgba(59,130,246,.09);color:#2563a6;font-size:8px;font-weight:700;line-height:1.5}
+
+
+/* MUDAMID center-admin responsive refinement — desktop, tablet and keyboard */
+#dashboard #contentPanel:has(.manager-hero){
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+}
+#dashboard #contentPanel:has(.manager-hero) *{
+  min-width:0;
+}
+#dashboard #contentPanel:has(.manager-hero) :is(input,select,textarea,button){
+  max-width:100%;
+  box-sizing:border-box;
+}
+#dashboard #contentPanel:has(.manager-hero) :is(.manager-tabs button,.manager-directory-filters button,.manager-priority-card,.manager-employee-card):focus-visible{
+  outline:3px solid rgba(36,112,91,.28);
+  outline-offset:2px;
+}
+@media (min-width: 701px){
+  #dashboard #contentPanel:has(.manager-hero) .manager-tabs{
+    flex-wrap:wrap;
+    overflow:visible;
+    gap:8px;
+    padding:4px 0 12px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-tabs button{
+    flex:0 1 auto;
+    white-space:normal;
+    line-height:1.4;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-priorities-list{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-directory-tools{
+    grid-template-columns:minmax(240px,.9fr) minmax(0,1.6fr);
+    align-items:center;
+    gap:10px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-directory-filters{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-list{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-card{
+    height:100%;
+  }
+}
+@media (min-width: 1024px){
+  #dashboard #contentPanel:has(.manager-hero){
+    padding:clamp(18px,2vw,28px);
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-hero{
+    min-height:116px;
+    padding:clamp(20px,2.2vw,30px);
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-hero h2{
+    font-size:clamp(22px,2vw,30px);
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-priorities-list{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-kpis{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:12px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-kpi{
+    min-height:94px;
+    padding:14px 16px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-kpi small{
+    font-size:11px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-kpi b{
+    font-size:clamp(22px,2vw,29px);
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-directory-heading h3{
+    font-size:18px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-directory-heading p{
+    font-size:12px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-list{
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:11px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-card{
+    min-height:78px;
+    padding:12px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-info b{
+    font-size:13px;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-info small{
+    font-size:10px;
+  }
+}
+@media (hover:hover) and (min-width:701px){
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-card,
+  #dashboard #contentPanel:has(.manager-hero) .manager-priority-card{
+    transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease;
+  }
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-card:hover,
+  #dashboard #contentPanel:has(.manager-hero) .manager-priority-card:hover{
+    border-color:#b9d4c5;
+    box-shadow:0 5px 16px rgba(28,84,57,.08);
+    transform:translateY(-1px);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #dashboard #contentPanel:has(.manager-hero) .manager-employee-card,
+  #dashboard #contentPanel:has(.manager-hero) .manager-priority-card{
+    transition:none!important;
+  }
+}
