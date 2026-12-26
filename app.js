@@ -2013,7 +2013,7 @@
           pendingItems.push({owner,type,id,title,date,detail});
         };
         (daily.data||[]).forEach(r=>pushPending(r.employee_id,'daily_task',r.id,'عمل يومي',r.task_date,[Number(r.room_preparation_count||0)+' غرف',Number(r.cotton_quantity||0)+' قطن',Number(r.gauze_quantity||0)+' شاش',r.additional_work,r.notes].filter(Boolean).join(' · ')));
-        (coverage.data||[]).forEach(r=>pushPending(r.employee_id,'coverage_record',r.id,'غرفة المعاينة',r.coverage_date,[(r.coverage_type==='assistance'?'مساعدة':'تغطية'),r.patients_count!=null?Number(r.patients_count)+' مريض':r.patients_range,String(r.start_time||'').slice(0,5)+'–'+String(r.end_time||'').slice(0,5),r.notes].filter(Boolean).join(' · ')));
+        (coverage.data||[]).forEach(r=>pushPending(r.employee_id,'coverage_record',r.id,'غرفة المعاينة',r.coverage_date,[(r.coverage_type==='assistance'?'مساعدة':'تغطية'),coveragePatientsText(r.patients_range,r.patients_count),coveragePercentText(r.patients_range,r.patients_count),String(r.start_time||'').slice(0,5)+'–'+String(r.end_time||'').slice(0,5),r.notes].filter(Boolean).join(' · ')));
         const globalBatches=new Map();(ster.data||[]).forEach(r=>{if(!r.batch_id)return;if(!globalBatches.has(r.batch_id))globalBatches.set(r.batch_id,[]);globalBatches.get(r.batch_id).push(r);});
         globalBatches.forEach((items,batchId)=>{const r=items[0];pushPending(r.employee_id,'sterilization_batch',batchId,'دورة تعقيم',r.sterilization_date,items.map(x=>x.item_name+' · '+Number(x.quantity)+' قطعة').join('، '));});
         (external.data||[]).forEach(r=>pushPending(r.employee_id,'external_task',r.id,'مهمة خارجية',r.task_date,[r.task_title,r.destination,r.task_description,r.notes].filter(Boolean).join(' · ')));
