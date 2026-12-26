@@ -210,7 +210,7 @@
   function loadSuperAdminTestLab(){
     if(window.MudamidTestLab||document.querySelector('script[data-mudamid-test-lab]'))return;
     const script=document.createElement('script');
-    script.src='./test-lab.js?v=20261226-prelaunch-audit-v5';
+    script.src='./test-lab.js?v=20261226-05';
     script.async=true;
     script.dataset.mudamidTestLab='true';
     script.onerror=()=>console.warn('تعذر تحميل مختبر تجربة التطبيق.');
@@ -2890,7 +2890,7 @@
   const appInfoDialog=$('appInfoDialog');
   const closeAppInfo=$('closeAppInfo');
   const appVersionValue=$('appVersionValue');
-  if(appVersionValue)appVersionValue.textContent=document.querySelector('meta[name="app-version"]')?.content||'2026.12.24';
+  if(appVersionValue)appVersionValue.textContent=document.querySelector('meta[name="app-version"]')?.content||'2026.12.26.05';
   if(appInfoButton&&appInfoDialog)appInfoButton.addEventListener('click',()=>{
     if(appInfoDialog.open)return;
     try{appInfoDialog.showModal();}
@@ -2941,7 +2941,7 @@
     }).catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261226-prelaunch-audit-v5',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261226-05',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
@@ -2985,7 +2985,7 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const currentWorkerUrl=new URL('./sw.js?v=20261226-prelaunch-audit-v5',location.href).href;
+      const currentWorkerUrl=new URL('./sw.js?v=20261226-05',location.href).href;
       const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
