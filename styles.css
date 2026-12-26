@@ -4293,3 +4293,322 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
     font-size:10px;
   }
 }
+
+
+/* Manager workspace refresh: compact hierarchy and faster review flow */
+#dashboard #contentPanel:has(.manager-profile-hero){
+  --mgr-ink:#23483a;
+  --mgr-muted:#71867d;
+  --mgr-line:#d8e8dc;
+  --mgr-soft:#f5faf6;
+  --mgr-tint:#eaf4ed;
+}
+#dashboard #contentPanel .manager-back-link{
+  min-height:36px;
+  margin:0 0 10px;
+  border-radius:11px;
+  font-weight:700;
+}
+#dashboard #contentPanel .manager-profile-hero{
+  position:relative;
+  gap:12px;
+  padding:16px!important;
+  border:1px solid var(--mgr-line);
+  border-radius:18px;
+  background:linear-gradient(135deg,#fbfefb 0%,#eff7f1 100%)!important;
+  box-shadow:0 5px 18px rgba(32,79,54,.045);
+}
+#dashboard #contentPanel .manager-profile-identity h3{
+  margin:2px 0 4px;
+  color:var(--mgr-ink);
+  font-size:clamp(17px,2.2vw,22px);
+  line-height:1.25;
+}
+#dashboard #contentPanel .manager-profile-identity p,
+#dashboard #contentPanel .manager-profile-identity small{
+  line-height:1.55;
+}
+#dashboard #contentPanel .manager-overview-premium{
+  gap:9px;
+  margin:12px 0 16px;
+}
+#dashboard #contentPanel .manager-overview-premium>div,
+#dashboard #contentPanel .manager-overview-premium>button{
+  min-height:94px;
+  padding:12px;
+  border:1px solid var(--mgr-line);
+  border-radius:15px;
+  background:#fbfefb;
+  box-shadow:0 3px 12px rgba(32,79,54,.035);
+}
+#dashboard #contentPanel .manager-overview-premium b{
+  font-size:clamp(22px,3vw,29px);
+  line-height:1.05;
+}
+#dashboard #contentPanel .manager-overview-premium>button.has-pending{
+  border-color:#ead7ae;
+  background:#fffaf0;
+}
+#dashboard #contentPanel .manager-pending-work{
+  padding:12px;
+  margin:0 0 16px;
+  border:1px solid var(--mgr-line);
+  border-radius:18px;
+  background:#f7fbf8;
+  gap:10px;
+}
+#dashboard #contentPanel .manager-pending-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:2px 2px 7px;
+  border-bottom:1px solid var(--mgr-line);
+}
+#dashboard #contentPanel .manager-pending-heading b{
+  color:var(--mgr-ink);
+  font-size:15px;
+}
+#dashboard #contentPanel .manager-pending-heading small{
+  display:block;
+  margin-top:2px;
+  color:var(--mgr-muted);
+  font-size:11px;
+}
+#dashboard #contentPanel .manager-pending-heading>span,
+#dashboard #contentPanel .manager-section-count{
+  flex:0 0 auto;
+  padding:5px 9px;
+  border-radius:999px;
+  background:#e8f2eb;
+  color:#38684d;
+  font-size:11px;
+  font-weight:750;
+}
+#dashboard #contentPanel .manager-pending-card,
+#dashboard #contentPanel .manager-work-record{
+  min-width:0;
+  padding:12px;
+  border:1px solid var(--mgr-line);
+  border-radius:15px;
+  background:#fff;
+  box-shadow:0 2px 8px rgba(32,79,54,.035);
+}
+#dashboard #contentPanel .manager-pending-card-head{
+  align-items:center;
+  gap:7px;
+}
+#dashboard #contentPanel .manager-pending-card-head>span{
+  color:#24644d;
+  font-size:13px;
+  font-weight:800;
+}
+#dashboard #contentPanel .manager-pending-card-head>small{
+  padding:4px 7px;
+  border-radius:8px;
+  background:#f0f5f1;
+  color:var(--mgr-muted);
+  font-size:10px;
+}
+#dashboard #contentPanel .manager-pending-card>p,
+#dashboard #contentPanel .manager-work-record>p{
+  margin:7px 0;
+  color:#647b70;
+  font-size:12px;
+  line-height:1.65;
+}
+#dashboard #contentPanel .manager-review-fold{
+  margin-top:9px;
+  overflow:hidden;
+  border:1px solid #dcebe0;
+  border-radius:12px;
+  background:#f6faf7;
+}
+#dashboard #contentPanel .manager-review-fold>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:40px;
+  padding:8px 11px;
+  color:#286247;
+  font-size:12px;
+  font-weight:800;
+  cursor:pointer;
+  list-style:none;
+}
+#dashboard #contentPanel .manager-review-fold>summary::-webkit-details-marker{display:none}
+#dashboard #contentPanel .manager-review-fold>summary::after{
+  content:"+";
+  display:grid;
+  place-items:center;
+  width:23px;height:23px;
+  flex:0 0 23px;
+  border-radius:8px;
+  background:#e3f0e7;
+  font-size:17px;
+  line-height:1;
+}
+#dashboard #contentPanel .manager-review-fold[open]>summary::after{content:"−"}
+#dashboard #contentPanel .manager-review-form{
+  display:grid;
+  gap:9px;
+  padding:12px;
+  border-top:1px solid #e0ece3;
+  background:#fff;
+}
+#dashboard #contentPanel .manager-review-form label{
+  margin:0;
+  color:#4d685c;
+  font-size:11px;
+  font-weight:750;
+}
+#dashboard #contentPanel .manager-review-form select,
+#dashboard #contentPanel .manager-review-form textarea{
+  min-height:40px;
+  padding:9px 11px;
+  border:1px solid #dce7e0;
+  border-radius:11px;
+  background:#fbfdfb;
+  color:#29483a;
+  font-size:13px;
+}
+#dashboard #contentPanel .manager-review-form textarea{min-height:82px}
+#dashboard #contentPanel .manager-review-form button{
+  min-height:42px;
+  border-radius:11px;
+  font-size:13px;
+  font-weight:800;
+}
+#dashboard #contentPanel .manager-section-fold{
+  margin:9px 0;
+  overflow:hidden;
+  border:1px solid var(--mgr-line);
+  border-radius:15px;
+  background:#fbfefb;
+}
+#dashboard #contentPanel .manager-section-fold>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  min-height:52px;
+  padding:10px 13px;
+  color:var(--mgr-ink);
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+  list-style:none;
+}
+#dashboard #contentPanel .manager-section-fold>summary::-webkit-details-marker{display:none}
+#dashboard #contentPanel .manager-section-fold>summary::after{
+  content:"⌄";
+  order:-1;
+  color:#397454;
+  font-size:17px;
+  transition:transform .16s ease;
+}
+#dashboard #contentPanel .manager-section-fold[open]>summary::after{transform:rotate(180deg)}
+#dashboard #contentPanel .manager-section-content{
+  display:grid;
+  gap:9px;
+  padding:10px;
+  border-top:1px solid var(--mgr-line);
+}
+#dashboard #contentPanel .manager-work-record> b{
+  color:#285c43;
+  font-size:13px;
+}
+#dashboard #contentPanel .manager-record-meta{
+  color:var(--mgr-muted);
+  font-size:11px;
+}
+#dashboard #contentPanel .manager-attachments{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin-top:8px;
+}
+#dashboard #contentPanel .manager-attachments a{
+  border:1px solid var(--mgr-line);
+  border-radius:10px;
+  background:#f4f9f5;
+  color:#2d684b;
+  font-size:11px;
+  font-weight:700;
+}
+#dashboard #contentPanel .manager-review-history{
+  margin-top:9px;
+  padding:9px;
+  border-radius:11px;
+  background:#f5f9f6;
+}
+#dashboard #contentPanel .manager-review-history article{
+  padding:9px;
+  border:1px solid #e1ebe4;
+  border-radius:10px;
+  background:#fff;
+}
+#dashboard #contentPanel .manager-directory-tools{
+  display:grid;
+  gap:9px;
+}
+#dashboard #contentPanel .manager-directory-search{
+  min-height:44px;
+  border:1px solid var(--mgr-line);
+  border-radius:12px;
+  background:#fff;
+}
+#dashboard #contentPanel .manager-directory-filters{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+#dashboard #contentPanel .manager-directory-filters button{
+  min-height:34px;
+  padding:6px 10px;
+  border:1px solid var(--mgr-line);
+  border-radius:10px;
+  background:#f8fcf9;
+  color:#557164;
+  font-size:11px;
+  font-weight:700;
+}
+#dashboard #contentPanel .manager-directory-filters button.active{
+  border-color:#2d7955;
+  background:#e8f3eb;
+  color:#205d3e;
+}
+@media(min-width:760px){
+  #dashboard #contentPanel .manager-pending-work{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    padding:15px;
+  }
+  #dashboard #contentPanel .manager-pending-heading{grid-column:1/-1}
+  #dashboard #contentPanel .manager-section-content{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+  }
+}
+@media(max-width:600px){
+  #dashboard #contentPanel .manager-profile-hero{padding:11px!important}
+  #dashboard #contentPanel .manager-overview-premium{gap:6px}
+  #dashboard #contentPanel .manager-overview-premium>div,
+  #dashboard #contentPanel .manager-overview-premium>button{
+    min-height:78px;
+    padding:8px 7px;
+    border-radius:12px;
+  }
+  #dashboard #contentPanel .manager-overview-premium b{font-size:20px}
+  #dashboard #contentPanel .manager-overview-premium span:last-child{font-size:9px}
+  #dashboard #contentPanel .manager-pending-work{padding:9px;gap:8px}
+  #dashboard #contentPanel .manager-pending-card,
+  #dashboard #contentPanel .manager-work-record{padding:10px;border-radius:12px}
+  #dashboard #contentPanel .manager-section-fold>summary{min-height:46px;padding:8px 10px}
+  #dashboard #contentPanel .manager-section-content{padding:8px;gap:8px}
+  #dashboard #contentPanel .manager-review-form{padding:10px;gap:8px}
+  #dashboard #contentPanel .manager-review-form button{min-height:40px}
+}
+@media(prefers-reduced-motion:reduce){
+  #dashboard #contentPanel .manager-section-fold>summary::after{transition:none}
+}
