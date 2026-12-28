@@ -7,6 +7,8 @@ create table if not exists public.sterilization_cycle_attachments (
   photo_path text not null,
   created_at timestamptz not null default now()
 );
+create index if not exists sterilization_cycle_attachments_employee_id_idx on public.sterilization_cycle_attachments(employee_id);
+create index if not exists sterilization_cycle_attachments_center_id_idx on public.sterilization_cycle_attachments(center_id);
 comment on table public.sterilization_cycle_attachments is
   'Optional photo of sterilized instruments for a sterilization batch; independent from the sterilization operation.';
 alter table public.sterilization_cycle_attachments enable row level security;
