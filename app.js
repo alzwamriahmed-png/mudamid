@@ -1075,7 +1075,7 @@
       '<div id="sterCameraWrap" class="ster-camera-wrap" hidden><div class="ster-camera-heading"><b>توثيق دورة الأوتوكليف</b><small>مطلوب عند اختيار التعقيم بواسطة الجهاز</small></div>'+
       '<button type="button" class="outline" id="sterCameraOpen">تصوير شاشة الأوتوكليف بالكاميرا</button>'+
       '<label class="ster-field-label" for="sterInstrumentsPhoto">صورة الأدوات المعقمة (اختياري)</label><input id="sterInstrumentsPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small id="sterInstrumentsPhotoName" class="small-note">يمكنك التقاط صورة أو اختيارها من الألبوم. إرفاقها غير إلزامي.</small>'+
-      '<p id="sterCameraStatus" class="small-note">لن يقبل هذا السجل صورة من المعرض؛ افتح الكاميرا الخلفية من هنا.</p>'+
+      '<p id="sterCameraStatus" class="small-note">صورة شاشة الأوتوكليف تُلتقط بالكاميرا الخلفية، أما صورة الأدوات المعقمة فيمكن اختيارها من الكاميرا أو الألبوم.</p>'+
       '<div id="sterCameraPanel" class="ster-camera-panel" hidden><video id="sterCameraVideo" autoplay playsinline muted></video><img id="sterCameraPreview" alt="معاينة صورة دورة الأوتوكليف" hidden>'+
       '<div class="inline-actions"><button type="button" class="primary small-btn" id="sterCapture">التقاط الصورة</button><button type="button" class="outline small-btn" id="sterRetake" hidden>إعادة التصوير</button><button type="button" class="primary small-btn" id="sterUsePhoto" hidden>اعتماد الصورة</button><button type="button" class="outline small-btn" id="sterCameraClose">إغلاق</button></div></div>'+
       '<div id="sterCameraThumb" class="ster-camera-thumb" hidden></div></div>'+
