@@ -2402,8 +2402,9 @@
     const batches=new Map();for(const r of ster.data||[]){if(!batches.has(r.batch_id))batches.set(r.batch_id,[]);batches.get(r.batch_id).push(r);}
     if(!batches.size)html+=notice('لا توجد دورات تعقيم مسجلة.');
     for(const [batchId,items] of batches){
-      const first=items[0],photo=evidenceMap[batchId]?.photo_path||first.photo_path;
-      html+='<article class="record manager-work-record"><b>دورة تعقيم · '+new Date(first.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</b><ul>'+items.map(x=>'<li>'+esc(x.item_name)+' · '+Number(x.quantity)+' قطعة · '+esc(x.sterilization_method||'—')+'</li>').join('')+'</ul>'+(first.notes?'<p>'+esc(first.notes)+'</p>':'')+(photo?'<div id="manager-ster-photo-'+batchId+'"></div>':'') +await reviewHistory('sterilization_batch',batchId)+'<details class="manager-review-fold"><summary>مراجعة دورة التعقيم</summary>'+reviewForm('sterilization_batch',batchId)+'</details>'+'</article>';
+      const first=items[0],evidence=evidenceMap[batchId],photo=evidence?.photo_path||first.photo_path;
+      const capturedLabel=evidence?.captured_at?'<small class="manager-capture-times">وقت تصوير شاشة الأوتوكليف: '+esc(new Date(evidence.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'';
+      html+='<article class="record manager-work-record"><b>دورة تعقيم · '+new Date(first.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</b>'+capturedLabel+'<ul>'+items.map(x=>'<li>'+esc(x.item_name)+' · '+Number(x.quantity)+' قطعة · '+esc(x.sterilization_method||'—')+'</li>').join('')+'</ul>'+(first.notes?'<p>'+esc(first.notes)+'</p>':'')+(photo?'<div id="manager-ster-photo-'+batchId+'"></div>':'') +await reviewHistory('sterilization_batch',batchId)+'<details class="manager-review-fold"><summary>مراجعة دورة التعقيم</summary>'+reviewForm('sterilization_batch',batchId)+'</details>'+'</article>';
     }
     html+='</div></details><details class="manager-section-fold" data-employee-section="external"><summary><span>المهام الخارجية</span><span class="manager-section-count">'+external.data.length+' مهمة</span></summary><div class="manager-section-content">';
     if(!(external.data||[]).length)html+=notice('لا توجد مهام خارجية مسجلة.');
