@@ -34,7 +34,7 @@ declare
   v_mime text; v_size bigint;
 begin
   if (select auth.uid()) is null or v_employee_id is null
-     or (select private.mudamid_my_role()) <> 'employee' then
+     or (select private.mudamid_my_role()) not in ('employee','center_admin') then
     raise exception 'Not authorized';
   end if;
   if p_batch_id is null or p_photo_path is null
