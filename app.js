@@ -2357,9 +2357,13 @@
     ]);
     for(const r of [daily,coverage,ster,external,initiatives,reviews])if(r.error)throw r.error;
     const batchIds=[...new Set((ster.data||[]).map(x=>x.batch_id).filter(Boolean))];
-    const evidenceResult=batchIds.length?await db.from('sterilization_cycle_evidence').select('batch_id,photo_path,captured_at').in('batch_id',batchIds):{data:[],error:null};
-    if(evidenceResult.error)throw evidenceResult.error;
+    const [evidenceResult,attachmentsResult]=batchIds.length?await Promise.all([
+      db.from('sterilization_cycle_evidence').select('batch_id,photo_path,captured_at').in('batch_id',batchIds),
+      db.from('sterilization_cycle_attachments').select('batch_id,photo_path').in('batch_id',batchIds)
+    ]):[{data:[],error:null},{data:[],error:null}];
+    if(evidenceResult.error)throw evidenceResult.error;if(attachmentsResult.error)throw attachmentsResult.error;
     const evidenceMap=Object.fromEntries((evidenceResult.data||[]).map(x=>[x.batch_id,x]));
+    const instrumentsPhotoMap=Object.fromEntries((attachmentsResult.data||[]).map(x=>[x.batch_id,x.photo_path]));
     const reviewIds=(reviews.data||[]).map(x=>x.id);
     const replies=reviewIds.length?await db.from('employee_work_review_replies').select('id,review_id,author_employee_id,body,attachment_paths,created_at').in('review_id',reviewIds).order('created_at'):{data:[],error:null};
     if(replies.error)throw replies.error;
@@ -2409,7 +2413,7 @@
     const pendingWork=[];
     for(const r of daily.data||[])if(!latestReviewKeys.has('daily_task:'+r.id))pendingWork.push({type:'daily_task',id:r.id,title:'عمل يومي',date:r.task_date,detail:[Number(r.room_preparation_count||0)+' غرف',Number(r.cotton_quantity||0)+' قطن',Number(r.gauze_quantity||0)+' شاش',r.additional_work||'',r.notes||''].filter(Boolean).join(' · '),paths:(r.attachment_paths||[]).filter(Boolean)});
     for(const r of coverage.data||[])if(!latestReviewKeys.has('coverage_record:'+r.id))pendingWork.push({type:'coverage_record',id:r.id,title:'غرفة المعاينة',date:r.coverage_date,detail:(r.coverage_type==='assistance'?'مساعدة':'تغطية')+' · '+coveragePatientsText(r.patients_range,r.patients_count)+' · '+String(r.start_time||'').slice(0,5)+'–'+String(r.end_time||'').slice(0,5)+(r.notes?' · '+r.notes:''),paths:r.attachment_paths||[]});
-    for(const [batchId,items] of new Map([...new Set((ster.data||[]).map(x=>x.batch_id).filter(Boolean))].map(id=>[id,(ster.data||[]).filter(x=>x.batch_id===id)])))if(!latestReviewKeys.has('sterilization_batch:'+batchId)){const first=items[0],ev=evidenceMap[batchId]?.photo_path||first?.photo_path;pendingWork.push({type:'sterilization_batch',id:batchId,title:'دورة تعقيم',date:first?.sterilization_date,detail:items.map(x=>x.item_name+' · '+Number(x.quantity)+' قطعة').join('، '),paths:ev?[ev]:[]});}
+    for(const [batchId,items] of new Map([...new Set((ster.data||[]).map(x=>x.batch_id).filter(Boolean))].map(id=>[id,(ster.data||[]).filter(x=>x.batch_id===id)])))if(!latestReviewKeys.has('sterilization_batch:'+batchId)){const first=items[0],ev=evidenceMap[batchId]?.photo_path||first?.photo_path,optionalPhoto=instrumentsPhotoMap[batchId];pendingWork.push({type:'sterilization_batch',id:batchId,title:'دورة تعقيم',date:first?.sterilization_date,detail:items.map(x=>x.item_name+' · '+Number(x.quantity)+' قطعة').join('، '),paths:[ev,optionalPhoto].filter(Boolean)});}
     for(const r of external.data||[])if(!latestReviewKeys.has('external_task:'+r.id))pendingWork.push({type:'external_task',id:r.id,title:'مهمة خارجية',date:r.task_date,detail:[r.task_title,r.destination,r.task_description,r.notes].filter(Boolean).join(' · '),paths:r.attachment_path?[r.attachment_path]:[]});
     for(const r of initiatives.data||[])if(!latestReviewKeys.has('center_initiative:'+r.id))pendingWork.push({type:'center_initiative',id:r.id,title:'مبادرة أو إنجاز',date:r.initiative_date,detail:[r.title,r.description].filter(Boolean).join(' · '),paths:r.attachment_path?[r.attachment_path]:[]});
     pendingWork.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
@@ -2436,9 +2440,9 @@
     const batches=new Map();for(const r of ster.data||[]){if(!batches.has(r.batch_id))batches.set(r.batch_id,[]);batches.get(r.batch_id).push(r);}
     if(!batches.size)html+=notice('لا توجد دورات تعقيم مسجلة.');
     for(const [batchId,items] of batches){
-      const first=items[0],evidence=evidenceMap[batchId],photo=evidence?.photo_path||first.photo_path;
+      const first=items[0],evidence=evidenceMap[batchId],photo=evidence?.photo_path||first.photo_path,optionalPhoto=instrumentsPhotoMap[batchId];
       const capturedLabel=evidence?.captured_at?'<small class="manager-capture-times">وقت تصوير شاشة الأوتوكليف: '+esc(new Date(evidence.captured_at).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'}))+'</small>':'';
-      html+='<article class="record manager-work-record"><b>دورة تعقيم · '+new Date(first.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</b>'+capturedLabel+'<ul>'+items.map(x=>'<li>'+esc(x.item_name)+' · '+Number(x.quantity)+' قطعة · '+esc(x.sterilization_method||'—')+'</li>').join('')+'</ul>'+(first.notes?'<p>'+esc(first.notes)+'</p>':'')+(photo?'<div id="manager-ster-photo-'+batchId+'"></div>':'') +await reviewHistory('sterilization_batch',batchId)+'<details class="manager-review-fold"><summary>مراجعة دورة التعقيم</summary>'+reviewForm('sterilization_batch',batchId)+'</details>'+'</article>';
+      html+='<article class="record manager-work-record"><b>دورة تعقيم · '+new Date(first.sterilization_date).toLocaleString('ar-OM',{timeZone:'Asia/Muscat'})+'</b>'+capturedLabel+'<ul>'+items.map(x=>'<li>'+esc(x.item_name)+' · '+Number(x.quantity)+' قطعة · '+esc(x.sterilization_method||'—')+'</li>').join('')+'</ul>'+(first.notes?'<p>'+esc(first.notes)+'</p>':'')+(photo?'<div id="manager-ster-photo-'+batchId+'"></div>':'')+(optionalPhoto?'<div id="manager-ster-instruments-photo-'+batchId+'"></div>':'') +await reviewHistory('sterilization_batch',batchId)+'<details class="manager-review-fold"><summary>مراجعة دورة التعقيم</summary>'+reviewForm('sterilization_batch',batchId)+'</details>'+'</article>';
     }
     html+='</div></details><details class="manager-section-fold" data-employee-section="external"><summary><span>المهام الخارجية</span><span class="manager-section-count">'+external.data.length+' مهمة</span></summary><div class="manager-section-content">';
     if(!(external.data||[]).length)html+=notice('لا توجد مهام خارجية مسجلة.');
@@ -2469,7 +2473,12 @@
     if(pendingButton&&pendingPanel){pendingPanel.innerHTML=pendingHtml;pendingButton.onclick=()=>{const opening=pendingPanel.hidden;pendingPanel.hidden=!opening;pendingButton.setAttribute('aria-expanded',String(opening));if(opening)pendingPanel.scrollIntoView({behavior:'smooth',block:'start'});};}
     $('managerBackEmployees').onclick=()=>centerAdminTab('employees');
     target.querySelectorAll('[data-jump-section]').forEach(button=>button.onclick=()=>{const section=target.querySelector('[data-employee-section="'+button.dataset.jumpSection+'"]');if(section){section.open=true;section.scrollIntoView({behavior:'smooth',block:'start'});}});
-    for(const batchId of batchIds){const photo=evidenceMap[batchId]?.photo_path||(ster.data||[]).find(x=>x.batch_id===batchId)?.photo_path;if(photo){const signed=await db.storage.from('mudamid-files').createSignedUrl(photo,600);const el=$('manager-ster-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة التعقيم"></a>';}}
+    for(const batchId of batchIds){
+      const photo=evidenceMap[batchId]?.photo_path||(ster.data||[]).find(x=>x.batch_id===batchId)?.photo_path;
+      if(photo){const signed=await db.storage.from('mudamid-files').createSignedUrl(photo,600);const el=$('manager-ster-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة شاشة الأوتوكليف"></a>';}
+      const optionalPhoto=instrumentsPhotoMap[batchId];
+      if(optionalPhoto){const signed=await db.storage.from('mudamid-files').createSignedUrl(optionalPhoto,600);const el=$('manager-ster-instruments-photo-'+batchId);if(el&&signed.data?.signedUrl)el.innerHTML='<a class="manager-photo" href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة الأدوات المعقمة"></a>';}
+    }
     target.querySelectorAll('[data-manager-delete-daily]').forEach(button=>button.onclick=async()=>{
       const record=(daily.data||[]).find(x=>x.id===button.dataset.managerDeleteDaily);
       if(!record||reviewedDailyIds.has(record.id)||!confirm('حذف سجل العمل ومرفقاته من هذا الموظف؟'))return;
