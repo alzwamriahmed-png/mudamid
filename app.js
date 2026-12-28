@@ -1125,6 +1125,7 @@
     $('sterRetake').onclick=openCamera;
     $('sterCameraClose').onclick=()=>{stopCamera();$('sterCameraPanel').hidden=true;};
     $('sterCapture').onclick=async()=>{
+      const photoCapturedAt=new Date().toISOString();
       const video=$('sterCameraVideo');
       if(!video.videoWidth||!video.videoHeight){message('sterMsg','انتظر حتى تظهر صورة الكاميرا بوضوح.',true);return;}
       const canvas=document.createElement('canvas'),scale=Math.min(1,1920/Math.max(video.videoWidth,video.videoHeight));
@@ -1133,7 +1134,7 @@
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.9));
       if(!blob){message('sterMsg','تعذر التقاط الصورة. حاول مرة أخرى.',true);return;}
       capturedPhoto=new File([blob],'autoclave-cycle.jpg',{type:'image/jpeg',lastModified:Date.now()});
-      capturedAt=new Date().toISOString();previewUrl=URL.createObjectURL(blob);
+      capturedAt=photoCapturedAt;previewUrl=URL.createObjectURL(blob);
       $('sterCameraPreview').src=previewUrl;$('sterCameraPreview').hidden=false;video.hidden=true;
       $('sterCapture').hidden=true;$('sterRetake').hidden=false;$('sterUsePhoto').hidden=false;
       stopCamera();
