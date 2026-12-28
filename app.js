@@ -803,9 +803,11 @@
         return '<details class="ster-history"><summary><span class="ster-history-date">'+esc(date)+'</span><span class="ster-history-meta">'+esc(centerAt(p,b.date))+' · '+total+' قطعة</span><span class="ster-history-arrow">⌄</span></summary><div class="ster-history-body"><small>الموظف: '+esc(p?.full_name||'غير معروف')+'</small><div class="ster-history-tags">'+[...new Set(b.items.map(x=>x.sterilization_method))].map(m=>'<span class="status">'+esc(m)+'</span>').join('')+(b.result?'<span class="status">'+esc(b.result)+'</span>':'')+'</div><ul class="ster-history-items">'+b.items.map(x=>'<li><span>'+esc(x.item_name)+'</span><b>'+Number(x.quantity)+' قطعة</b><small>'+esc(x.sterilization_method)+'</small></li>').join('')+'</ul>'+(b.notes?'<p class="ster-history-notes">'+esc(b.notes)+'</p>':'')+captured+'<div id="super-ster-photo-'+i+'" data-photo="'+esc(photo||'')+'" class="ster-photo-link"></div><div id="super-ster-instruments-photo-'+i+'" data-photo="'+esc(instrumentsPhotoPath)+'" class="ster-photo-link"></div></div></details>';
       }).join(''):notice('لا توجد دورات تعقيم مسجلة حتى الآن.');
       for(let i=0;i<entries.length;i++){
-        const target=$('super-ster-photo-'+i),path=target?.dataset.photo;if(!target||!path)continue;
-        const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
-        if(signed.data?.signedUrl)target.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="دليل دورة الأوتوكليف"><span>عرض صورة شاشة الأوتوكليف</span></a>';
+        const target=$('super-ster-photo-'+i),path=target?.dataset.photo;
+        if(target&&path){
+          const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
+          if(signed.data?.signedUrl)target.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="دليل دورة الأوتوكليف"><span>عرض صورة شاشة الأوتوكليف</span></a>';
+        }
         const instrumentsTarget=$('super-ster-instruments-photo-'+i),instrumentsPath=instrumentsTarget?.dataset.photo;
         if(instrumentsPath){
           const instrumentsSigned=await db.storage.from('mudamid-files').createSignedUrl(instrumentsPath,600);
@@ -1250,10 +1252,10 @@
       }).join(''):notice('لا توجد دورات تعقيم مسجلة حتى الآن.');
       for(let i=0;i<entries.length;i++){
         const target=$('ster-photo-'+i),path=target?.dataset.photo;
-        if(!target||!path)continue;
-        const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
-        if(signed.error)continue;
-        target.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة شاشة الأوتوكليف" loading="lazy"><span>عرض صورة شاشة دورة الأوتوكليف</span></a>';
+        if(target&&path){
+          const signed=await db.storage.from('mudamid-files').createSignedUrl(path,600);
+          if(signed.data?.signedUrl)target.innerHTML='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener"><img src="'+esc(signed.data.signedUrl)+'" alt="صورة شاشة الأوتوكليف" loading="lazy"><span>عرض صورة شاشة دورة الأوتوكليف</span></a>';
+        }
         const instrumentsTarget=$('ster-instruments-photo-'+i),instrumentsPath=instrumentsTarget?.dataset.photo;
         if(instrumentsPath){
           const instrumentsSigned=await db.storage.from('mudamid-files').createSignedUrl(instrumentsPath,600);
