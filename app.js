@@ -1993,7 +1993,7 @@
         staffIds.length?db.from('sterilization_log').select('employee_id,batch_id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
         staffIds.length?db.from('external_tasks').select('employee_id,id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
         staffIds.length?db.from('center_initiatives').select('created_by,id').in('created_by',staffIds):Promise.resolve({data:[],error:null}),
-        staffIds.length?db.from('employee_work_reviews').select('employee_id,work_type,work_id,review_status').in('employee_id',staffIds):Promise.resolve({data:[],error:null})
+        staffIds.length?db.from('employee_work_reviews').select('employee_id,work_type,work_id,review_status,created_at').in('employee_id',staffIds):Promise.resolve({data:[],error:null})
       ]);
       for(const result of [daily,coverage,ster,external,initiatives,reviews])if(result.error)throw result.error;
       const workKeys=new Set(),reviewedKeys=new Set();
@@ -2002,7 +2002,9 @@
       (ster.data||[]).forEach(x=>{if(x.batch_id)workKeys.add(x.employee_id+'|sterilization_batch:'+x.batch_id);});
       (external.data||[]).forEach(x=>workKeys.add(x.employee_id+'|external_task:'+x.id));
       (initiatives.data||[]).forEach(x=>workKeys.add(x.created_by+'|center_initiative:'+x.id));
-      (reviews.data||[]).forEach(x=>{if(x.review_status==='approved')reviewedKeys.add(x.employee_id+'|'+x.work_type+':'+x.work_id);});
+      const latestReviews=new Map();
+      (reviews.data||[]).forEach(x=>{const key=x.employee_id+'|'+x.work_type+':'+x.work_id;const previous=latestReviews.get(key);if(!previous||Date.parse(x.created_at||0)>Date.parse(previous.created_at||0))latestReviews.set(key,x);});
+      latestReviews.forEach((review,key)=>{if(review.review_status==='approved')reviewedKeys.add(key);});
       const registeredWorkCount=workKeys.size;
       const approvedWorkCount=[...workKeys].filter(key=>reviewedKeys.has(key)).length;
       const pendingWorkCount=registeredWorkCount-approvedWorkCount;
