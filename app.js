@@ -2009,7 +2009,7 @@
       employeeWork.forEach(({total,approved})=>{total.forEach(key=>workKeys.add(key));approved.forEach(key=>reviewedKeys.add(key));});
       const registeredWorkCount=[...employeeWork.values()].reduce((sum,item)=>sum+item.total.size,0);
       const approvedWorkCount=[...employeeWork.values()].reduce((sum,item)=>sum+[...item.total].filter(key=>item.approved.has(key)).length,0);
-      const pendingWorkCount=registeredWorkCount-approvedWorkCount;
+      const pendingWorkCount=[...employeeWork.values()].reduce((sum,item)=>sum+[...item.total].filter(key=>{const status=latestReviews.get(item.person.id+'|'+key)?.review_status;return !status||status==='needs_correction';}).length,0);
       const workDocumentationPercent=registeredWorkCount?Math.round(approvedWorkCount/registeredWorkCount*100):0;
       const employeeColors=['#27865b','#3978b8','#a66a28','#8a60b5','#c34e65','#168b91','#6d7e31','#b45c9b'];
       const employeeBreakdown=[...employeeWork.values()].map(({person,total,approved},i)=>({name:person.full_name||'موظف',color:employeeColors[i%employeeColors.length],total:total.size,approved:[...total].filter(key=>approved.has(key)).length,percent:total.size?Math.round([...total].filter(key=>approved.has(key)).length/total.size*100):0}));
@@ -3034,7 +3034,7 @@
     }).catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261230-04',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261230-05',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
@@ -3078,7 +3078,7 @@
         return;
       }
       navigator.serviceWorker.addEventListener('controllerchange',onControllerChange,{once:true});
-      const currentWorkerUrl=new URL('./sw.js?v=20261230-04',location.href).href;
+      const currentWorkerUrl=new URL('./sw.js?v=20261230-05',location.href).href;
       const registration=await navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'});
       if(registration.waiting){
         setUpdateAvailable(true);
