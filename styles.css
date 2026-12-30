@@ -4677,3 +4677,18 @@ body:has(#dashboard:not([hidden])) .top-actions #logout:not([hidden]){display:in
  #dashboard #contentPanel .manager-work-meter{padding:7px 8px}
  #dashboard #contentPanel .manager-work-meter-3d{flex-basis:58px;width:58px;height:58px}
 }
+
+/* Per-employee 3D dashboard meter: preserve the existing 66px ring and card footprint. */
+#dashboard #contentPanel .manager-work-meter-copy{flex:1;min-width:0;gap:4px}
+#dashboard #contentPanel .manager-work-meter-copy>b{font-size:11px}
+#dashboard #contentPanel .manager-employee-meter-legend{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;max-height:54px;overflow:hidden}
+#dashboard #contentPanel .manager-employee-meter-item{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;color:#536c60;font-size:8px;line-height:1.35}
+#dashboard #contentPanel .manager-employee-meter-item i{display:block;flex:0 0 6px;width:6px;height:6px;border-radius:50%;background:var(--employee-meter-color);box-shadow:0 0 0 2px color-mix(in srgb,var(--employee-meter-color) 16%,transparent)}
+#dashboard #contentPanel .manager-employee-meter-item b{overflow:hidden;text-overflow:ellipsis;font-size:8px;font-weight:700;color:var(--employee-meter-color)}
+#dashboard #contentPanel .manager-employee-meter-item small{margin-inline-start:auto;font-size:8px;color:var(--employee-meter-color);font-weight:700}
+#dashboard #contentPanel .manager-employee-meter-empty{font-size:9px;color:#71877a}
+#dashboard #contentPanel .manager-work-meter-3d-staff{background:var(--employee-ring);box-shadow:inset 0 2px 4px rgba(255,255,255,.9),0 5px 10px rgba(32,91,59,.14)}
+#dashboard #contentPanel .manager-work-meter-3d-staff:before{inset:6px}
+#dashboard #contentPanel .manager-work-meter-3d-staff .manager-work-meter-core strong{font-size:15px}
+#dashboard #contentPanel .manager-priorities{border-color:#cfe3d5;background:linear-gradient(145deg,#f8fcf9,#edf6ef)}
+#dashboard #contentPanel .manager-priorities.has-unfinished{border-color:#e7a6a6;background:linear-gradient(145deg,#fffafa,#fff1f1)}

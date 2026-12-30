@@ -1980,7 +1980,7 @@
         db.from('incident_reports').select('id,title,created_at,status').eq('center_id',employee.center_id).neq('status','closed').order('created_at',{ascending:true}).limit(150),
         recoveryRows===undefined?db.rpc('mudamid_list_center_password_recovery_requests'):Promise.resolve({data:recoveryRows,error:null}),
         db.from('registration_requests').select('id',{count:'exact',head:true}).eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending'),
-        db.from('employees').select('id').eq('center_id',employee.center_id).eq('role','employee')
+        db.from('employees').select('id,full_name').eq('center_id',employee.center_id).eq('role','employee').order('full_name')
       ]);
       if(reports.error)throw reports.error;
       if(recovery.error)throw recovery.error;
@@ -1996,19 +1996,28 @@
         staffIds.length?db.from('employee_work_reviews').select('employee_id,work_type,work_id,review_status,created_at').in('employee_id',staffIds):Promise.resolve({data:[],error:null})
       ]);
       for(const result of [daily,coverage,ster,external,initiatives,reviews])if(result.error)throw result.error;
-      const workKeys=new Set(),reviewedKeys=new Set();
-      (daily.data||[]).forEach(x=>workKeys.add(x.employee_id+'|daily_task:'+x.id));
-      (coverage.data||[]).forEach(x=>workKeys.add(x.employee_id+'|coverage_record:'+x.id));
-      (ster.data||[]).forEach(x=>{if(x.batch_id)workKeys.add(x.employee_id+'|sterilization_batch:'+x.batch_id);});
-      (external.data||[]).forEach(x=>workKeys.add(x.employee_id+'|external_task:'+x.id));
-      (initiatives.data||[]).forEach(x=>workKeys.add(x.created_by+'|center_initiative:'+x.id));
+      const employeeWork=new Map((staff.data||[]).map(person=>[person.id,{person,total:new Set(),approved:new Set()}]));
+      (daily.data||[]).forEach(x=>employeeWork.get(x.employee_id)?.total.add('daily_task:'+x.id));
+      (coverage.data||[]).forEach(x=>employeeWork.get(x.employee_id)?.total.add('coverage_record:'+x.id));
+      (ster.data||[]).forEach(x=>{if(x.batch_id)employeeWork.get(x.employee_id)?.total.add('sterilization_batch:'+x.batch_id);});
+      (external.data||[]).forEach(x=>employeeWork.get(x.employee_id)?.total.add('external_task:'+x.id));
+      (initiatives.data||[]).forEach(x=>employeeWork.get(x.created_by)?.total.add('center_initiative:'+x.id));
       const latestReviews=new Map();
       (reviews.data||[]).forEach(x=>{const key=x.employee_id+'|'+x.work_type+':'+x.work_id;const previous=latestReviews.get(key);if(!previous||Date.parse(x.created_at||0)>Date.parse(previous.created_at||0))latestReviews.set(key,x);});
-      latestReviews.forEach((review,key)=>{if(review.review_status==='approved')reviewedKeys.add(key);});
-      const registeredWorkCount=workKeys.size;
-      const approvedWorkCount=[...workKeys].filter(key=>reviewedKeys.has(key)).length;
+      latestReviews.forEach((review,key)=>{if(review.review_status==='approved'){const split=key.indexOf('|');employeeWork.get(key.slice(0,split))?.approved.add(key.slice(split+1));}});
+      const workKeys=new Set(),reviewedKeys=new Set();
+      employeeWork.forEach(({total,approved})=>{total.forEach(key=>workKeys.add(key));approved.forEach(key=>reviewedKeys.add(key));});
+      const registeredWorkCount=[...employeeWork.values()].reduce((sum,item)=>sum+item.total.size,0);
+      const approvedWorkCount=[...employeeWork.values()].reduce((sum,item)=>sum+[...item.total].filter(key=>item.approved.has(key)).length,0);
       const pendingWorkCount=registeredWorkCount-approvedWorkCount;
       const workDocumentationPercent=registeredWorkCount?Math.round(approvedWorkCount/registeredWorkCount*100):0;
+      const employeeColors=['#27865b','#3978b8','#a66a28','#8a60b5','#c34e65','#168b91','#6d7e31','#b45c9b'];
+      const employeeBreakdown=[...employeeWork.values()].map(({person,total,approved},i)=>({name:person.full_name||'موظف',color:employeeColors[i%employeeColors.length],total:total.size,approved:[...total].filter(key=>approved.has(key)).length,percent:total.size?Math.round([...total].filter(key=>approved.has(key)).length/total.size*100):0}));
+      const employeeSegments=[];let employeeOffset=0;
+      const segmentTotal=employeeBreakdown.reduce((sum,item)=>sum+(item.total||1),0);
+      employeeBreakdown.forEach(item=>{const size=(item.total||1)/Math.max(1,segmentTotal)*100;employeeSegments.push(item.color+' '+employeeOffset.toFixed(2)+'% '+(employeeOffset+size).toFixed(2)+'%');employeeOffset+=size;});
+      const employeeRingBackground=employeeSegments.length?'conic-gradient('+employeeSegments.join(',')+')':'conic-gradient(#d8e5dc 0 100%)';
+      const employeeLegend=employeeBreakdown.length?employeeBreakdown.map(item=>'<span class="manager-employee-meter-item" title="'+esc(item.name)+'"><i style="--employee-meter-color:'+item.color+'"></i><b>'+esc(item.name)+'</b><small>'+item.percent+'%</small></span>').join(''):'<span class="manager-employee-meter-empty">لا يوجد موظفون</span>';
       const openReports=reports.data||[];
       const now=Date.now(),threshold=48*60*60*1000;
       const overdue=openReports.filter(r=>Number.isFinite(Date.parse(r.created_at))&&now-Date.parse(r.created_at)>=threshold);
@@ -2029,7 +2038,7 @@
       target.innerHTML='<div class="manager-priorities-head"><div><h3>أعمال غير منجزة</h3><p>الأعمال المسجلة التي لم تحصل على اعتماد مسؤول التمريض، مع بقية المتابعات.</p></div><span class="manager-priority-total">'+total+'</span></div>'+
         (total?'<div class="manager-priorities-list">'+reportCard+recoveryCard+registrationCard+pendingWorkCard+'</div>':'<p class="manager-priorities-clear">لا توجد أمور معلقة تحتاج تدخلك حالياً.</p>')+
         '<p class="manager-priority-note">يُصنّف البلاغ متأخراً بعد مرور 48 ساعة من وقت إرساله ما دام غير مغلق.</p>'+
-        '<section class="manager-work-meter" aria-label="نسبة اعتماد الأعمال المسجلة"><div class="manager-work-meter-copy"><b>توثيق ومراجعة الأعمال</b><small>'+approvedWorkCount+' معتمدة من أصل '+registeredWorkCount+' عمل مسجل</small></div><div class="manager-work-meter-3d" style="--work-progress:'+workDocumentationPercent+'%"><div class="manager-work-meter-core"><strong>'+workDocumentationPercent+'%</strong><small>معتمد</small></div></div></section>';
+        '<section class="manager-work-meter" aria-label="مؤشرات اعتماد أعمال كل موظف"><div class="manager-work-meter-copy"><b>اعتماد أعمال الموظفين</b><div class="manager-employee-meter-legend">'+employeeLegend+'</div></div><div class="manager-work-meter-3d manager-work-meter-3d-staff" style="--work-progress:'+workDocumentationPercent+'%;--employee-ring:'+employeeRingBackground+'"><div class="manager-work-meter-core"><strong>'+employeeBreakdown.length+'</strong><small>موظف</small></div></div></section>';
       target.classList.toggle('has-unfinished',pendingWorkCount>0);
       target.querySelectorAll('[data-priority-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.priorityTab));
     }catch(err){
@@ -3025,7 +3034,7 @@
     }).catch(()=>{});
   }
   if('serviceWorker' in navigator){
-    const currentWorkerUrl=new URL('./sw.js?v=20261230-02',location.href).href;
+    const currentWorkerUrl=new URL('./sw.js?v=20261230-03',location.href).href;
     navigator.serviceWorker.register(currentWorkerUrl,{updateViaCache:'none'})
       .then(watchUpdateRegistration).catch(error=>console.warn('MUDAMID service worker update:',error));
     navigator.serviceWorker.addEventListener('controllerchange',()=>setUpdateAvailable(false));
