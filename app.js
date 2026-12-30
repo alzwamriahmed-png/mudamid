@@ -2024,7 +2024,7 @@
       const registrationCard=registrationCount?
         '<button type="button" class="manager-priority-card" data-priority-tab="requests"><span class="manager-priority-icon">•</span><span class="manager-priority-copy"><b>طلبات تسجيل الموظفين</b><small>طلبات تنتظر مراجعة مسؤول التمريض.</small></span><span class="manager-priority-count">'+registrationCount+'</span></button>':'';
       const pendingWorkCard=pendingWorkCount?
-        '<button type="button" class="manager-priority-card" data-priority-tab="employees"><span class="manager-priority-icon">◷</span><span class="manager-priority-copy"><b>أعمال تحتاج إلى مراجعة</b><small>أعمال الموظفين المسجلة ولم تُراجع بعد.</small></span><span class="manager-priority-count">'+pendingWorkCount+'</span></button>':'';
+        '<button type="button" class="manager-priority-card" data-priority-tab="employees"><span class="manager-priority-icon">◷</span><span class="manager-priority-copy"><b>أعمال تحتاج إلى مراجعة</b><small>أعمال الموظفين المسجلة التي لم تُعتمد بعد.</small></span><span class="manager-priority-count">'+pendingWorkCount+'</span></button>':'';
       const total=(openReports.length?1:0)+(recoveryCount?1:0)+(registrationCount?1:0)+(pendingWorkCount?1:0);
       target.innerHTML='<div class="manager-priorities-head"><div><h3>أعمال غير منجزة</h3><p>الأعمال المسجلة التي لم تحصل على اعتماد مسؤول التمريض، مع بقية المتابعات.</p></div><span class="manager-priority-total">'+total+'</span></div>'+
         (total?'<div class="manager-priorities-list">'+reportCard+recoveryCard+registrationCard+pendingWorkCard+'</div>':'<p class="manager-priorities-clear">لا توجد أمور معلقة تحتاج تدخلك حالياً.</p>')+
