@@ -2498,8 +2498,18 @@
       if(status==='approved'&&!note)note='تمت مطابقة العمل والتوثيق.';
       if(status!=='approved'&&note.length<3){alert(status==='needs_correction'?'يرجى توضيح سبب اعتبار التوثيق غير مطابق.':'يرجى كتابة الملاحظة حتى يتمكن الموظف من فهمها.');return;}
       busy(form,true,'جارٍ حفظ المراجعة...');
-      try{const {data:reviewId,error}=await db.rpc('mudamid_create_employee_work_review',{p_work_type:type,p_work_id:id,p_employee_id:personId,p_review_status:status,p_note:note});if(error)throw error;if(!reviewId)throw new Error('تم حفظ المراجعة دون استلام رقمها؛ يرجى تحديث الصفحة والتحقق من السجل.');let cleanup=await db.functions.invoke('mudamid-delete-reviewed-evidence',{body:{review_id:reviewId}});if(cleanup.error||cleanup.data?.success!==true)cleanup=await db.functions.invoke('mudamid-delete-reviewed-evidence',{body:{review_id:reviewId}});await centerAdminEmployeeDetail(personId);if(cleanup.error||cleanup.data?.success!==true){showToast('تم الحفظ، لكن تعذر حذف الصورة تلقائياً.', 'error');}else{showToast('تم الحفظ');}}
-      catch(err){alert(err.message||'تعذر حفظ المراجعة.');}finally{busy(form,false);}
+      try{
+        const {data:reviewId,error}=await db.rpc('mudamid_create_employee_work_review',{p_work_type:type,p_work_id:id,p_employee_id:personId,p_review_status:status,p_note:note});
+        if(error)throw error;
+        if(!reviewId)throw new Error('تم حفظ المراجعة دون استلام رقمها؛ يرجى تحديث الصفحة والتحقق من السجل.');
+        // Refresh the employee review state immediately; evidence cleanup must not delay the save flow.
+        await centerAdminEmployeeDetail(personId);
+        showToast('تم حفظ المراجعة وتحديث حالة العمل');
+        db.functions.invoke('mudamid-delete-reviewed-evidence',{body:{review_id:reviewId}})
+          .then(cleanup=>{if(cleanup.error||cleanup.data?.success!==true)showToast('تم الحفظ، لكن تعذر حذف الصورة تلقائياً.', 'error');})
+          .catch(()=>showToast('تم الحفظ، لكن تعذر حذف الصورة تلقائياً.', 'error'));
+      }catch(err){alert(err.message||'تعذر حفظ المراجعة.');}
+      finally{busy(form,false);}
     });
   }
 
