@@ -1976,14 +1976,34 @@
     const target=$('managerPriorities');
     if(!target||!employee||employee.role!=='center_admin')return;
     try{
-      const [reports,recovery,registrations]=await Promise.all([
+      const [reports,recovery,registrations,staff]=await Promise.all([
         db.from('incident_reports').select('id,title,created_at,status').eq('center_id',employee.center_id).neq('status','closed').order('created_at',{ascending:true}).limit(150),
         recoveryRows===undefined?db.rpc('mudamid_list_center_password_recovery_requests'):Promise.resolve({data:recoveryRows,error:null}),
-        db.from('registration_requests').select('id',{count:'exact',head:true}).eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending')
+        db.from('registration_requests').select('id',{count:'exact',head:true}).eq('request_type','employee').eq('center_id',employee.center_id).eq('status','pending'),
+        db.from('employees').select('id').eq('center_id',employee.center_id).eq('role','employee')
       ]);
       if(reports.error)throw reports.error;
       if(recovery.error)throw recovery.error;
       if(registrations.error)throw registrations.error;
+      if(staff.error)throw staff.error;
+      const staffIds=(staff.data||[]).map(x=>x.id);
+      const [daily,coverage,ster,external,initiatives,reviews]=await Promise.all([
+        staffIds.length?db.from('daily_tasks').select('employee_id,id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
+        staffIds.length?db.from('coverage_records').select('employee_id,id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
+        staffIds.length?db.from('sterilization_log').select('employee_id,batch_id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
+        staffIds.length?db.from('external_tasks').select('employee_id,id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
+        staffIds.length?db.from('center_initiatives').select('created_by,id').in('created_by',staffIds):Promise.resolve({data:[],error:null}),
+        staffIds.length?db.from('employee_work_reviews').select('employee_id,work_type,work_id').in('employee_id',staffIds):Promise.resolve({data:[],error:null})
+      ]);
+      for(const result of [daily,coverage,ster,external,initiatives,reviews])if(result.error)throw result.error;
+      const workKeys=new Set(),reviewedKeys=new Set();
+      (daily.data||[]).forEach(x=>workKeys.add(x.employee_id+'|daily_task:'+x.id));
+      (coverage.data||[]).forEach(x=>workKeys.add(x.employee_id+'|coverage_record:'+x.id));
+      (ster.data||[]).forEach(x=>{if(x.batch_id)workKeys.add(x.employee_id+'|sterilization_batch:'+x.batch_id);});
+      (external.data||[]).forEach(x=>workKeys.add(x.employee_id+'|external_task:'+x.id));
+      (initiatives.data||[]).forEach(x=>workKeys.add(x.created_by+'|center_initiative:'+x.id));
+      (reviews.data||[]).forEach(x=>reviewedKeys.add(x.employee_id+'|'+x.work_type+':'+x.work_id));
+      const pendingWorkCount=[...workKeys].filter(key=>!reviewedKeys.has(key)).length;
       const openReports=reports.data||[];
       const now=Date.now(),threshold=48*60*60*1000;
       const overdue=openReports.filter(r=>Number.isFinite(Date.parse(r.created_at))&&now-Date.parse(r.created_at)>=threshold);
@@ -1998,9 +2018,11 @@
         '<button type="button" class="manager-priority-card" data-priority-tab="recovery"><span class="manager-priority-icon">•</span><span class="manager-priority-copy"><b>طلبات استعادة كلمة المرور</b><small>طلبات تنتظر الإجراء من المسؤول المختص.</small></span><span class="manager-priority-count">'+recoveryCount+'</span></button>':'';
       const registrationCard=registrationCount?
         '<button type="button" class="manager-priority-card" data-priority-tab="requests"><span class="manager-priority-icon">•</span><span class="manager-priority-copy"><b>طلبات تسجيل الموظفين</b><small>طلبات تنتظر مراجعة مسؤول التمريض.</small></span><span class="manager-priority-count">'+registrationCount+'</span></button>':'';
-      const total=(openReports.length?1:0)+(recoveryCount?1:0)+(registrationCount?1:0);
+      const pendingWorkCard=pendingWorkCount?
+        '<button type="button" class="manager-priority-card" data-priority-tab="employees"><span class="manager-priority-icon">◷</span><span class="manager-priority-copy"><b>أعمال تحتاج إلى مراجعة</b><small>أعمال الموظفين المسجلة ولم تُراجع بعد.</small></span><span class="manager-priority-count">'+pendingWorkCount+'</span></button>':'';
+      const total=(openReports.length?1:0)+(recoveryCount?1:0)+(registrationCount?1:0)+(pendingWorkCount?1:0);
       target.innerHTML='<div class="manager-priorities-head"><div><h3>الأولويات التي تحتاج تدخلك</h3><p>تتحدث تلقائياً مع تحديث بيانات المركز.</p></div><span class="manager-priority-total">'+total+'</span></div>'+
-        (total?'<div class="manager-priorities-list">'+reportCard+recoveryCard+registrationCard+'</div>':'<p class="manager-priorities-clear">لا توجد أمور معلقة تحتاج تدخلك حالياً.</p>')+
+        (total?'<div class="manager-priorities-list">'+reportCard+recoveryCard+registrationCard+pendingWorkCard+'</div>':'<p class="manager-priorities-clear">لا توجد أمور معلقة تحتاج تدخلك حالياً.</p>')+
         '<p class="manager-priority-note">يُصنّف البلاغ متأخراً بعد مرور 48 ساعة من وقت إرساله ما دام غير مغلق.</p>';
       target.querySelectorAll('[data-priority-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.priorityTab));
     }catch(err){
