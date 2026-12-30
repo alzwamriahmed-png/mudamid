@@ -1993,7 +1993,7 @@
         staffIds.length?db.from('sterilization_log').select('employee_id,batch_id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
         staffIds.length?db.from('external_tasks').select('employee_id,id').in('employee_id',staffIds):Promise.resolve({data:[],error:null}),
         staffIds.length?db.from('center_initiatives').select('created_by,id').in('created_by',staffIds):Promise.resolve({data:[],error:null}),
-        staffIds.length?db.from('employee_work_reviews').select('employee_id,work_type,work_id').in('employee_id',staffIds):Promise.resolve({data:[],error:null})
+        staffIds.length?db.from('employee_work_reviews').select('employee_id,work_type,work_id,review_status').in('employee_id',staffIds):Promise.resolve({data:[],error:null})
       ]);
       for(const result of [daily,coverage,ster,external,initiatives,reviews])if(result.error)throw result.error;
       const workKeys=new Set(),reviewedKeys=new Set();
@@ -2002,8 +2002,11 @@
       (ster.data||[]).forEach(x=>{if(x.batch_id)workKeys.add(x.employee_id+'|sterilization_batch:'+x.batch_id);});
       (external.data||[]).forEach(x=>workKeys.add(x.employee_id+'|external_task:'+x.id));
       (initiatives.data||[]).forEach(x=>workKeys.add(x.created_by+'|center_initiative:'+x.id));
-      (reviews.data||[]).forEach(x=>reviewedKeys.add(x.employee_id+'|'+x.work_type+':'+x.work_id));
-      const pendingWorkCount=[...workKeys].filter(key=>!reviewedKeys.has(key)).length;
+      (reviews.data||[]).forEach(x=>{if(x.review_status==='approved')reviewedKeys.add(x.employee_id+'|'+x.work_type+':'+x.work_id);});
+      const registeredWorkCount=workKeys.size;
+      const approvedWorkCount=[...workKeys].filter(key=>reviewedKeys.has(key)).length;
+      const pendingWorkCount=registeredWorkCount-approvedWorkCount;
+      const workDocumentationPercent=registeredWorkCount?Math.round(approvedWorkCount/registeredWorkCount*100):0;
       const openReports=reports.data||[];
       const now=Date.now(),threshold=48*60*60*1000;
       const overdue=openReports.filter(r=>Number.isFinite(Date.parse(r.created_at))&&now-Date.parse(r.created_at)>=threshold);
@@ -2021,9 +2024,11 @@
       const pendingWorkCard=pendingWorkCount?
         '<button type="button" class="manager-priority-card" data-priority-tab="employees"><span class="manager-priority-icon">◷</span><span class="manager-priority-copy"><b>أعمال تحتاج إلى مراجعة</b><small>أعمال الموظفين المسجلة ولم تُراجع بعد.</small></span><span class="manager-priority-count">'+pendingWorkCount+'</span></button>':'';
       const total=(openReports.length?1:0)+(recoveryCount?1:0)+(registrationCount?1:0)+(pendingWorkCount?1:0);
-      target.innerHTML='<div class="manager-priorities-head"><div><h3>الأولويات التي تحتاج تدخلك</h3><p>تتحدث تلقائياً مع تحديث بيانات المركز.</p></div><span class="manager-priority-total">'+total+'</span></div>'+
+      target.innerHTML='<div class="manager-priorities-head"><div><h3>أعمال غير منجزة</h3><p>الأعمال المسجلة التي لم تحصل على اعتماد مسؤول التمريض، مع بقية المتابعات.</p></div><span class="manager-priority-total">'+total+'</span></div>'+
         (total?'<div class="manager-priorities-list">'+reportCard+recoveryCard+registrationCard+pendingWorkCard+'</div>':'<p class="manager-priorities-clear">لا توجد أمور معلقة تحتاج تدخلك حالياً.</p>')+
-        '<p class="manager-priority-note">يُصنّف البلاغ متأخراً بعد مرور 48 ساعة من وقت إرساله ما دام غير مغلق.</p>';
+        '<p class="manager-priority-note">يُصنّف البلاغ متأخراً بعد مرور 48 ساعة من وقت إرساله ما دام غير مغلق.</p>'+
+        '<section class="manager-work-meter" aria-label="نسبة اعتماد الأعمال المسجلة"><div class="manager-work-meter-copy"><b>توثيق ومراجعة الأعمال</b><small>'+approvedWorkCount+' معتمدة من أصل '+registeredWorkCount+' عمل مسجل</small></div><div class="manager-work-meter-3d" style="--work-progress:'+workDocumentationPercent+'%"><div class="manager-work-meter-core"><strong>'+workDocumentationPercent+'%</strong><small>معتمد</small></div></div></section>';
+      target.classList.toggle('has-unfinished',pendingWorkCount>0);
       target.querySelectorAll('[data-priority-tab]').forEach(b=>b.onclick=()=>centerAdminTab(b.dataset.priorityTab));
     }catch(err){
       target.innerHTML=notice('تعذر تحميل الأولويات: '+(err.message||'تحقق من الاتصال والصلاحيات.'));
